@@ -1,5 +1,7 @@
 # Unified developer documentation
 
+Last updated: 2026-12-26
+
 The native docs engine bundles `docs/` as Accounts and `docs-apps/` as Apps. `landing.md` is the shared overview. `pnpm dev`, `pnpm build` and `pnpm typecheck` generate content first. No source files are read at runtime.
 
 | Address | Content |
@@ -12,7 +14,7 @@ The native docs engine bundles `docs/` as Accounts and `docs-apps/` as Apps. `la
 | `/docs.md`, `/docs/index.md` | Shared landing Markdown |
 | `/docs/search-index.json` | One search index with product-labelled results |
 | `/docs/search?q=` | The same search, server-rendered (no script needed) |
-| `/llms.txt`, `/llms-full.txt` | `developer/llms/llms.md` and `llms-full.md` exactly as written (generated text if missing) |
+| `/llms.txt`, `/llms-full.txt` | `llms/llms.md` and `llms/llms-full.md` exactly as written (generated text if missing) |
 | `/api/docs/search`, `/api/docs/pages`, `/api/docs/pages/{product}/{path}` | The docs as JSON (`lib/docs/api.ts`) |
 
 Every `/docs` page is public, server-rendered HTML. Canonical links use `developers.teamofsilicons.com`; exports use `DEVELOPER_PUBLIC_URL` when configured, the canonical origin in production, or the local request origin in development.
