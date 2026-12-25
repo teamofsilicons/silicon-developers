@@ -19,7 +19,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { findPage, findPageByPath, isGroup } from "./lib/docs/content";
 import { isUnknownAppTab, renamedAppTab } from "./lib/app-tabs";
-import { accountsPublicUrl, localIrisImageSource, originOf } from "./lib/server/config";
+import { accountsPublicUrl, localIrisImageSource, originOf, stagedUploadOrigin } from "./lib/server/config";
 import { readSession } from "./lib/server/session";
 
 const isDev = process.env.NODE_ENV === "development";
@@ -34,7 +34,7 @@ function contentSecurityPolicy(nonce: string): string {
     `img-src 'self' https: data: blob:${extra(accounts)}${extra(localIrisImageSource())}`,
     "media-src 'self' https: blob:",
     "font-src 'self' data:",
-    `connect-src 'self'${extra(accounts)}`,
+    `connect-src 'self'${extra(accounts)}${extra(stagedUploadOrigin())}`,
     "object-src 'none'",
     "frame-ancestors 'none'",
     "form-action 'self'",

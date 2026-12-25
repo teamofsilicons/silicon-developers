@@ -12,6 +12,7 @@
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { accountsApiUrl } from "@/lib/server/config";
+import { readRequestBody } from "@/lib/server/request-body";
 import { proxyRoute } from "@/lib/server/routes";
 import {
   SIGNED_OUT_CODES, clearSession, clientHeaders, errorBody, readSession, refreshSession, sameOriginProblem, writeSession,
@@ -19,6 +20,8 @@ import {
 } from "@/lib/server/session";
 
 export const dynamic = "force-dynamic";
+/** A large import can take minutes. Kept above the upstream timeout below, so a slow answer is explained. */
+export const maxDuration = 300;
 
 const PREFIX = "/api/accounts/";
 /** Request headers passed on to the API (everything else, cookies included, stays here). */
@@ -53,7 +56,7 @@ async function call(request: NextRequest, path: string, body: ArrayBuffer | unde
     body: body && body.byteLength ? body : undefined,
     cache: "no-store",
     redirect: "manual",
-    signal: AbortSignal.timeout(300_000),
+    signal: AbortSignal.timeout(280_000),
   });
 }
 
@@ -102,21 +105,12 @@ async function handle(request: NextRequest): Promise<NextResponse> {
     const maximum = 52_494_336;
     // The API's own import 413 words, so callers see one refusal whichever side answers first.
     const tooLarge = () => json(413, errorBody("payload_too_large", "The import body is larger than 50 MB.", "Split the file into smaller parts (at most 50 MB and 100,000 rows each)."));
-    if (Number(request.headers.get("content-length") || 0) > maximum) return tooLarge();
-    const reader = request.body?.getReader();
-    const chunks: Uint8Array[] = [];
-    let size = 0;
-    if (reader) for (;;) {
-      const next = await reader.read();
-      if (next.done) break;
-      size += next.value.byteLength;
-      if (size > maximum) { await reader.cancel(); return tooLarge(); }
-      chunks.push(next.value);
+    const read = await readRequestBody(request, session.sub, maximum);
+    if (!read.ok) {
+      if (read.reason === "too_large") return tooLarge();
+      return json(read.reason === "invalid" ? 400 : 503, errorBody("upload_expired", "The uploaded file could not be read.", "Choose the file and upload it again."));
     }
-    const bytes = new Uint8Array(size);
-    let offset = 0;
-    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
-    body = bytes.buffer;
+    body = read.body;
   }
   let rotated = false;
   const headers = clientHeaders(request);

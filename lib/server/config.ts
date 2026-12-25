@@ -98,6 +98,21 @@ export function sessionSecret(): string {
   return DEV_SECRET;
 }
 
+/** The private bucket large uploads pass through (lib/server/staged-uploads.ts), or null when they go through this server. */
+export function uploadBucket(): { bucket: string; region: string } | null {
+  const bucket = process.env.UPLOAD_BUCKET?.trim();
+  const region = process.env.UPLOAD_REGION?.trim();
+  if (!bucket || !region) return null;
+  if (!/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(bucket) || !/^[a-z]{2}(-[a-z]+)+-\d$/.test(region)) throw new Error("UPLOAD_BUCKET or UPLOAD_REGION is not a valid bucket name or AWS region.");
+  return { bucket, region };
+}
+
+/** Where the browser sends large files, for the CSP's connect-src. */
+export function stagedUploadOrigin(): string | null {
+  const target = uploadBucket();
+  return target ? `https://${target.bucket}.s3.${target.region}.amazonaws.com` : null;
+}
+
 /** A loopback http origin of the mock Iris, for the CSP's img-src (production's https Iris is covered by `https:`). */
 export function localIrisImageSource(): string | null {
   const raw = process.env.ACCOUNTS_IRIS_BASE_URL?.trim();

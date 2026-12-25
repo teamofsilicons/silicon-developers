@@ -11,6 +11,7 @@
  * Framework-free: the TanStack Query hooks (lib/query) and any plain code call these functions.
  */
 import { ApiError, errorFromResponse, networkError } from "./errors";
+import { needsStaging, stageBody } from "./staged-upload";
 
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 export type QueryValue = string | number | boolean | null | undefined | readonly (string | number)[];
@@ -119,8 +120,15 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
 
   let response: Response;
   try {
+    // A large import, as CSV or as JSON rows, may not fit in one request to this site's server.
+    if (needsStaging(body)) {
+      const prepared = await stageBody(body, options.signal);
+      body = prepared.body;
+      Object.assign(headers, prepared.headers);
+    }
     response = await fetch(url, { method, headers, body, credentials: "same-origin", signal: options.signal, cache: "no-store" });
   } catch (error) {
+    if (error instanceof ApiError) throw error;
     throw networkError(error, method, path);
   }
   const parsed = await readBody(response).catch(() => null);

@@ -8,12 +8,15 @@ import { NextResponse, type NextRequest } from "next/server";
 import { appsApiUrl, developerPublicUrl } from "@/lib/server/config";
 import { proxyRoute } from "@/lib/server/apps-routes";
 import { actionForAppsRefusal, appsRefusalBody, isLoopbackOrigin, signInStateAtAccounts } from "@/lib/server/apps-refusal";
+import { readRequestBody } from "@/lib/server/request-body";
 import {
   clearSession, clientHeaders, errorBody, readSession, refreshSession, sameOriginProblem, writeSession,
   type StoredSession,
 } from "@/lib/server/session";
 
 export const dynamic = "force-dynamic";
+/** Package checks can take minutes. Kept above the upstream timeout below, so a slow answer is explained. */
+export const maxDuration = 300;
 
 const PREFIX = "/api/apps/";
 /** Request headers passed on to the API (everything else, cookies included, stays here). */
@@ -48,7 +51,7 @@ async function call(request: NextRequest, path: string, body: ArrayBuffer | unde
     body: body && body.byteLength ? body : undefined,
     cache: "no-store",
     redirect: "manual",
-    signal: AbortSignal.timeout(300_000),
+    signal: AbortSignal.timeout(280_000),
   });
 }
 
@@ -79,22 +82,12 @@ async function handle(request: NextRequest): Promise<NextResponse> {
 
   let body: ArrayBuffer | undefined;
   if (method !== "GET" && method !== "HEAD") {
-    const maximum = 180 * 1024 * 1024;
-    if (Number(request.headers.get("content-length") || 0) > maximum) return json(413, errorBody("body_too_large", "The upload exceeds 180 MiB.", "Choose a smaller package or media file."));
-    const reader = request.body?.getReader();
-    const chunks: Uint8Array[] = [];
-    let size = 0;
-    if (reader) for (;;) {
-      const next = await reader.read();
-      if (next.done) break;
-      size += next.value.byteLength;
-      if (size > maximum) { await reader.cancel(); return json(413, errorBody("body_too_large", "The upload exceeds 180 MiB.", "Choose a smaller package or media file.")); }
-      chunks.push(next.value);
+    const read = await readRequestBody(request, session.sub, 180 * 1024 * 1024);
+    if (!read.ok) {
+      if (read.reason === "too_large") return json(413, errorBody("body_too_large", "The upload exceeds 180 MiB.", "Choose a smaller package or media file."));
+      return json(read.reason === "invalid" ? 400 : 503, errorBody("upload_expired", "The uploaded file could not be read.", "Choose the file and upload it again."));
     }
-    const bytes = new Uint8Array(size);
-    let offset = 0;
-    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
-    body = bytes.buffer;
+    body = read.body;
   }
   const unreachable = (error: unknown) => json(502, errorBody(
     "api_unreachable",

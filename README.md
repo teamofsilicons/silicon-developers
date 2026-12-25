@@ -115,8 +115,24 @@ Read at request time (`lib/server/config.ts`), never baked into the build:
 | `DEVELOPER_PUBLIC_URL` (or `ACCOUNTS_DEVELOPER_URL`) | dev `http://localhost:$PORT` (8600), prod `https://developers.teamofsilicons.com` | This site's origin; the redirect URI is exactly `{it}/auth/callback`, as the API's `ACCOUNTS_DEVELOPER_URL` says. |
 | `DEVELOPER_SESSION_SECRET` | dev: a public development secret (with a warning) | Seals the cookies; at least 32 characters. Production refuses to run without it. |
 | `DEVELOPER_EXTRA_ORIGINS` | | More origins the same-origin guard accepts (comma separated). |
+| `UPLOAD_BUCKET`, `UPLOAD_REGION`, `UPLOAD_ROLE_ARN` | | The private bucket large uploads pass through on Vercel (below). Unset: uploads go through this server. |
 | `ACCOUNTS_IRIS_BASE_URL` | | A loopback mock Iris joins the CSP's `img-src` (local stacks). |
 | `PORT`, `NEXT_DIST_DIR` | `8600`, `.next` | Port; a build directory per local stack (`.next-<port>`), as in `web/`. |
+
+## Large uploads
+
+Vercel Functions take request bodies of at most 4.5 MB. App packages (180 MiB), interface releases (512 MiB) and user
+imports (50 MB) are larger. With `UPLOAD_BUCKET` and `UPLOAD_REGION` set, a body over 4 MB takes three steps
+(`lib/api/staged-upload.ts`, `lib/server/staged-uploads.ts`):
+
+1. `POST /api/uploads {size}` returns a URL that allows one PUT of exactly that size, for 15 minutes, and a sealed token
+   that names the account.
+2. The browser sends the file to that URL. `proxy.ts` adds the bucket to the CSP's `connect-src`.
+3. The usual request goes to the proxy with `X-Staged-Upload: <token>` and no body. The proxy reads the file, sends it
+   to the API with the server-held token, and deletes it.
+
+The browser never receives an API token. Smaller bodies are sent as before. The bucket blocks public access, accepts
+browser PUTs only from this site's origin, and deletes leftovers after a day. A function runs for at most five minutes.
 
 ## Local stack
 
