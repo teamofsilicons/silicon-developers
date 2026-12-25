@@ -108,3 +108,20 @@ export async function openStagedUpload(token: string, account: string, maximum: 
     return { ok: false, reason: "unavailable" };
   }
 }
+
+/** Stores, reads and deletes one small file, as an upload does. "off" when files go through this server. */
+export async function checkUploadStorage(): Promise<"ok" | "off"> {
+  const store = storage();
+  if (!store) return "off";
+  const key = `incoming/check-${randomUUID()}`;
+  const file = new TextEncoder().encode("check");
+  const stored = await fetch(await store.sign(key, file.byteLength), { method: "PUT", body: file, signal: AbortSignal.timeout(5_000) });
+  if (!stored.ok) throw new Error(`The bucket answered HTTP ${stored.status}.`);
+  try {
+    const opened = await store.open(key);
+    if ((await new Response(opened.body).text()) !== "check") throw new Error("The stored file differs.");
+  } finally {
+    await store.remove(key);
+  }
+  return "ok";
+}
