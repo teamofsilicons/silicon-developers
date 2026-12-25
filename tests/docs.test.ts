@@ -11,7 +11,7 @@ const files = (root: string): string[] => readdirSync(root, { withFileTypes: tru
 const exists = (path: string) => DOC_SOURCES.some(source => source.path === path);
 
 test("every source page is bundled unchanged under its product and exported as Markdown", () => {
-  for (const [product, directory] of [["accounts", "../docs"], ["apps", "../docs-apps"]]) {
+  for (const [product, directory] of [["accounts", "docs"], ["apps", "docs-apps"]]) {
     const sources = files(directory);
     assert.equal(DOC_SOURCES.filter(page => page.path.startsWith(`${product}/`)).length, sources.length);
     assert.ok(sources.length >= (product === "accounts" ? 42 : 9));

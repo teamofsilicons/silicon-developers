@@ -9,7 +9,11 @@ snippets to embed sign-in). The same app workspace also creates apps, saves seve
 Your apps combines all pages of the Accounts configuration list and the Silicon Apps author list. Publishing-only apps, including Silicon Accounts itself, expose Publishing, Releases, Authors, History and Settings after Apps confirms authorship. Their protected Accounts configuration remains inaccessible; publishing authorship does not grant access to it.
 
 Next.js 16 (App Router, Turbopack) with React 19 and TypeScript in strict mode, pnpm, Arc UI, TanStack Query. The
-product contract is `../understanding/UNDERSTANDING.md` (never edited here); nothing in this app overrides it. Runtime-independent from the rest of this repository: documentation sources are bundled at build time.
+product contract is [UNDERSTANDING.md](https://github.com/teamofsilicons/silicon-accounts/blob/main/understanding/UNDERSTANDING.md) in silicon-accounts (never edited here); nothing in this app overrides it. Documentation sources are bundled at build time.
+
+**Hosting has not moved yet.** Until it does, the live site is still built from `developer/` in silicon-accounts, so a change made only here does not go live.
+
+This repository was split from `developer/`, `docs/` and `docs-apps/` in [silicon-accounts](https://github.com/teamofsilicons/silicon-accounts), with their history. The backend and API stay there, and so do the scripts this file names under `scripts/` for a full local stack (`dev.sh`, `e2e.sh`) and anything under `web/`. Set `ACCOUNTS_API_URL` to use this site with a stack that is already running.
 
 ```
 pnpm install

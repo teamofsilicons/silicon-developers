@@ -4,7 +4,7 @@ Next.js 16 App Router, React 19, TypeScript strict, pnpm, Silicon UI from https:
 `README.md` is the guide: the BFF topology, the session cookie, the environment, who owns what. Read it first, and read
 the bundled Next docs in `node_modules/next/dist/docs/` before relying on memory.
 
-- The product contract is `../understanding/UNDERSTANDING.md`. Never edit it; it wins over code and specs.
+- The product contract is [UNDERSTANDING.md](https://github.com/teamofsilicons/silicon-accounts/blob/main/understanding/UNDERSTANDING.md) in silicon-accounts. Never edit it; it wins over code and specs.
 - Words: Carbons and Silicons, and nothing else for accounts or groups of them; name parts of the system by what they
   are (the developer site, the accounts site, the API, the SDK).
 - The browser never holds a token: every API call goes through `/api/accounts/*` (lib/api/http.ts maps `/v1/x` there).

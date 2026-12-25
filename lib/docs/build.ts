@@ -20,7 +20,7 @@
  *   tsx lib/docs/build.ts            write the bundle and the raw files
  *   tsx lib/docs/build.ts --check    only check; exit 1 when there are problems
  *   tsx lib/docs/build.ts --watch    write, then again after every change under docs/ (next dev reloads the pages)
- *   --docs <dir>                     read another docs directory (default: ../docs, or ACCOUNTS_DOCS_DIR)
+ *   --docs <dir>                     read another docs directory (default: docs, or ACCOUNTS_DOCS_DIR)
  *   --quiet                          print problems only
  *
  * Several builds may run this at the same time (local stacks build the site in parallel): every file is written to a
@@ -53,7 +53,7 @@ interface Options {
 }
 
 function parseArgs(argv: string[]): Options {
-  const options: Options = { docs: process.env.ACCOUNTS_DOCS_DIR?.trim() || resolve(webRoot, "..", "docs"), apps: process.env.APPS_DOCS_DIR?.trim() || resolve(webRoot, "..", "docs-apps"), check: false, watch: false, quiet: false };
+  const options: Options = { docs: process.env.ACCOUNTS_DOCS_DIR?.trim() || resolve(webRoot, "docs"), apps: process.env.APPS_DOCS_DIR?.trim() || resolve(webRoot, "docs-apps"), check: false, watch: false, quiet: false };
   for (let index = 0; index < argv.length; index++) {
     const arg = argv[index]!;
     if (arg === "--check") options.check = true;

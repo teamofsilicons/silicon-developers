@@ -1,6 +1,6 @@
 # Unified developer documentation
 
-The native docs engine bundles `../docs/` as Accounts and `../docs-apps/` as Apps. `landing.md` is the shared overview. `pnpm dev`, `pnpm build` and `pnpm typecheck` generate content first. No source files are read at runtime.
+The native docs engine bundles `docs/` as Accounts and `docs-apps/` as Apps. `landing.md` is the shared overview. `pnpm dev`, `pnpm build` and `pnpm typecheck` generate content first. No source files are read at runtime.
 
 | Address | Content |
 | --- | --- |
