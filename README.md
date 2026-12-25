@@ -304,9 +304,8 @@ Interfaces are managed at `/interfaces`: creation and one-time secret display, i
 - `output: "standalone"`: deploy `.next/standalone` with `.next/static` copied beside it (what `scripts/dev.sh --prod`
   runs). Every route renders per request (the nonce CSP needs it). A production server refuses to start without
   `DEVELOPER_SESSION_SECRET` (`instrumentation.ts`).
-- Refreshing is single-flight per process. Several instances behind a load balancer can refresh the same session at
-  once, which Silicon Accounts treats as refresh token reuse (it ends the sign-in): run one instance, or route a browser
-  to the same instance, until the API tolerates a short reuse window.
+- Several instances may serve one browser. They share a refresh through the session store (see "Refresh" above), so two
+  of them never spend the same refresh token (`tests/refresh-recovery.test.ts`).
 - `pnpm typecheck && pnpm lint && pnpm test && pnpm build` are the gates; the browser walks are `web/e2e`'s
   developer-site, developer-branding and ux-audit suites (`scripts/e2e.sh --suite developer-site`;
   `developer-site-apps-workspace` has the stack's stand-in Silicon Apps API accept and then refuse the token).
