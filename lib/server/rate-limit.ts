@@ -1,11 +1,12 @@
 /**
  * Rate limits for this site's public endpoints (the docs JSON API), per client address and per bucket, in fixed
- * one-minute windows held in this process's memory (the site runs as one instance). Every answer carries
+ * one-minute windows held in this process's memory. Vercel may run several instances, each with its own count, so a client
+ * can briefly get more than the documented number of requests, never fewer. Every answer carries
  * RateLimit-Limit, RateLimit-Remaining and RateLimit-Reset; one over the limit is 429 with Retry-After and a
  * structured error. The limits are in lib/site.ts and documented on the home page and in /openapi.json.
  *
- * The client address is the first X-Forwarded-For entry: Caddy, in front of the site, sets it from the connection
- * (it trusts no proxy before it), so a client cannot choose it.
+ * The client address is the first X-Forwarded-For entry. Vercel sets that header from the connection and drops what the
+ * client sent, so a client cannot choose it.
  */
 
 export interface Limit {

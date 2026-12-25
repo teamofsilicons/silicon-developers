@@ -1,5 +1,6 @@
 "use client";
 import {ApiError} from "@/lib/api/errors";
+import {needsStaging, stageBody} from "@/lib/api/staged-upload";
 
 export type Kind = "unverified" | "verified" | "trusted";
 export type Upload = {id:string; url:string; filename:string; content_type:string; size:number; sha256:string; category:"image"|"release"};
@@ -34,8 +35,11 @@ export async function request<T>(path:string, options:{method?:string;body?:unkn
     rememberKey(operation,headers.get("idempotency-key")!);
   }
   let response:Response;
-  try {response = await fetch(`/api/interfaces/${path}`, {method,headers,body,credentials:"same-origin",redirect:"error"});}
-  catch(cause) {throw new ApiError({status:0,code:"network_unavailable",message:"Could not reach Silicon Interfaces.",hint:"Check your connection and retry. An unchanged request keeps its operation key.",cause});}
+  try {
+    if (needsStaging(body)) {const prepared=await stageBody(body);body=prepared.body;for (const [name,value] of Object.entries(prepared.headers)) headers.set(name,value);}
+    response = await fetch(`/api/interfaces/${path}`, {method,headers,body,credentials:"same-origin",redirect:"error"});
+  }
+  catch(cause) {if (cause instanceof ApiError) throw cause;throw new ApiError({status:0,code:"network_unavailable",message:"Could not reach Silicon Interfaces.",hint:"Check your connection and retry. An unchanged request keeps its operation key.",cause});}
   const data: unknown = await response.json().catch(() => ({}));
   const failure = data as {error?:{code?:string;message?:string;hint?:string}};
   if (operation && (response.ok || (response.status < 500 && response.status !== 408 && response.status !== 429 && failure.error?.code !== "idempotency_result_unavailable"))) forgetKey(operation);

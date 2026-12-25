@@ -3,11 +3,16 @@ import {NextRequest, NextResponse} from "next/server";
 import {interfacesApiUrl} from "@/lib/server/config";
 import {interfacesProxyRoute} from "@/lib/server/interfaces-routes";
 import {actionForAppsRefusal, signInStateAtAccounts} from "@/lib/server/apps-refusal";
+import {STAGED_UPLOAD_HEADER, openStagedUpload} from "@/lib/server/staged-uploads";
 import {clearSession, clientHeaders, errorBody, readSession, refreshSession, sameOriginProblem, writeSession} from "@/lib/server/session";
 
 export const dynamic = "force-dynamic";
+/** A release is sent on to Interfaces within one request. */
+export const maxDuration = 300;
 function json(status: number, body: unknown) {const response = NextResponse.json(body, {status}); response.headers.set("cache-control", "no-store"); response.headers.set("x-content-type-options", "nosniff"); return response;}
 function signedOut(clear = false) {const response = json(401, errorBody("signed_out", "Sign in to manage interfaces.", "Use Silicon Accounts to sign in.")); if (clear) clearSession(response); return response;}
+/** Vercel ends a function after five minutes; a single host has no such limit. */
+const uploadTimeout = () => process.env.VERCEL ? 285_000 : 1_800_000;
 async function handle(request: NextRequest): Promise<NextResponse> {
   const raw = request.nextUrl.pathname.slice("/api/interfaces/".length);
   const path = interfacesProxyRoute(raw, request.method);
@@ -17,6 +22,7 @@ async function handle(request: NextRequest): Promise<NextResponse> {
   let session = readSession(request);
   if (!session) return signedOut();
   let rotated = false;
+  let discard: (() => Promise<void>) | undefined;
   const finish = (response: NextResponse) => {if (rotated && session) writeSession(response, session); return response;};
   const headers = clientHeaders(request);
   const refresh = async (force = false): Promise<NextResponse | null> => {
@@ -36,8 +42,19 @@ async function handle(request: NextRequest): Promise<NextResponse> {
   if (upload) {
     const length = request.headers.get("content-length");
     if (length !== null && (!/^\d+$/.test(length) || Number(length) > uploadLimit)) return finish(json(413, errorBody("body_too_large", "This upload exceeds its size limit.", "Choose a smaller file.")));
+    let source = request.body;
+    const token = request.headers.get(STAGED_UPLOAD_HEADER);
+    if (token) {
+      const staged = await openStagedUpload(token, session.sub, uploadLimit);
+      if (!staged.ok) {
+        if (staged.reason === "too_large") return finish(json(413, errorBody("body_too_large", "This upload exceeds its size limit.", "Choose a smaller file.")));
+        return finish(json(staged.reason === "invalid" ? 400 : 503, errorBody("upload_expired", "The uploaded file could not be read.", "Choose the file and upload it again.")));
+      }
+      source = staged.body;
+      discard = staged.remove;
+    }
     let bytes = 0;
-    body = request.body?.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({transform(chunk, controller) {bytes += chunk.byteLength; if (bytes > uploadLimit) {oversized = true; throw new Error("upload too large");} controller.enqueue(chunk);}}));
+    body = source?.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({transform(chunk, controller) {bytes += chunk.byteLength; if (bytes > uploadLimit) {oversized = true; throw new Error("upload too large");} controller.enqueue(chunk);}}));
   } else if (!["GET", "HEAD"].includes(request.method)) {
     const limit = 2 * 1024 * 1024;
     if (Number(request.headers.get("content-length") || 0) > limit) return finish(json(413, errorBody("body_too_large", "The request exceeds 2 MiB.", "Choose a smaller request.")));
@@ -50,7 +67,7 @@ async function handle(request: NextRequest): Promise<NextResponse> {
   const call = () => {
     const outgoing = new Headers(headers); outgoing.set("authorization", `Bearer ${session!.at}`);
     for (const name of ["accept", "content-type", "idempotency-key", "x-filename"]) {const value = request.headers.get(name); if (value) outgoing.set(name, value);}
-    const init: RequestInit & {duplex?: "half"} = {method: request.method, headers: outgoing, body, redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(upload ? 1_800_000 : 120_000)};
+    const init: RequestInit & {duplex?: "half"} = {method: request.method, headers: outgoing, body, redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(upload ? uploadTimeout() : 120_000)};
     if (upload) init.duplex = "half";
     return fetch(`${interfacesApiUrl()}/${path}${request.nextUrl.search}`, init);
   };
@@ -70,6 +87,7 @@ async function handle(request: NextRequest): Promise<NextResponse> {
     response.headers.set("cache-control", "no-store"); response.headers.set("x-content-type-options", "nosniff");
     return finish(response);
   } catch {if (oversized) return finish(json(413, errorBody("body_too_large", "This upload exceeds its size limit.", "Choose a smaller file."))); return finish(json(502, errorBody("api_unreachable", "The developer site could not reach Silicon Interfaces.", "Try again in a moment.")));}
+  finally {await discard?.();}
 }
 export const GET = handle;
 export const POST = handle;

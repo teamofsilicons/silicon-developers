@@ -1,6 +1,7 @@
 "use client";
 
 import { ApiError as SharedApiError } from "@/lib/api/errors";
+import { needsStaging, stageBody } from "@/lib/api/staged-upload";
 import { useQuery } from "@tanstack/react-query";
 import { beginSignIn } from "@/lib/query/session";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -52,6 +53,11 @@ export async function api<T>(
   }
   let response: Response;
   try {
+    if (needsStaging(body)) {
+      const prepared = await stageBody(body, options.signal);
+      body = prepared.body;
+      Object.assign(headers, prepared.headers);
+    }
     response = await fetch(`${BASE}${path}`, {
       method,
       headers,
@@ -60,7 +66,7 @@ export async function api<T>(
       credentials: "include",
     });
   } catch (error) {
-    if (error instanceof Error && error.name === "AbortError") throw error;
+    if (error instanceof SharedApiError || (error instanceof Error && error.name === "AbortError")) throw error;
     throw new ApiError(0, {
       error: {
         code: "network_unavailable",
