@@ -48,7 +48,7 @@ test("standalone routing remains internal behind Caddy HTTPS forwarding", { time
         assert.equal(response.status, 308);
         assert.equal(response.headers.get("location"), `/apps/briefcase/${to}?from=x`);
       }
-      for (const path of ["/docs", "/docs/apps/start/install", "/docs/accounts/index.md", "/docs/search-index.json", "/llms.txt"]) {
+      for (const path of ["/docs", "/docs/apps", "/docs/apps/start/install", "/docs/index.md", "/docs/accounts/index.md", "/docs/search-index.json", "/llms.txt"]) {
         const response = await fetch(`${origin}${path}`, { headers, signal: AbortSignal.timeout(5000) });
         assert.equal(response.status, 200, path);
         assert.equal(response.headers.has("x-middleware-rewrite"), false, path);

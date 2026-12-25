@@ -8,6 +8,7 @@
  *   lib/docs/generated/llms.ts    developer/llms/llms.md and llms-full.md exactly as written, served at /llms.txt and
  *                                 /llms-full.txt (git-ignored; a missing llms-full.md leaves the generated full text)
  *   public/docs/<path>.md         each page as written, served at /docs/<path>.md (git-ignored)
+ *                                 (an index.md is stored as _index.md, see publicFile)
  *   public/docs.md                docs/index.md with its links made relative to /, served at /docs.md
  *
  * A page's last change (`modified`, ISO 8601) is its file's last commit, or the file's own time when it has changes
@@ -289,14 +290,20 @@ function prune(directory: string, keep: Set<string>, root = directory): void {
   }
 }
 
+/**
+ * Where a page's Markdown is stored under public/docs. Vercel serves a folder's index file at the folder's own address,
+ * so apps/index.md would replace the /docs/apps page. next.config.ts rewrites /docs/…/index.md to the stored name.
+ */
+const publicFile = (path: string) => path.replace(/(^|\/)index\.md$/, "$1_index.md");
+
 function write(result: BuildResult, llms: LlmsFiles): string[] {
   const written: string[] = [];
   if (writeIfChanged(generatedFile, bundleModule(result.sources))) written.push(relative(webRoot, generatedFile));
   if (writeIfChanged(generatedLlms, llmsModule(llms))) written.push(relative(webRoot, generatedLlms));
   for (const [path, text] of result.raw) {
-    if (writeIfChanged(join(publicDocs, ...path.split("/")), text)) written.push(`public/docs/${path}`);
+    if (writeIfChanged(join(publicDocs, ...publicFile(path).split("/")), text)) written.push(`public/docs/${publicFile(path)}`);
   }
-  prune(publicDocs, new Set(result.raw.keys()));
+  prune(publicDocs, new Set([...result.raw.keys()].map(publicFile)));
   const index = result.raw.get("index.md");
   if (index !== undefined) {
     // /docs.md is index.md one level up: its relative links gain the docs/ prefix.

@@ -7,7 +7,7 @@
  *   /auth/sign-in    → the hosted sign-in on ${ACCOUNTS_PUBLIC_URL}/authorize (first-party app `developer`, PKCE S256)
  *   /auth/callback   → exchanges the code server side, seals the tokens into the session cookie
  *   /auth/sign-out   → revokes the refresh token and clears the cookie
- * No rewrites: every environment value is read at request time (lib/server/config.ts), so one build serves any stack.
+ * No rewrites to other services: every environment value is read at request time (lib/server/config.ts), so one build serves any stack.
  *
  * NEXT_DIST_DIR gives a build its own directory (default `.next`), so local stacks on other ports (scripts/dev.sh)
  * never share or overwrite a build, as in web/.
@@ -66,6 +66,10 @@ const nextConfig: NextConfig = {
   images: { unoptimized: true },
   // `next dev` answers its dev assets to localhost only by default; local stacks are also opened on 127.0.0.1.
   allowedDevOrigins: ["127.0.0.1"],
+  // The Markdown of a section's index page is stored as _index.md (publicFile in lib/docs/build.ts says why).
+  async rewrites() {
+    return { beforeFiles: [{ source: "/docs/:section*/index.md", destination: "/docs/:section*/_index.md" }], afterFiles: [], fallback: [] };
+  },
   // The site's own font files never change in place (a new cut gets a new name); the icons and social image may.
   async headers() {
     return [
