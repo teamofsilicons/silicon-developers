@@ -11,9 +11,9 @@ Your apps combines all pages of the Accounts configuration list and the Silicon 
 Next.js 16 (App Router, Turbopack) with React 19 and TypeScript in strict mode, pnpm, Arc UI, TanStack Query. The
 product contract is [UNDERSTANDING.md](https://github.com/teamofsilicons/silicon-accounts/blob/main/understanding/UNDERSTANDING.md) in silicon-accounts (never edited here); nothing in this app overrides it. Documentation sources are bundled at build time.
 
-**Hosting has not moved yet.** Until it does, the live site is still built from `developer/` in silicon-accounts, so a change made only here does not go live.
+**Merging to `main` publishes this site.** Vercel (project `silicon-developers`, team `shubham-guptas-projects-7ecb7811`) builds `main` and serves it at https://developers.teamofsilicons.com; every other pushed branch gets a preview address. To undo a bad release, promote the previous deployment there. How it is wired, and how to go back to the old host: "Front ends on Vercel" in silicon-accounts' [deploy/README.md](https://github.com/teamofsilicons/silicon-accounts/blob/main/deploy/README.md).
 
-This repository was split from `developer/`, `docs/` and `docs-apps/` in [silicon-accounts](https://github.com/teamofsilicons/silicon-accounts), with their history. The backend and API stay there, and so do the scripts this file names under `scripts/` for a full local stack (`dev.sh`, `e2e.sh`) and anything under `web/`. Set `ACCOUNTS_API_URL` to use this site with a stack that is already running.
+This repository was split from `developer/`, `docs/` and `docs-apps/` in [silicon-accounts](https://github.com/teamofsilicons/silicon-accounts), with their history. The published docs are edited here, in `docs/` and `docs-apps/`. The backend and API stay there, and so do the scripts this file names under `scripts/` for a full local stack (`dev.sh`, `e2e.sh`: they use a checkout of this repository beside theirs, `../silicon-developers`, or the one `ACCOUNTS_DEVELOPER_DIR` names) and anything under `web/`. Set `ACCOUNTS_API_URL` to use this site with a stack that is already running.
 
 ```
 pnpm install
@@ -139,7 +139,7 @@ naming the store that failed (never why: the reason is in the server's log). Eac
 
 ## Local stack
 
-`scripts/dev.sh` (repository root) starts this site next to the account site when `developer/package.json` exists:
+silicon-accounts' `scripts/dev.sh` starts this site next to the account site when this repository is checked out beside it:
 port 8600 on the default stack, else `ACCOUNTS_PORT + 5`, with `ACCOUNTS_API_URL`, `ACCOUNTS_PUBLIC_URL`,
 `DEVELOPER_PUBLIC_URL`/`ACCOUNTS_DEVELOPER_URL`, a per-stack `DEVELOPER_SESSION_SECRET`, `NEXT_DIST_DIR` and
 `APPS_API_URL` = `http://127.0.0.1:<ACCOUNTS_PORT + 6>` (8596 next to the default stack), so a stack never sends its
@@ -245,7 +245,7 @@ See `lib/docs/README.md` for the Markdown authoring format. Accounts' former doc
   own descriptions). `/.well-known/agent.json` is the A2A card: its skills are those three reads, and it links the
   rest. The site runs no MCP server: `/mcp` is a plain 404.
 - **Rate limits** (`lib/site.ts`, `lib/server/rate-limit.ts`): 120 requests a minute to the docs API per client
-  address (the first `X-Forwarded-For` entry, which Caddy sets), in this process's memory; every answer carries
+  address (the first `X-Forwarded-For` entry, which Vercel sets), in this process's memory; every answer carries
   `RateLimit-*` headers and a refused one is 429 with `Retry-After`.
 - **Status** (`lib/status.ts`): `/status` (server-rendered, no script of its own) and `/status.json` say whether Silicon
   Accounts (`/readyz` and `/v1/meta` on `https://accounts.teamofsilicons.com`), Silicon Apps (`/health` on
