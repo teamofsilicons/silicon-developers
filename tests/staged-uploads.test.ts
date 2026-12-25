@@ -121,3 +121,18 @@ test("the browser sends small bodies directly and stages large ones", async () =
   assert.deepEqual(staged.headers, { "X-Staged-Upload": "sealed" });
   assert.deepEqual(seen, ["POST /api/uploads", "PUT https://bucket.example/one"]);
 });
+
+test("readiness stores and reads a session record and a file, and names a store that fails", async () => {
+  const { checkUploadStorage } = await import("../lib/server/staged-uploads");
+  globalThis.fetch = (async (input, init) => {
+    files.set(new URL(String(input)).pathname.slice(1), new Uint8Array(await new Response(init?.body).arrayBuffer()));
+    return new Response(null, { status: 200 });
+  }) as typeof fetch;
+  assert.equal(await checkUploadStorage(), "ok");
+  assert.equal(files.size, 0);
+  globalThis.fetch = (async () => new Response(null, { status: 403 })) as typeof fetch;
+  const { GET } = await import("../app/api/ready/route");
+  const response = await GET();
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { ready: false, sessions: "ok", uploads: "failed" });
+});

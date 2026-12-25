@@ -134,6 +134,9 @@ imports (50 MB) are larger. With `UPLOAD_BUCKET` and `UPLOAD_REGION` set, a body
 The browser never receives an API token. Smaller bodies are sent as before. The bucket blocks public access, accepts
 browser PUTs only from this site's origin, and deletes leftovers after a day. A function runs for at most five minutes.
 
+`GET /api/ready` saves and reads one record in the session store and one small file in the bucket, and answers 200, or 503
+naming the store that failed (never why: the reason is in the server's log). Each instance checks at most once a minute.
+
 ## Local stack
 
 `scripts/dev.sh` (repository root) starts this site next to the account site when `developer/package.json` exists:

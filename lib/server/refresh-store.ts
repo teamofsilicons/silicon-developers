@@ -1,5 +1,5 @@
 /** Durable, encrypted session state. No OAuth call may precede its operation's CAS write. */
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, chmodSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { DynamoDBClient, GetItemCommand, PutItemCommand } from "@aws-sdk/client-dynamodb";
@@ -93,4 +93,12 @@ export function refreshStore(): Promise<RefreshStore> {
   cached = { config, store };
   void store.catch(() => { if (cached?.store === store) cached = undefined; });
   return store;
+}
+
+/** Saves one sealed record and reads it back, as a sign-in does. */
+export async function checkRefreshStore(): Promise<void> {
+  const store = await refreshStore();
+  const key = stateKey("check", randomUUID());
+  if (!(await store.write(key, null, { check: true }, Date.now() + 60_000))) throw new Error("The record was not saved.");
+  if (!(await store.read<{ check: boolean }>(key))?.value.check) throw new Error("The record could not be read back.");
 }

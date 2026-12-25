@@ -19,7 +19,8 @@ test("every source page is bundled unchanged under its product and exported as M
       const raw = readFileSync(join(directory, path), "utf8");
       const source = DOC_SOURCES.find(page => page.path === `${product}/${path}`)!;
       assert.equal(source.body, splitFrontMatter(raw).body);
-      assert.equal(readFileSync(join("public/docs", product, path), "utf8"), raw);
+      // A section's index page is stored as _index.md and served at /docs/…/index.md (next.config.ts).
+      assert.equal(readFileSync(join("public/docs", product, path.replace(/(^|\/)index\.md$/, "$1_index.md")), "utf8"), raw);
       assert.deepEqual(parseMarkdown(source.body).headings, parseMarkdown(splitFrontMatter(raw).body).headings);
     }
   }
