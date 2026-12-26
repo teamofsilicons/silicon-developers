@@ -35,6 +35,10 @@ pnpm exec playwright install chromium
 pnpm test:e2e                  # the browser tests
 ```
 
+GitHub runs these checks on every pull request and every push to `main` (`.github/workflows/tests.yml`): `pnpm typecheck`,
+`pnpm lint`, `pnpm test`, `pnpm build` and `pnpm test:production-routing`. It does not run the browser tests, which need a
+running Accounts stack: run those yourself.
+
 `scripts/dev.sh` in silicon-accounts starts everything together when the two repositories are side by side.
 
 ## Settings and addresses
