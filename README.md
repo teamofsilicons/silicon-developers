@@ -43,10 +43,12 @@ running Accounts stack: run those yourself.
 
 ## Settings and addresses
 
-`lib/server/config.ts` holds the addresses and reads the settings while the site runs.
+`lib/endpoints.ts` holds the addresses, and `lib/server/config.ts` reads the settings while the site runs.
 
-- `ACCOUNTS_API_URL`, `APPS_API_URL`, `INTERFACES_API_URL`, `ORGANIZATIONS_API_URL`, `CONTACTS_API_URL`: the services.
-- `ACCOUNTS_PUBLIC_URL`, `DEVELOPER_PUBLIC_URL`: the account site and this site, as browsers see them.
+- `SILICON_ACCOUNTS_BACKEND_URL`, `SILICON_APPS_BACKEND_URL`, `SILICON_INTERFACES_BACKEND_URL`,
+  `SILICON_ORGANIZATIONS_BACKEND_URL`, `SILICON_CONTACTS_BACKEND_URL`: the services.
+- `SILICON_ACCOUNTS_URL`, `SILICON_DEVELOPERS_URL`: the account site and this site, as browsers see them.
+- `ACCOUNTS_SITE_KEY`, `INTERFACES_SITE_TOKEN`: prove to Accounts and Interfaces that this site names the visitor.
 - `DEVELOPER_SESSION_SECRET`: seals the cookies and the saved sessions.
 - `REFRESH_STATE_*`: where sessions are saved. `UPLOAD_*`: the bucket for large files.
 
@@ -61,7 +63,7 @@ bucket until it is passed on. The docs are the Markdown files in this repository
 ## Things that surprise people
 
 - **Merging to `main` publishes this site and its docs.**
-- `ORGANIZATIONS_API_URL` and `CONTACTS_API_URL` point at production unless you set them, on your own machine too.
+- `SILICON_ORGANIZATIONS_BACKEND_URL` and `SILICON_CONTACTS_BACKEND_URL` point at production unless you set them, on your own machine too.
 - A new API route does not work here until it is on the list in `lib/server/`. Until then it answers 404 `not_proxied`.
 - Changing `DEVELOPER_SESSION_SECRET` signs everyone out.
 - Vercel takes at most 4.5 MB per request, so bigger files go through the bucket (see "Large uploads").
@@ -83,7 +85,7 @@ product contract is [UNDERSTANDING.md](https://github.com/teamofsilicons/silicon
 
 **Merging to `main` publishes this site.** Vercel (project `silicon-developers`, team `shubham-guptas-projects-7ecb7811`) builds `main` and serves it at https://developers.teamofsilicons.com; every other pushed branch gets a preview address. To undo a bad release, promote the previous deployment there. How it is wired, and how to go back to the old host: "Front ends on Vercel" in silicon-accounts' [deploy/README.md](https://github.com/teamofsilicons/silicon-accounts/blob/main/deploy/README.md).
 
-This repository was split from `developer/`, `docs/` and `docs-apps/` in [silicon-accounts](https://github.com/teamofsilicons/silicon-accounts), with their history. The published docs are edited here, in `docs/` and `docs-apps/`. The backend and API stay there, and so do the scripts this file names under `scripts/` for a full local stack (`dev.sh`, `e2e.sh`: they use a checkout of this repository beside theirs, `../silicon-developers`, or the one `ACCOUNTS_DEVELOPER_DIR` names) and anything under `web/`. Set `ACCOUNTS_API_URL` to use this site with a stack that is already running.
+This repository was split from `developer/`, `docs/` and `docs-apps/` in [silicon-accounts](https://github.com/teamofsilicons/silicon-accounts), with their history. The published docs are edited here, in `docs/` and `docs-apps/`. The backend and API stay there, and so do the scripts this file names under `scripts/` for a full local stack (`dev.sh`, `e2e.sh`: they use a checkout of this repository beside theirs, `../silicon-developers`, or the one `ACCOUNTS_DEVELOPER_DIR` names) and anything under `web/`. Set `SILICON_ACCOUNTS_BACKEND_URL` to use this site with a stack that is already running.
 
 ```
 pnpm install
@@ -119,15 +121,15 @@ server:
 
 | Path | What it does |
 | --- | --- |
-| `/auth/sign-in?return_to=/apps/x` | Starts a sign-in: a fresh `state` and PKCE verifier are sealed into a 10-minute httpOnly cookie (`sa_dev_signin`, up to three at once for three tabs), and the browser goes to the hosted sign-in on the accounts site as the first-party app `developer`: `{ACCOUNTS_PUBLIC_URL}/authorize?app_id=developer&redirect_uri={DEVELOPER_PUBLIC_URL}/auth/callback&state&code_challenge&code_challenge_method=S256` (`prompt=login\|select_account` passes through). |
+| `/auth/sign-in?return_to=/apps/x` | Starts a sign-in: a fresh `state` and PKCE verifier are sealed into a 10-minute httpOnly cookie (`sa_dev_signin`, up to three at once for three tabs), and the browser goes to the hosted sign-in on the accounts site as the first-party app `developer`: `{accounts site}/authorize?app_id=developer&redirect_uri={this site}/auth/callback&state&code_challenge&code_challenge_method=S256` (`prompt=login\|select_account` passes through). |
 | `/auth/callback` | The state must be one this browser started; the code is exchanged server side (`POST /v1/oauth/token`, `client_id=developer`, no secret, the PKCE verifier), and the tokens are sealed into the session cookie. Failures land on `/sign-in?error=<code>` with fixed words per code (the address's `error_description` is never shown). |
 | `/auth/sign-out` (POST) | Revokes the refresh token (`/v1/oauth/revoke`, `client_id=developer`) and clears the cookie. The account site's own sign-in is untouched. |
 | `/auth/session` | `{"signed_in": bool}` from the durable session state. The pages ask it before `/api/accounts/me`, so a signed-out visit never logs a 401. |
-| `/api/accounts/*` | The proxy: `{ACCOUNTS_API_URL}/v1/*` with `Authorization: Bearer <access token>`. Public reads (`meta`, `apps/{id}/public`, `.well-known/openid-configuration`, `.well-known/jwks.json`) go without a token. Account reads: `me`, `me/owned-apps`, `me/app-verifications`. Everything under `apps/{app_id}/…` (the owner routes). Anything else answers 404 `not_proxied`. |
-| `/api/apps/*` | Restricted publishing proxy to `{APPS_API_URL}/v1/*`, using the same server-held `aud=developer` access token. Own-app listing requires `mine=true`. Store reviews, install receipts, package resolution, reports and platform registration are not proxied. Media paths use this proxy too, preserving private visibility checks. A 401 from Silicon Apps is never relayed as signed out on its own (see "Silicon Apps refusing the token" below). |
-| `/api/interfaces/*` | The author and invitation routes of Silicon Interfaces, `{INTERFACES_API_URL}/v1/*` (`lib/server/interfaces-routes.ts`). |
-| `/api/organizations/*` | The signed-in account's organizations and their publishing rules, `{ORGANIZATIONS_API_URL}/v1/integrations/developer/*` (`lib/server/organization-routes.ts`). |
-| `/api/contacts/*` | The address book of Silicon Contacts, `{CONTACTS_API_URL}`; no messages (`lib/server/contacts-routes.ts`). |
+| `/api/accounts/*` | The proxy: `{SILICON_ACCOUNTS_BACKEND_URL}/v1/*` with `Authorization: Bearer <access token>`. Public reads (`meta`, `apps/{id}/public`, `.well-known/openid-configuration`, `.well-known/jwks.json`) go without a token. Account reads: `me`, `me/owned-apps`, `me/app-verifications`. Everything under `apps/{app_id}/…` (the owner routes). Anything else answers 404 `not_proxied`. |
+| `/api/apps/*` | Restricted publishing proxy to `{SILICON_APPS_BACKEND_URL}/v1/*`, using the same server-held `aud=developer` access token. Own-app listing requires `mine=true`. Store reviews, install receipts, package resolution, reports and platform registration are not proxied. Media paths use this proxy too, preserving private visibility checks. A 401 from Silicon Apps is never relayed as signed out on its own (see "Silicon Apps refusing the token" below). |
+| `/api/interfaces/*` | The author and invitation routes of Silicon Interfaces, `{SILICON_INTERFACES_BACKEND_URL}/v1/*` (`lib/server/interfaces-routes.ts`). |
+| `/api/organizations/*` | The signed-in account's organizations and their publishing rules, `{SILICON_ORGANIZATIONS_BACKEND_URL}/v1/integrations/developer/*` (`lib/server/organization-routes.ts`). |
+| `/api/contacts/*` | The address book of Silicon Contacts, `{SILICON_CONTACTS_BACKEND_URL}`; no messages (`lib/server/contacts-routes.ts`). |
 | `/api/uploads` (POST) | Gives the browser an address for one large file (see "Large uploads"). |
 | `/api/ready` | Whether the session store and the upload bucket work. |
 | `/api/docs*` | The docs as public JSON. |
@@ -148,7 +150,7 @@ Production requires `REFRESH_STATE_PATH` on a persistent private volume shared b
 Keep `DEVELOPER_SESSION_SECRET` stable: it seals both cookies and durable records. DynamoDB TTL uses `expires`.
 
 **CSRF**: every state-changing request (`POST/PUT/PATCH/DELETE` to the `/api/*` proxies, `/api/uploads` and `/auth/sign-out`) must carry an
-`Origin` of this site (`DEVELOPER_PUBLIC_URL`, `DEVELOPER_EXTRA_ORIGINS`, and in development the same port on
+`Origin` of this site (`SILICON_DEVELOPERS_URL`, `DEVELOPER_EXTRA_ORIGINS`, and in development the same port on
 `localhost`/`127.0.0.1`) and, when the browser sends it, `Sec-Fetch-Site: same-origin`; otherwise 403
 `cross_site_request`.
 
@@ -174,7 +176,7 @@ The Accounts server checks the developer audience itself: a token with `aud=deve
 `GET /v1/me`, `GET /v1/session`, `GET /v1/me/owned-apps`, `GET /v1/me/app-verifications` and the app management routes under `/v1/apps/{app_id}/…`.
 
 **Pages' headers** (`proxy.ts`, pages only; the route handlers set their own): a nonce CSP (`script-src 'self'
-'nonce-…' 'strict-dynamic'`, `connect-src 'self' <accounts site>` for the Embed tab's live SDK, `img-src 'self' https:
+'nonce-…' 'strict-dynamic'`, `connect-src 'self' <accounts site> <accounts backend>` for the Embed tab's live SDK, `img-src 'self' https:
 data: blob: <accounts site> <local mock Iris>`, `frame-ancestors 'none'`), `X-Frame-Options: DENY`, nosniff, a strict
 referrer policy, HSTS in production. An address under an app that names no tab answers the not-found page with a 404.
 
@@ -182,17 +184,19 @@ referrer policy, HSTS in production. An address under an app that names no tab a
 
 `skipProxyUrlNormalize` keeps the exact standalone listener origin in internal rewrites. Otherwise Next normalizes `127.0.0.1` to `localhost`; behind HTTPS termination it can then attempt an external TLS request to the plain HTTP listener. Rewrite and legacy-alias targets use the raw request URL so Next reduces them to internal, relative paths. `pnpm test:production-routing` boots the actual standalone server bound to `127.0.0.1` and verifies missing docs/app routes, legacy redirects, valid docs, CSP, and HSTS both directly and with Caddy's public Host/forwarded-HTTPS headers. It generates an ephemeral session secret and stops its own server afterward.
 
-Read at request time (`lib/server/config.ts`), never baked into the build:
+Read at request time, never baked into the build. `lib/endpoints.ts` holds every address, and accepts only https except for this computer; the rest is in `lib/server/config.ts`. The server calls backends only, never another site. A sign-in belongs to the Accounts backend that issued it: after the address changes, people sign in again.
 
 | Variable | Default | What |
 | --- | --- | --- |
-| `APPS_API_URL` | dev: `http://127.0.0.1:4310`; prod: `https://apps.teamofsilicons.com` | Silicon Apps upstream, server to server. It must trust the same Silicon Accounts as `ACCOUNTS_API_URL` (its `APPS_ACCOUNTS_URL` is that service's public URL), or it refuses this site's tokens and the pages say so. `scripts/dev.sh` sets it per stack (base + 6). |
-| `INTERFACES_API_URL` | dev: `http://127.0.0.1:8670`; prod: `https://api.interfaces.teamofsilicons.com` | Silicon Interfaces upstream for authoring. The browser calls the same-origin `/api/interfaces/*` proxy and never receives the Accounts access token. |
-| `ORGANIZATIONS_API_URL` | `https://organizations.teamofsilicons.com` | Silicon Organizations upstream. The default is production, in development too. |
-| `CONTACTS_API_URL` | `https://contacts.teamofsilicons.com` | Silicon Contacts upstream. The default is production, in development too. |
-| `ACCOUNTS_API_URL` | `http://127.0.0.1:8589` | The Silicon Accounts API, server to server. |
-| `ACCOUNTS_PUBLIC_URL` | dev `http://localhost:8590`, prod `https://accounts.teamofsilicons.com` | The accounts site: hosted sign-in, the SDK. |
-| `DEVELOPER_PUBLIC_URL` (or `ACCOUNTS_DEVELOPER_URL`) | dev `http://localhost:$PORT` (8600), prod `https://developers.teamofsilicons.com` | This site's origin; the redirect URI is exactly `{it}/auth/callback`, as the API's `ACCOUNTS_DEVELOPER_URL` says. |
+| `SILICON_ACCOUNTS_BACKEND_URL` | dev `http://127.0.0.1:8589`, prod `https://backend.accounts.teamofsilicons.com` | The Silicon Accounts backend. Set only this one to use your own Accounts: the sign-in page's address is read from its `/.well-known/openid-configuration`. |
+| `SILICON_ACCOUNTS_URL` | dev `http://localhost:8590`, prod `https://accounts.teamofsilicons.com` | The accounts site (hosted sign-in, the SDK), when it should not come from the backend. |
+| `SILICON_APPS_BACKEND_URL` | dev `http://127.0.0.1:4310`, prod `https://backend.apps.teamofsilicons.com` | The Silicon Apps backend. It must trust the same Silicon Accounts as this site, or it refuses this site's tokens and the pages say so. `scripts/dev.sh` sets it per stack (base + 6). |
+| `SILICON_ORGANIZATIONS_BACKEND_URL` | `https://backend.organizations.teamofsilicons.com` | The Silicon Organizations backend. |
+| `SILICON_INTERFACES_BACKEND_URL` | dev `http://127.0.0.1:8670`, prod `https://backend.interfaces.teamofsilicons.com` | The Silicon Interfaces backend, for authoring. The browser calls the same-origin `/api/interfaces/*` proxy and never receives the Accounts access token. |
+| `SILICON_CONTACTS_BACKEND_URL` | `https://backend.contacts.teamofsilicons.com` | The Silicon Contacts backend. |
+| `SILICON_DEVELOPERS_URL` | dev `http://localhost:$PORT` (8600), prod `https://developers.teamofsilicons.com` | This site's origin; the redirect URI is exactly `{it}/auth/callback`, as the same setting on the Accounts backend says. |
+| `ACCOUNTS_SITE_KEY` | | The same secret as on the Accounts backend, at least 32 characters. With it this site tells Accounts who the visitor is (`X-Accounts-Visitor-Address`), so limits per network count visitors. Without it Accounts sees every visitor as this server. |
+| `INTERFACES_SITE_TOKEN` | | The same secret as on the Interfaces backend: 32 to 512 letters, digits, `_` and `-`, and not the value of `ACCOUNTS_SITE_KEY`. With it this site tells Interfaces who the visitor is (`x-interfaces-visitor`), so each visitor has their own request limit. Without it all visitors share one (120 a minute). |
 | `DEVELOPER_SESSION_SECRET` | dev: a public development secret (with a warning) | Seals the cookies; at least 32 characters. Production refuses to run without it. |
 | `REFRESH_STATE_TABLE`, `REFRESH_STATE_REGION`, `REFRESH_STATE_ROLE_ARN` | | The DynamoDB table that holds sessions, its region and the AWS role to reach it (read in `lib/server/refresh-store.ts`). |
 | `REFRESH_STATE_PATH` | dev: `.dev/refresh-state.sqlite` | A SQLite file for sessions instead, on a single host (ignored on Vercel). Production without a table or a path has no session store, and sign-in fails. |
@@ -223,15 +227,15 @@ naming the store that failed (never why: the reason is in the server's log). Eac
 ### Local stack
 
 silicon-accounts' `scripts/dev.sh` starts this site next to the account site when this repository is checked out beside it:
-port 8600 on the default stack, else `ACCOUNTS_PORT + 5`, with `ACCOUNTS_API_URL`, `ACCOUNTS_PUBLIC_URL`,
-`DEVELOPER_PUBLIC_URL`/`ACCOUNTS_DEVELOPER_URL`, a per-stack `DEVELOPER_SESSION_SECRET`, `NEXT_DIST_DIR` and
-`APPS_API_URL` = `http://127.0.0.1:<ACCOUNTS_PORT + 6>` (8596 next to the default stack), so a stack never sends its
+port 8600 on the default stack, else `ACCOUNTS_PORT + 5`, with `SILICON_ACCOUNTS_BACKEND_URL`, `SILICON_ACCOUNTS_URL`,
+`SILICON_DEVELOPERS_URL`, a per-stack `DEVELOPER_SESSION_SECRET`, `NEXT_DIST_DIR` and
+`SILICON_APPS_BACKEND_URL` = `http://127.0.0.1:<ACCOUNTS_PORT + 6>` (8596 next to the default stack), so a stack never sends its
 tokens to an Apps API that trusts another stack. What answers there (`--apps=MODE`): by default the testkit's stand-in
 Silicon Apps API (`testkit/src/mock-silicon-apps.ts`: no apps, creates none, so the apps workspace loads and nothing
 leaves the machine); with `--apps=on` the sibling `silicon-apps` checkout's real Apps API (`apps-server`, built with
-`CARGO_TARGET_DIR=target/integration cargo build -p silicon-apps-server`), trusting the stack's accounts site and
+`CARGO_TARGET_DIR=target/integration cargo build -p silicon-apps-server`), trusting the stack's accounts-api and
 sharing a local `ACCOUNTS_INTERNAL_TOKEN` with accounts-api, so creating apps and publishing work end to end; with
-`--apps=off` (or an `APPS_API_URL` of your own) nothing is started. For example:
+`--apps=off` (or a `SILICON_APPS_BACKEND_URL` of your own) nothing is started. For example:
 
 ```
 ACCOUNTS_PORT=8740 ACCOUNTS_API_PORT=8739 MOCK_OIDC_PORT=8741 MOCK_MESSAGING_PORT=8742 FAKE_APPS_PORT=8743 \
@@ -242,10 +246,10 @@ ACCOUNTS_PORT=8740 ACCOUNTS_API_PORT=8739 MOCK_OIDC_PORT=8741 MOCK_MESSAGING_POR
 By hand, against a running stack:
 
 ```
-PORT=8600 ACCOUNTS_API_URL=http://127.0.0.1:8589 ACCOUNTS_PUBLIC_URL=http://localhost:8590 pnpm dev
+PORT=8600 SILICON_ACCOUNTS_BACKEND_URL=http://localhost:8589 SILICON_ACCOUNTS_URL=http://localhost:8590 pnpm dev
 ```
 
-The API must know this site: `ACCOUNTS_DEVELOPER_URL=http://localhost:8600` on accounts-api (the default in
+The API must know this site: `SILICON_DEVELOPERS_URL=http://localhost:8600` on accounts-api (the default in
 development), or the hosted sign-in refuses the redirect URI. Signing in uses the dev outbox's codes like any local
 sign-in. `pnpm seal-dev-session` (development only) seals a token pair you already have into a session cookie, for
 checking pages with curl or a browser without the hosted sign-in.
@@ -280,7 +284,7 @@ tokens, Carbons/Silicons vocabulary, errors in the server's words). `lib/api/htt
 
 `pnpm build:docs` bundles all content and emits the original Markdown into `public/docs/<product>/…`; `pnpm dev`, `pnpm typecheck`, and `pnpm build` run it first. `pnpm build:docs --check` validates front matter, page links and anchors. Override source directories with `ACCOUNTS_DOCS_DIR` and `APPS_DOCS_DIR`. `pnpm build:docs --watch` updates the bundle while authoring. The built site never needs the source Markdown at runtime.
 
-`/docs.md` and `/docs/index.md` export the common landing page. `/docs/accounts/index.md`, `/docs/apps/index.md`, and every namespaced `*.md` export their exact source. `/llms.txt` and `/llms-full.txt` are the Carbon's own `llms/llms.md` and `llms/llms-full.md`, bundled by `pnpm build:docs` and served exactly as written (never edit them here); a build without one falls back to the generated index or full text, which use `DEVELOPER_PUBLIC_URL` (or the canonical production origin), never the Accounts service origin. Public docs override the private portal's no-index metadata and declare canonical developer URLs. Unknown docs addresses are checked before streaming and return a real 404.
+`/docs.md` and `/docs/index.md` export the common landing page. `/docs/accounts/index.md`, `/docs/apps/index.md`, and every namespaced `*.md` export their exact source. `/llms.txt` and `/llms-full.txt` are the Carbon's own `llms/llms.md` and `llms/llms-full.md`, bundled by `pnpm build:docs` and served exactly as written (never edit them here); a build without one falls back to the generated index or full text, which use `SILICON_DEVELOPERS_URL` (or the canonical production origin), never the Accounts service origin. Public docs override the private portal's no-index metadata and declare canonical developer URLs. Unknown docs addresses are checked before streaming and return a real 404.
 
 See `lib/docs/README.md` for the Markdown authoring format. Accounts' former docs routes and the Apps store's former docs routes redirect to this portal; those redirects live in their respective apps.
 
@@ -333,8 +337,8 @@ See `lib/docs/README.md` for the Markdown authoring format. Accounts' former doc
   address (the first `X-Forwarded-For` entry, which Vercel sets), in this process's memory; every answer carries
   `RateLimit-*` headers and a refused one is 429 with `Retry-After`.
 - **Status** (`lib/status.ts`): `/status` (server-rendered, no script of its own) and `/status.json` say whether Silicon
-  Accounts (`/readyz` and `/v1/meta` on `https://accounts.teamofsilicons.com`), Silicon Apps (`/health` on
-  `https://apps.teamofsilicons.com`) and this site (`/openapi.json` at `DEVELOPER_PUBLIC_URL`) are up, with response
+  Accounts (`/readyz` and `/v1/meta` on its backend), Silicon Apps (`/health` on
+  its backend) and this site (`/openapi.json` at `SILICON_DEVELOPERS_URL`) are up, with response
   time, version (this site's is `package.json`'s) and check time. Each check is a GET from this server with a 3 second
   limit; one round is kept for 30 seconds in this process (on `globalThis`, shared by the page and the JSON route). No
   SLA and no incident history are published yet, and the page says so. Linked from the footer, the sitemap, robots.txt,

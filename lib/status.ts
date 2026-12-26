@@ -3,7 +3,7 @@
  *
  *   Silicon Accounts   GET /readyz (the API and its database) and GET /v1/meta (the API, with its version)
  *   Silicon Apps       GET /health (the API, with its version)
- *   Silicon Developer  GET /openapi.json on this site's public address (DEVELOPER_PUBLIC_URL), so the check goes the
+ *   Silicon Developer  GET /openapi.json on this site's public address (SILICON_DEVELOPERS_URL), so the check goes the
  *                      way a visitor's request does; its version is this build's own (package.json)
  *
  * Every check is a GET from this server with a 3 second limit, all at once. A service is up when every one of its
@@ -12,8 +12,7 @@
  * round every 30 seconds. Nothing here is stored: there is no history yet, only what the checks see now.
  */
 import packageJson from "@/package.json";
-import { developerPublicUrl } from "@/lib/server/config";
-import { LINKS } from "@/lib/site";
+import { ADDRESSES, accountsBackendUrl, appsBackendUrl, developersUrl } from "@/lib/endpoints";
 
 export const STATUS_TIMEOUT_MS = 3_000;
 export const STATUS_CACHE_SECONDS = 30;
@@ -105,16 +104,16 @@ const stringField = (body: unknown, key: string): string | null => (isObject(bod
 const trimSlash = (value: string) => value.replace(/\/+$/, "");
 
 /** The three services and how each one is checked. */
-export function statusTargets(self: string = developerPublicUrl()): ServiceTarget[] {
-  const accounts = trimSlash(LINKS.accounts);
-  const apps = trimSlash(LINKS.apps);
+export function statusTargets(self: string = developersUrl()): ServiceTarget[] {
+  const accounts = accountsBackendUrl();
+  const apps = appsBackendUrl();
   const developer = trimSlash(self);
   return [
     {
       id: "accounts",
       name: "Silicon Accounts",
-      url: accounts,
-      about: "Sign-in for Carbons, Silicons and apps: the API and the hosted sign-in pages.",
+      url: ADDRESSES.accounts,
+      about: "Sign-in for Carbons, Silicons and apps. This checks the API behind the pages.",
       endpoints: [
         { url: `${accounts}/readyz`, purpose: "The API and its database are ready", healthy: body => !isObject(body) || !("database" in body) || body.database === "ok" },
         { url: `${accounts}/v1/meta`, purpose: "The API answers, with its version", version: body => stringField(body, "version") },
@@ -123,8 +122,8 @@ export function statusTargets(self: string = developerPublicUrl()): ServiceTarge
     {
       id: "apps",
       name: "Silicon Apps",
-      url: apps,
-      about: "The store and the API that publishes, finds and installs apps.",
+      url: ADDRESSES.apps,
+      about: "The API that publishes, finds and installs apps, for the store and the CLI.",
       endpoints: [
         { url: `${apps}/health`, purpose: "The API answers, with its version", healthy: body => !isObject(body) || !("status" in body) || body.status === "ok", version: body => stringField(body, "version") },
       ],

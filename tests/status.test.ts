@@ -6,6 +6,8 @@ import { robotsTxt } from "../lib/agent/robots";
 import { resetStatusCache, runChecks, secondsLeft, statusReport, statusTargets, summarize } from "../lib/status";
 
 const SELF = "http://developer.test";
+process.env.SILICON_ACCOUNTS_BACKEND_URL = "https://backend.accounts.teamofsilicons.com";
+process.env.SILICON_APPS_BACKEND_URL = "https://backend.apps.teamofsilicons.com";
 const version = (JSON.parse(readFileSync("package.json", "utf8")) as { version: string }).version;
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
@@ -21,9 +23,9 @@ function fakeFetch(table: Record<string, Response | "hang" | "refuse">, calls: s
 }
 
 const healthy = () => ({
-  "https://accounts.teamofsilicons.com/readyz": json(200, { database: "ok" }),
-  "https://accounts.teamofsilicons.com/v1/meta": json(200, { name: "Silicon Accounts", version: "0.4.0" }),
-  "https://apps.teamofsilicons.com/health": json(200, { service: "silicon-apps", status: "ok", version: "0.1.2" }),
+  "https://backend.accounts.teamofsilicons.com/readyz": json(200, { database: "ok" }),
+  "https://backend.accounts.teamofsilicons.com/v1/meta": json(200, { name: "Silicon Accounts", version: "0.4.0" }),
+  "https://backend.apps.teamofsilicons.com/health": json(200, { service: "silicon-apps", status: "ok", version: "0.1.2" }),
   [`${SELF}/openapi.json`]: json(200, { openapi: "3.1.0" }),
 });
 
@@ -46,8 +48,8 @@ test("status: every service up, with its version, response time and check time",
 test("status: a refusal, a not-ready answer, a time limit and an unreachable service are each down, in plain words", async () => {
   const table = {
     ...healthy(),
-    "https://accounts.teamofsilicons.com/readyz": json(503, { database: "unavailable" }),
-    "https://apps.teamofsilicons.com/health": json(200, { status: "degraded", version: "0.1.2" }),
+    "https://backend.accounts.teamofsilicons.com/readyz": json(503, { database: "unavailable" }),
+    "https://backend.apps.teamofsilicons.com/health": json(200, { status: "degraded", version: "0.1.2" }),
     [`${SELF}/openapi.json`]: "hang" as const,
   };
   const report = await runChecks({ fetch: fakeFetch(table), targets: statusTargets(SELF), timeoutMs: 50 });
@@ -59,7 +61,7 @@ test("status: a refusal, a not-ready answer, a time limit and an unreachable ser
   assert.deepEqual([developer!.status, developer!.error?.code, developer!.response_ms], ["down", "timeout", null]);
   assert.equal(developer!.error!.message, "Did not answer within 50 ms.");
 
-  const partial = await runChecks({ fetch: fakeFetch({ ...healthy(), "https://apps.teamofsilicons.com/health": "refuse" }), targets: statusTargets(SELF) });
+  const partial = await runChecks({ fetch: fakeFetch({ ...healthy(), "https://backend.apps.teamofsilicons.com/health": "refuse" }), targets: statusTargets(SELF) });
   assert.equal(partial.status, "partial");
   assert.equal(partial.summary, "Silicon Apps is down right now. Everything else is up.");
   assert.deepEqual([partial.services[1]!.error?.code, partial.services[1]!.version], ["unreachable", null]);

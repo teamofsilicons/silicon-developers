@@ -5,8 +5,8 @@
  *
  * - Content-Security-Policy with the nonce: script-src 'self' 'nonce-…' 'strict-dynamic' (Next adds the nonce to its own
  *   scripts; the root layout adds it to the theme boot script; the Embed tab's live preview loads the accounts site's
- *   /sdk/v1.js from trusted script), connect-src 'self' plus the accounts site (the SDK reads the app's public setup
- *   there), img-src 'self' https: data: blob: plus the accounts site and a local stack's mock Iris, frame-ancestors
+ *   /sdk/v1.js from trusted script), connect-src 'self' plus Accounts' site and backend (the SDK reads the app's
+ *   public setup there), img-src 'self' https: data: blob: plus the accounts site and a local stack's mock Iris, frame-ancestors
  *   'none'. Development adds 'unsafe-eval' (React's dev tooling).
  * - X-Frame-Options DENY, nosniff, Referrer-Policy, and HSTS in production over https.
  *
@@ -19,13 +19,15 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { findPage, findPageByPath, isGroup } from "./lib/docs/content";
 import { isUnknownAppTab, renamedAppTab } from "./lib/app-tabs";
-import { accountsPublicUrl, localIrisImageSource, originOf, stagedUploadOrigin } from "./lib/server/config";
+import { accountsBackendUrl } from "./lib/endpoints";
+import { accountsUrl } from "./lib/server/accounts";
+import { localIrisImageSource, originOf, stagedUploadOrigin } from "./lib/server/config";
 import { readSession } from "./lib/server/session";
 
 const isDev = process.env.NODE_ENV === "development";
 
-function contentSecurityPolicy(nonce: string): string {
-  const accounts = originOf(accountsPublicUrl());
+async function contentSecurityPolicy(nonce: string): Promise<string> {
+  const accounts = originOf(await accountsUrl());
   const extra = (value: string | null) => (value ? ` ${value}` : "");
   return [
     "default-src 'self'",
@@ -34,7 +36,7 @@ function contentSecurityPolicy(nonce: string): string {
     `img-src 'self' https: data: blob:${extra(accounts)}${extra(localIrisImageSource())}`,
     "media-src 'self' https: blob:",
     "font-src 'self' data:",
-    `connect-src 'self'${extra(accounts)}${extra(stagedUploadOrigin())}`,
+    `connect-src 'self'${extra(accounts)}${extra(originOf(accountsBackendUrl()))}${extra(stagedUploadOrigin())}`,
     "object-src 'none'",
     "frame-ancestors 'none'",
     "form-action 'self'",
@@ -59,7 +61,7 @@ function signedIn(request: NextRequest): boolean {
   }
 }
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   if (request.nextUrl.pathname === "/" && signedIn(request)) {
     const target = new URL(request.url);
     target.pathname = "/apps";
@@ -78,7 +80,7 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(target, 308);
   }
   const nonce = btoa(crypto.randomUUID());
-  const csp = contentSecurityPolicy(nonce);
+  const csp = await contentSecurityPolicy(nonce);
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("Content-Security-Policy", csp);

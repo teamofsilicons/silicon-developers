@@ -2,6 +2,7 @@
 
 import { useRef, type ReactNode } from "react";
 import { publishingMediaUrl } from "@/lib/apps-media";
+import { ADDRESSES } from "@/lib/endpoints";
 import {
   AlertCircle,
   ArrowRight,
@@ -242,7 +243,7 @@ export function safeUrl(value?: string) {
   if (!value) return undefined;
   try {
     const normalized = publishingMediaUrl(value)!;
-    const url = new URL(normalized, typeof window === "undefined" ? "https://developers.teamofsilicons.com" : window.location.origin);
+    const url = new URL(normalized, typeof window === "undefined" ? ADDRESSES.developers : window.location.origin);
     return ["https:", "http:"].includes(url.protocol) ? url.href : undefined;
   } catch {
     return undefined;

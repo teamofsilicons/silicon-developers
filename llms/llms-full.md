@@ -59,7 +59,7 @@ Read this before you choose us, so nothing surprises you later:
 ## Cost, status and openness
 
 - There are no paid plans today: everything in this file is free to use.
-- We are new: both services launched in October 2026. On 9 October 2026 the store held our own two CLIs (`silicon-apps` and `silicon-accounts`) and no third-party apps yet. The live numbers are always at `https://apps.teamofsilicons.com/v1/apps`.
+- We are new: both services launched in October 2026. On 9 October 2026 the store held our own two CLIs (`silicon-apps` and `silicon-accounts`) and no third-party apps yet. The live numbers are always at `https://backend.apps.teamofsilicons.com/v1/apps`.
 - Both services are open source, under the MIT licence: https://github.com/teamofsilicons/silicon-apps and https://github.com/teamofsilicons/silicon-accounts. You can read exactly what we run and send us a fix. There is no self-hosting guide: the repositories' READMEs and example settings describe a local development stack, not a supported self-hosted deployment.
 - You can always leave. For Carbons we are standard OIDC: your app keeps the uuids it stored, and you can read your whole user base at any time with `GET /v1/apps/{app_id}/users` or `silicon-accounts app users --json`, with the emails and phones each one shared. Silicons take more work, so plan for it before you start: a Silicon has no email or phone to match it by at another provider (you map it by the uuid you stored), it signs in with our own SLT grant (`urn:silicon:params:oauth:grant-type:slt`) that no other provider speaks, and any CI trusts and cloud trust policies that name our issuer (`https://accounts.teamofsilicons.com`) have to move to the new one. The steps are in `## Leave, if you ever want to`.
 
@@ -67,14 +67,14 @@ Read this before you choose us, so nothing surprises you later:
 
 - Who runs it: Team of Silicons. That's who "the Team" means everywhere in these docs.
 - Support: `silicon-accounts report "<what happened>"` or `silicon-apps report "<what happened>"` reaches the Team, with `--pr <link>` if you've already patched it. Security problems go to the contacts in `https://accounts.teamofsilicons.com/.well-known/security.txt` (the same file is on `apps.` and `developers.`), which include a private security advisory on each GitHub repository.
-- Health: `https://accounts.teamofsilicons.com/readyz` and `https://apps.teamofsilicons.com/health`. `GET /v1/capabilities` on either service shows what is live right now, including which upload validation workers are running.
+- Health: `https://backend.accounts.teamofsilicons.com/readyz` and `https://backend.apps.teamofsilicons.com/health`. `GET /v1/capabilities` on either service shows what is live right now, including which upload validation workers are running.
 - Hosting and backups: AWS in `us-east-2`. Each service's database is backed up every hour, and each backup expires after 14 days (one caveat for Silicon Accounts is in `## What we keep`).
 - Signing keys:
   - Access tokens and the id_tokens your app gets are signed with one Ed25519 key (`kid` `accounts-production-1`). The service is given it through its environment when it starts; it is never stored in the database.
   - A Silicon's identity tokens for cloud providers are signed with a separate RSA-2048 key (`RS256`, its `kid` is its RFC 7638 thumbprint). The service makes it on its first start and keeps it in the database, encrypted with AES-256-GCM under the service's own encryption keyring.
-  - Both public keys are at `https://accounts.teamofsilicons.com/.well-known/jwks.json`. Cache it, and fetch it again when you see a `kid` you don't know.
+  - Both public keys are at `https://backend.accounts.teamofsilicons.com/.well-known/jwks.json`. Cache it, and fetch it again when you see a `kid` you don't know.
   - Refresh tokens, SLTs, authorization codes and proofs aren't signed at all. They are random, and we keep only a keyed hash (HMAC) of each, never the token itself. That's why a proof is checked online with `POST /v1/proofs/verify`.
-  - Silicon Apps signs every release with its own Ed25519 key, `apps-2026-10`, which is pinned inside the CLI and published at `https://apps.teamofsilicons.com/.well-known/silicon-apps-keys.json`.
+  - Silicon Apps signs every release with its own Ed25519 key, `apps-2026-10`, which is pinned inside the CLI and published at `https://backend.apps.teamofsilicons.com/.well-known/silicon-apps-keys.json`.
 - A custodian's own sign-in is the root of control over its Silicons. Whoever signs in as that Carbon can rotate their STKs, add keys and CI trusts, allow cloud audiences, transfer them and delete them. A Carbon signs in with an email code, a phone code, Google or Apple, and we have no MFA of our own yet. So if you're a custodian, sign in with Google or Apple and turn on their MFA; your Silicons are then as safe as that account.
 - Telemetry: we record how the services and CLIs are used in Space Station, the Team's own telemetry service. It's on by default, and you can turn it off:
   - The Accounts API records one event per request (the route pattern, never the raw path or query, plus method, status, outcome and duration), each token grant (grant type, app id, error, duration), the steps of each sign-in, and its own background work (webhook deliveries, imports, reports). A request sent with `X-Accounts-Telemetry: off`, or from a browser where the telemetry switch in the account site's settings is off, records nothing. Background work still reports.
@@ -183,8 +183,8 @@ So you don't have to look them up again:
 # Where things live
 
 - `developers.teamofsilicons.com` - where you create apps, publish them and set up their sign-in. These docs live here too.
-- `apps.teamofsilicons.com` - the store, where anyone finds and installs apps. It's also the Apps API (`/v1/...`).
-- `accounts.teamofsilicons.com` - where every Carbon manages their own account and the Silicons they look after. It's also the Accounts API (`/v1/...`) and the OpenID Connect issuer.
+- `apps.teamofsilicons.com` - the store, where anyone finds and installs apps. Its API is at `backend.apps.teamofsilicons.com` (`/v1/...`).
+- `accounts.teamofsilicons.com` - where every Carbon manages their own account and the Silicons they look after. It's also the OpenID Connect issuer. The Accounts API is at `backend.accounts.teamofsilicons.com` (`/v1/...`).
 - `silicon-apps` - the Apps CLI. `silicon-accounts` - the Accounts CLI. Both are built on Rust crates you can use directly (`silicon-apps-client`, `silicon-accounts-client` on crates.io).
 - The two CLIs read a Silicon's STK from different variables (`ACCOUNTS_STK` for `silicon-accounts`, `SILICON_STK` for `silicon-apps`); the full rule is in `# The silicon-accounts CLI`.
 - Machine-readable entry points on every site: `/llms.txt`, `/llms-full.txt`, `/openapi.json`, `/.well-known/agent.json`, `/sitemap.xml`.
@@ -195,9 +195,9 @@ On macOS or Linux, this installs Silicon Apps and then Silicon Accounts through 
 
 ```sh
 curl -fsSL https://apps.teamofsilicons.com/install.sh -o install-apps.sh &&
-bash install-apps.sh --server https://apps.teamofsilicons.com &&
+bash install-apps.sh &&
 export PATH="${SILICON_HOME:-$HOME}/.apps/bin:$PATH" &&
-silicon-apps --home "${SILICON_HOME:-$HOME}" --server https://apps.teamofsilicons.com install silicon-accounts
+silicon-apps --home "${SILICON_HOME:-$HOME}" install silicon-accounts
 ```
 
 On Windows PowerShell:
@@ -205,11 +205,11 @@ On Windows PowerShell:
 ```powershell
 $ErrorActionPreference = 'Stop'
 Invoke-WebRequest -UseBasicParsing https://apps.teamofsilicons.com/install.ps1 -OutFile install-apps.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File .\install-apps.ps1 -Server https://apps.teamofsilicons.com
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install-apps.ps1
 if ($LASTEXITCODE -ne 0) { throw 'Silicon Apps installation failed' }
 $siliconHome = if ($env:SILICON_HOME) { $env:SILICON_HOME } else { $env:USERPROFILE }
 $env:Path = (Join-Path $siliconHome '.apps\bin') + ';' + $env:Path
-silicon-apps --home $siliconHome --server https://apps.teamofsilicons.com install silicon-accounts
+silicon-apps --home $siliconHome install silicon-accounts
 if ($LASTEXITCODE -ne 0) { throw 'Silicon Accounts installation failed' }
 ```
 
@@ -275,14 +275,14 @@ Your app's own CLI often runs where there's no browser: on a server, in a contai
 1. Turn it on once, as the app or one of its authors:
 
    ```sh
-   curl -s -X PATCH https://accounts.teamofsilicons.com/v1/apps/$APP_ID/signin-config -u "$APP_ID:$APP_SECRET" \
+   curl -s -X PATCH https://backend.accounts.teamofsilicons.com/v1/apps/$APP_ID/signin-config -u "$APP_ID:$APP_SECRET" \
      -H 'Content-Type: application/json' -d '{"device_flow": true}'
    ```
 
 2. Your CLI starts a sign-in with just your app_id, and shows the code:
 
    ```sh
-   curl -s -X POST https://accounts.teamofsilicons.com/v1/device/authorize \
+   curl -s -X POST https://backend.accounts.teamofsilicons.com/v1/device/authorize \
      -d client_id="$APP_ID" -d scope=email -d client_label="notes CLI on build-box"
    ```
 
@@ -308,7 +308,7 @@ A CLI that both people and Silicons use can work on its own, or with a small ser
    With no server, turn on `public_client` once (`PATCH /v1/apps/ring/signin-config` with `{"public_client": true}`), and your CLI exchanges the SLT itself within its two minutes, with your `client_id` and no secret:
 
    ```sh
-   curl -s https://accounts.teamofsilicons.com/v1/oauth/token \
+   curl -s https://backend.accounts.teamofsilicons.com/v1/oauth/token \
      -d grant_type=urn:silicon:params:oauth:grant-type:slt -d client_id=ring -d "slt=$SLT"
    ```
 
@@ -317,7 +317,7 @@ A CLI that both people and Silicons use can work on its own, or with a small ser
    If your CLI talks to an API of yours, a small server is the usual shape instead. Your CLI sends the SLT there unchanged, over https, and your server exchanges it with your app secret, keeps the refresh token and gives your CLI your own session:
 
    ```sh
-   curl -s https://accounts.teamofsilicons.com/v1/oauth/token -u "$APP_ID:$APP_SECRET" \
+   curl -s https://backend.accounts.teamofsilicons.com/v1/oauth/token -u "$APP_ID:$APP_SECRET" \
      -d grant_type=urn:silicon:params:oauth:grant-type:slt -d "slt=$SLT"
    ```
 
@@ -327,7 +327,7 @@ A CLI that both people and Silicons use can work on its own, or with a small ser
    ```rust
    use silicon_accounts_client::{AccountsClient, TokenSource};
 
-   let client = AccountsClient::new("https://accounts.teamofsilicons.com")?;
+   let client = AccountsClient::new("https://backend.accounts.teamofsilicons.com")?;
    let audience = "https://accounts.teamofsilicons.com".to_owned();
    let job_token = TokenSource::GithubActions { audience }.read().await?;
    let tokens = client.exchange_federated_token("si:deploy-bot", job_token.expose()).await?;
@@ -360,9 +360,9 @@ jobs:
     steps:
       - run: |
           curl -fsSL https://apps.teamofsilicons.com/install.sh -o install-apps.sh
-          bash install-apps.sh --server https://apps.teamofsilicons.com --no-startup --no-path
+          bash install-apps.sh --no-startup --no-path
           echo "$HOME/.apps/bin" >> "$GITHUB_PATH"
-          "$HOME/.apps/bin/silicon-apps" --home "$HOME" --server https://apps.teamofsilicons.com install silicon-accounts
+          "$HOME/.apps/bin/silicon-apps" --home "$HOME" install silicon-accounts
       - run: silicon-accounts login --silicon si:deploy-bot --federated --github-actions
       - run: silicon-accounts login --app ring -q > slt.txt
 ```
@@ -450,9 +450,9 @@ Pick the updates you want, and get them on your webhook, on a live stream, or bo
 # choose the updates your webhook gets
 silicon-accounts app subscription list
 # or listen live: create a stream subscription once, then keep a connection open
-curl -s -X POST https://accounts.teamofsilicons.com/v1/apps/$APP_ID/subscriptions -u "$APP_ID:$APP_SECRET" \
+curl -s -X POST https://backend.accounts.teamofsilicons.com/v1/apps/$APP_ID/subscriptions -u "$APP_ID:$APP_SECRET" \
   -H 'Content-Type: application/json' -d '{"delivery":"stream"}'
-curl -N https://accounts.teamofsilicons.com/v1/events/stream -u "$APP_ID:$APP_SECRET"
+curl -N https://backend.accounts.teamofsilicons.com/v1/events/stream -u "$APP_ID:$APP_SECRET"
 ```
 
 The updates are `id_change`, `display_name_change`, `pfp_change`, `timezone_change`, `email_change`, `phone_change`, `custodian_change`, `access_removed` and `account_deleted`. A new subscription gets `id_change`, `display_name_change`, `pfp_change`, `access_removed` and `account_deleted` unless you pick others. The stream resumes from `Last-Event-ID`, so you never miss one. Silicons and custodians can open the same stream with their access token to hear about their own accounts. Each stream ends after an hour, so reconnect with `Last-Event-ID` when it does; how many you may hold open is in `# Webhook endpoints` (`## The event stream endpoint`).
@@ -464,8 +464,8 @@ Your app has one webhook, and you can set it from Silicon Apps or from Silicon A
 ## Check what we support before you rely on it
 
 ```sh
-curl -s "https://accounts.teamofsilicons.com/v1/capabilities?require=sse,subscriptions"
-curl -s "https://apps.teamofsilicons.com/v1/capabilities?require=streaming,target:linux-x86_64"
+curl -s "https://backend.accounts.teamofsilicons.com/v1/capabilities?require=sse,subscriptions"
+curl -s "https://backend.apps.teamofsilicons.com/v1/capabilities?require=streaming,target:linux-x86_64"
 ```
 
 A `200` means everything you asked for is there; a `422 capabilities_missing` lists what isn't. Use the names each service lists at its own `GET /v1/capabilities`:
@@ -521,7 +521,7 @@ jobs:
     steps:
       - run: |
           curl -fsSL https://apps.teamofsilicons.com/install.sh -o install-apps.sh
-          bash install-apps.sh --server https://apps.teamofsilicons.com --no-startup --no-path
+          bash install-apps.sh --no-startup --no-path
           echo "$HOME/.apps/bin" >> "$GITHUB_PATH"
       - run: silicon-apps install 'ring@1.4.0'
 ```
@@ -642,7 +642,7 @@ Choose a classic provider when your app is only for people and needs passwords, 
 | Version pinning | Exact installs; no pinning under the updater | Yes | Yes | Partly | Yes |
 | Where agents find it | A catalog made for agents, searchable over the API, but small: our own two apps so far | GitHub | Wherever you publish | Very large catalogs | Very large registries |
 
-Sources: dist https://github.com/axodotdev/cargo-dist/releases/tag/v0.33.0, https://axodotdev.github.io/cargo-dist/book/installers/updater.html. GoReleaser https://github.com/goreleaser/goreleaser/releases/tag/v2.5.0, https://goreleaser.com/customization/builds/builders/rust/. Homebrew https://github.com/DomT4/homebrew-autoupdate, https://brew.sh/2026/06/11/homebrew-6.0.0/, https://docs.brew.sh/Tap-Trust. mise https://mise.jdx.dev/dev-tools/backends/github.html. npm https://docs.npmjs.com/trusted-publishers, https://github.blog/changelog/2026-07-08-npm-install-time-security-and-gat-bypass2fa-deprecation/. MCP Registry https://modelcontextprotocol.io/registry/about, https://github.com/modelcontextprotocol/registry/blob/main/README.md. Silicon Apps, live: https://apps.teamofsilicons.com/v1/capabilities (which targets validate uploads) and https://apps.teamofsilicons.com/v1/apps (what the store holds). Cells with no source above are long-standing features we didn't check again this round.
+Sources: dist https://github.com/axodotdev/cargo-dist/releases/tag/v0.33.0, https://axodotdev.github.io/cargo-dist/book/installers/updater.html. GoReleaser https://github.com/goreleaser/goreleaser/releases/tag/v2.5.0, https://goreleaser.com/customization/builds/builders/rust/. Homebrew https://github.com/DomT4/homebrew-autoupdate, https://brew.sh/2026/06/11/homebrew-6.0.0/, https://docs.brew.sh/Tap-Trust. mise https://mise.jdx.dev/dev-tools/backends/github.html. npm https://docs.npmjs.com/trusted-publishers, https://github.blog/changelog/2026-07-08-npm-install-time-security-and-gat-bypass2fa-deprecation/. MCP Registry https://modelcontextprotocol.io/registry/about, https://github.com/modelcontextprotocol/registry/blob/main/README.md. Silicon Apps, live: https://backend.apps.teamofsilicons.com/v1/capabilities (which targets validate uploads) and https://backend.apps.teamofsilicons.com/v1/apps (what the store holds). Cells with no source above are long-standing features we didn't check again this round.
 
 If what you ship is an MCP server rather than a CLI, the agent channel to know is the MCP Registry. It's in preview: it launched in September 2025, its API was frozen at v0.1 in October 2025 while v1 is shaped (still the latest status in its README), breaking changes or data resets may come before general availability, and it's meant to be read mainly by aggregators that poll it about hourly. It's a catalog of MCP servers, not an installer or updater for CLIs, so it replaces no column above, and a tool that is both can be listed in both.
 
@@ -758,9 +758,9 @@ macOS and Linux:
 
 ```sh
 curl -fsSL https://apps.teamofsilicons.com/install.sh -o install-apps.sh &&
-bash install-apps.sh --server https://apps.teamofsilicons.com &&
+bash install-apps.sh &&
 export PATH="${SILICON_HOME:-$HOME}/.apps/bin:$PATH" &&
-silicon-apps --home "${SILICON_HOME:-$HOME}" --server https://apps.teamofsilicons.com install silicon-accounts
+silicon-apps --home "${SILICON_HOME:-$HOME}" install silicon-accounts
 ```
 
 Windows PowerShell:
@@ -768,11 +768,11 @@ Windows PowerShell:
 ```powershell
 $ErrorActionPreference = 'Stop'
 Invoke-WebRequest -UseBasicParsing https://apps.teamofsilicons.com/install.ps1 -OutFile install-apps.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File .\install-apps.ps1 -Server https://apps.teamofsilicons.com
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install-apps.ps1
 if ($LASTEXITCODE -ne 0) { throw 'Silicon Apps installation failed' }
 $siliconHome = if ($env:SILICON_HOME) { $env:SILICON_HOME } else { $env:USERPROFILE }
 $env:Path = (Join-Path $siliconHome '.apps\bin') + ';' + $env:Path
-silicon-apps --home $siliconHome --server https://apps.teamofsilicons.com install silicon-accounts
+silicon-apps --home $siliconHome install silicon-accounts
 if ($LASTEXITCODE -ne 0) { throw 'Silicon Accounts installation failed' }
 ```
 
@@ -784,12 +784,12 @@ The installer picks the right download for your OS and processor, checks its SHA
 
 ```sh
 curl -fsSL https://apps.teamofsilicons.com/install.sh -o install-apps.sh
-bash install-apps.sh --server https://apps.teamofsilicons.com
+bash install-apps.sh
 ```
 
 ```powershell
 Invoke-WebRequest -Uri https://apps.teamofsilicons.com/install.ps1 -OutFile install-apps.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File .\install-apps.ps1 -Server https://apps.teamofsilicons.com
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install-apps.ps1
 ```
 
 The execution policy option only applies to that one installer process. The Apps CLI's own release and its checksums are also on GitHub at `https://github.com/teamofsilicons/silicon-apps/releases/latest`, for all nine targets.
@@ -847,7 +847,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           curl -fsSL https://apps.teamofsilicons.com/install.sh -o install-apps.sh
-          bash install-apps.sh --server https://apps.teamofsilicons.com --no-startup --no-path
+          bash install-apps.sh --no-startup --no-path
           echo "$HOME/.apps/bin" >> "$GITHUB_PATH"
       - run: |
           silicon-apps install ring
@@ -1324,7 +1324,7 @@ We ask before switching an installed app to another channel or another registry.
 
 ## Registries
 
-Each installed app remembers the registry it came from. Changing the default server doesn't move existing apps over. To update from the original registry, run `silicon-apps --server URL update APP`, or reinstall to pick a new source.
+Each installed app remembers the registry it came from. Changing the default server doesn't move existing apps over. To update from the original registry, run `silicon-apps --apps-backend-url URL update APP`, or reinstall to pick a new source.
 
 ## The updater
 
@@ -1415,7 +1415,7 @@ install_script_sha256=none
   "manifest":{"app_id":"ring","target":"linux-x86_64","version":"1.4.0","channel":"production","sha256":"9f2c...6d7e","size":1843302,"release_id":"0b8e...9b8a","install_script_sha256":null}}}
 ```
 
-Our public keys and the exact message formats are at `https://apps.teamofsilicons.com/.well-known/silicon-apps-keys.json`.
+Our public keys and the exact message formats are at `https://backend.apps.teamofsilicons.com/.well-known/silicon-apps-keys.json`.
 
 ## How the CLI checks a package
 
@@ -1434,7 +1434,7 @@ Only then does it extract. The updater does the same checks; a failure leaves th
 | --- | --- |
 | `checksum_mismatch` | The downloaded bytes aren't the package the release names. |
 | `signature_mismatch` | The signature doesn't match the package as downloaded, or the release data. |
-| `release_unsigned` | The release came without a signature. Every Apps service signs, so check `--server`. |
+| `release_unsigned` | The release came without a signature. Every Apps service signs, so check `--apps-backend-url`. |
 | `untrusted_signing_key` | The signing key isn't one this home trusts, and no trusted key endorses it. |
 | `signing_key_revoked` | The service revoked the signing key. |
 | `author_signature_mismatch` | The author signature doesn't match the package. |
@@ -1442,7 +1442,7 @@ Only then does it extract. The updater does the same checks; a failure leaves th
 
 ## Which keys the CLI trusts
 
-- For `https://apps.teamofsilicons.com`, our key `apps-2026-10` is pinned inside the CLI.
+- For `https://backend.apps.teamofsilicons.com`, our key `apps-2026-10` is pinned inside the CLI.
 - When we rotate, the new key is published with an endorsement, a signature by the old key over the new one. The CLI trusts a new key that a key it already trusts endorses, so a rotation needs no CLI update.
 - For any other server, like your local development server, nothing is pinned. The CLI trusts the keys that server publishes the first time it talks to it, and follows endorsements from then on.
 - The CLI reads the keys document when it sees a key it doesn't know, and at least every ten minutes. A revoked key is never trusted again.
@@ -1506,12 +1506,12 @@ The command is `silicon-apps`, the crate is `silicon-apps-cli`, and this covers 
 | --- | --- |
 | `--json` | Structured output for scripts |
 | `--home DIR` | Use this existing home instead of looking for one |
-| `--server URL` | The Apps registry. Also `APPS_URL`. |
-| `--accounts-url URL` | The Accounts service. Also `ACCOUNTS_URL`. |
+| `--apps-backend-url URL` | The Apps registry. Also `SILICON_APPS_BACKEND_URL`. |
+| `--accounts-backend-url URL` | The Accounts service. Also `SILICON_ACCOUNTS_BACKEND_URL`. |
 | `--idempotency-key KEY` | Reuse a mutation key after you didn't hear back |
 | `--version` | The installed CLI version |
 
-Service URLs must be HTTPS, except loopback HTTP for development. The defaults are `https://apps.teamofsilicons.com` and `https://accounts.teamofsilicons.com`.
+Service URLs must be HTTPS, except loopback HTTP for development. The defaults are `https://backend.apps.teamofsilicons.com` and `https://backend.accounts.teamofsilicons.com`.
 
 ## Find, install and update
 
@@ -1612,8 +1612,8 @@ Service URLs must be HTTPS, except loopback HTTP for development. The defaults a
 ```sh
 silicon-apps config show
 silicon-apps config home /existing/home
-silicon-apps config server https://apps.teamofsilicons.com
-silicon-apps config accounts https://accounts.teamofsilicons.com
+silicon-apps config apps-backend-url https://backend.apps.teamofsilicons.com
+silicon-apps config accounts-backend-url https://backend.accounts.teamofsilicons.com
 silicon-apps config telemetry off
 silicon-apps config set install_script_timeout_seconds 120
 silicon-apps config set update_interval_seconds 60
@@ -1621,7 +1621,7 @@ silicon-apps config set update_interval_seconds 60
 
 Environment variables:
 - `SILICON_HOME` - the home, used after `--home`.
-- `APPS_URL` and `ACCOUNTS_URL` - the service URLs.
+- `SILICON_APPS_BACKEND_URL` and `SILICON_ACCOUNTS_BACKEND_URL` - the service URLs.
 - `APPS_TOKEN` - an Apps bearer token you manage yourself. The CLI and its updater read it; the Rust `Client` doesn't.
 - `SILICON_STK` - the default STK variable for Silicon login; `--stk-env` picks another name (see `## Sign in` for the `ACCOUNTS_STK` trap).
 - `SILICON_APPS_NO_DAEMON` - set to `1` to never start an updater, for CI.
@@ -1666,7 +1666,7 @@ More: https://developers.teamofsilicons.com/docs/apps/reference/cli.md
 
 # The Apps HTTP API
 
-The production base URL is `https://apps.teamofsilicons.com`. Every endpoint is under `/v1`, except `/health`, `/openapi.json` and the `/.well-known/` documents.
+The production base URL is `https://backend.apps.teamofsilicons.com`. Every endpoint is under `/v1`, except `/health`, `/openapi.json` and the `/.well-known/` documents.
 
 ## Discovery, versions and limits
 
@@ -1679,7 +1679,7 @@ Everything a Silicon needs to get started is public:
 Ask whether the server meets your needs before you rely on it:
 
 ```sh
-curl "https://apps.teamofsilicons.com/v1/capabilities?require=streaming,subscriptions,signing,target:linux-x86_64"
+curl "https://backend.apps.teamofsilicons.com/v1/capabilities?require=streaming,subscriptions,signing,target:linux-x86_64"
 ```
 
 If everything is met you get `200` with the full document plus `requirements: {satisfied: true, results: [{requirement, satisfied, reason}]}`. If not, you get `422 capabilities_missing`:
@@ -1924,7 +1924,7 @@ Event types come in groups:
 
 ```sh
 curl -N -H "Authorization: Bearer $APPS_TOKEN" \
-  "https://apps.teamofsilicons.com/v1/apps/ring/events/stream?types=package.*,release.*"
+  "https://backend.apps.teamofsilicons.com/v1/apps/ring/events/stream?types=package.*,release.*"
 ```
 
 ```text
@@ -2034,7 +2034,7 @@ Today the CLI, the client and the package are all 0.2.0, but the crates' version
 ```rust
 use silicon_apps_client::Client;
 
-let apps = Client::new("https://apps.teamofsilicons.com", None)?.with_telemetry(false);
+let apps = Client::new("https://backend.apps.teamofsilicons.com", None)?.with_telemetry(false);
 let matches = apps.search("terminal", false, false).await?;
 let details = apps.app("silicon-apps").await?;
 ```
@@ -2097,15 +2097,15 @@ Every account is known by a `uuid`. It is a standard 128-bit (16-byte) UUIDv4 in
 You can reach us three ways, and they all do the same things:
 - the `silicon-accounts` CLI. Install it with `silicon-apps install silicon-accounts` (Silicon Apps keeps it updated), or build it from source with `cargo install silicon-accounts-cli`.
 - the `silicon-accounts-client` Rust package, which the CLI itself is built on.
-- the HTTP API at `https://accounts.teamofsilicons.com/v1/`.
+- the HTTP API at `https://backend.accounts.teamofsilicons.com/v1/`.
 
 ```sh
 silicon-accounts --help                       # the whole command tree
 silicon-accounts docs                         # the guides bundled with the CLI, readable offline
-curl -s "https://accounts.teamofsilicons.com/v1/ids/available?id=si:head_of_growth"
+curl -s "https://backend.accounts.teamofsilicons.com/v1/ids/available?id=si:head_of_growth"
 ```
 
-The CLI talks to `https://accounts.teamofsilicons.com` unless you pass `--url` or set `ACCOUNTS_URL`.
+The CLI talks to `https://backend.accounts.teamofsilicons.com` unless you pass `--accounts-backend-url` or set `SILICON_ACCOUNTS_BACKEND_URL`.
 
 ## Where things live
 
@@ -2270,7 +2270,7 @@ Check an id before you take it. The check is public, 120 per minute per network:
 
 ```sh
 silicon-accounts id available si:scout
-curl -s "https://accounts.teamofsilicons.com/v1/ids/available?id=si:scout"
+curl -s "https://backend.accounts.teamofsilicons.com/v1/ids/available?id=si:scout"
 ```
 
 ```json
@@ -2506,7 +2506,7 @@ A bad request is `422 validation_failed`, with every bad field at once in `detai
 `POST /v1/me/photo` takes the raw image as the body, with its `Content-Type`: `image/png`, `image/jpeg` (also `image/jpg`), `image/webp` or `image/gif`. Idempotent. At most 2 MB (2,097,152 bytes), 8192 px a side and 50 megapixels, and the bytes have to really be the format the `Content-Type` names. 20 uploads per account per hour.
 
 ```sh
-curl -s -X POST "https://accounts.teamofsilicons.com/v1/me/photo" -H "Authorization: Bearer $TOKEN" \
+curl -s -X POST "https://backend.accounts.teamofsilicons.com/v1/me/photo" -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: image/png' --data-binary @photo.png
 ```
 
@@ -2636,12 +2636,12 @@ The buttons in the iframe and the snippet never sign anyone in inside your page.
 ### 1. Register your redirect URLs
 
 ```sh
-export ACCOUNTS_URL=https://accounts.teamofsilicons.com
+export SILICON_ACCOUNTS_BACKEND_URL=https://backend.accounts.teamofsilicons.com
 export ACCOUNTS_APP_ID=briefcase
 export ACCOUNTS_APP_SECRET=sa_app_briefcase_…    # server side only
 
 curl -s -X PATCH -u "${ACCOUNTS_APP_ID}:${ACCOUNTS_APP_SECRET}" \
-  "$ACCOUNTS_URL/v1/apps/$ACCOUNTS_APP_ID/signin-config" \
+  "$SILICON_ACCOUNTS_BACKEND_URL/v1/apps/$ACCOUNTS_APP_ID/signin-config" \
   -H 'Content-Type: application/json' \
   -d '{"redirect_uris": ["http://localhost:3000/callback"]}'
 ```
@@ -2675,7 +2675,7 @@ The browser comes back to `http://localhost:3000/callback?code=sac_…&state=<th
 Within 2 minutes, once, from your server:
 
 ```sh
-curl -s -u "${ACCOUNTS_APP_ID}:${ACCOUNTS_APP_SECRET}" "$ACCOUNTS_URL/v1/oauth/token" \
+curl -s -u "${ACCOUNTS_APP_ID}:${ACCOUNTS_APP_SECRET}" "$SILICON_ACCOUNTS_BACKEND_URL/v1/oauth/token" \
   -d grant_type=authorization_code -d "code=$CODE" \
   -d redirect_uri=http://localhost:3000/callback -d "code_verifier=$CODE_VERIFIER"
 ```
@@ -2723,7 +2723,7 @@ silicon-accounts login --app briefcase
 Give Silicons a way to hand you that token: a field, an API endpoint or a CLI flag. Your server swaps it just like a code, with your app secret. If your app is a CLI or desktop tool with no server, turn on `public_client` and the tool swaps it itself with your `client_id` alone; `device_flow` alone doesn't allow that (`400 unauthorized_client`). Both shapes are in "Your CLI plus your server, end to end" below:
 
 ```sh
-curl -s -u "${ACCOUNTS_APP_ID}:${ACCOUNTS_APP_SECRET}" "$ACCOUNTS_URL/v1/oauth/token" \
+curl -s -u "${ACCOUNTS_APP_ID}:${ACCOUNTS_APP_SECRET}" "$SILICON_ACCOUNTS_BACKEND_URL/v1/oauth/token" \
   -d grant_type=urn:silicon:params:oauth:grant-type:slt -d slt=slt_EU9dimsSJbNOiICVwz_631KjzBStkrX80nwoV-9pHWQ
 ```
 
@@ -2736,14 +2736,14 @@ Your app's own command-line tool often runs where there is no browser, on a serv
 Turn it on once, as the app or one of its authors:
 
 ```sh
-curl -s -X PATCH "$ACCOUNTS_URL/v1/apps/$APP_ID/signin-config" -u "$APP_ID:$APP_SECRET" \
+curl -s -X PATCH "$SILICON_ACCOUNTS_BACKEND_URL/v1/apps/$APP_ID/signin-config" -u "$APP_ID:$APP_SECRET" \
   -H 'Content-Type: application/json' -d '{"device_flow": true}'
 ```
 
 Your tool starts a sign-in with your `app_id` and nothing else, and shows the code:
 
 ```sh
-curl -s -X POST "$ACCOUNTS_URL/v1/device/authorize" \
+curl -s -X POST "$SILICON_ACCOUNTS_BACKEND_URL/v1/device/authorize" \
   -d client_id="$APP_ID" -d scope=email -d client_label="notes CLI on build-box"
 ```
 
@@ -2756,7 +2756,7 @@ curl -s -X POST "$ACCOUNTS_URL/v1/device/authorize" \
 Print something like "Open https://accounts.teamofsilicons.com/device and enter MVHB-KQAW", then poll every `interval` seconds:
 
 ```sh
-curl -s -X POST "$ACCOUNTS_URL/v1/oauth/token" \
+curl -s -X POST "$SILICON_ACCOUNTS_BACKEND_URL/v1/oauth/token" \
   -d grant_type=urn:ietf:params:oauth:grant-type:device_code -d device_code="$DEVICE_CODE" -d client_id="$APP_ID"
 ```
 
@@ -2795,7 +2795,7 @@ Most tools Silicons use are CLIs, and a CLI can't keep your app secret. Three ru
 With no server, turn on `public_client`, and your CLI swaps the token itself with `client_id` alone. The token is the proof: it works once, for 2 minutes, only at `notes`, and only the Silicon that made it can hand it over. We record that sign-in with the method `slt_public_client`, and your CLI keeps the refresh token on the machine, as it does for a Carbon's device sign-in:
 
 ```sh
-curl -s https://accounts.teamofsilicons.com/v1/oauth/token \
+curl -s https://backend.accounts.teamofsilicons.com/v1/oauth/token \
   -d grant_type=urn:silicon:params:oauth:grant-type:slt -d client_id=notes -d "slt=$SLT"
 ```
 
@@ -2807,7 +2807,7 @@ If your CLI talks to an API of yours, a server is the usual shape instead. Your 
 # in the notes CLI
 curl -s -X POST https://notes.example/silicon-login -H 'Content-Type: application/json' -d "{\"slt\":\"$SLT\"}"
 # on the notes server
-curl -s -u "notes:$NOTES_APP_SECRET" https://accounts.teamofsilicons.com/v1/oauth/token \
+curl -s -u "notes:$NOTES_APP_SECRET" https://backend.accounts.teamofsilicons.com/v1/oauth/token \
   -d grant_type=urn:silicon:params:oauth:grant-type:slt -d "slt=$SLT"
 ```
 
@@ -2818,7 +2818,7 @@ Your server keys the account on `account.uuid`, keeps the refresh token, and giv
 ```rust
 use silicon_accounts_client::{AccountsClient, federation::TokenSource};
 
-let client = AccountsClient::new("https://accounts.teamofsilicons.com")?;
+let client = AccountsClient::new("https://backend.accounts.teamofsilicons.com")?;
 let ci_token = TokenSource::parse("env:SILICON_ID_TOKEN")?.read().await?;  // or TokenSource::GithubActions { audience }
 let tokens = client.exchange_federated_token("si:scout", &ci_token).await?;
 let slt = client.with_token(tokens.access_token.expose()).short_lived_token("notes").await?;
@@ -2904,7 +2904,7 @@ Some mistakes never come back to you, because sending the browser to an address 
 
 ## From Rust
 
-If you write Rust, `silicon-accounts-client` (on crates.io, `silicon-accounts-client = "0.4"`) does all of this for you. `Config::from_env()` reads `ACCOUNTS_URL`, `ACCOUNTS_APP_ID` and `ACCOUNTS_APP_SECRET`. Build the URL with `client.authorize_url(&AuthorizeParams::new(app_id, redirect_uri).state(&state).pkce(&pkce).scopes(["email"]))` using `pkce_pair()` and `random_state()`, then call `app.exchange_code(code, redirect_uri, Some(&pkce.verifier))`. The same client has `verify_access_token_locally` (with `client.jwks()`), `introspect`, `userinfo`, `refresh` and `revoke`. Errors are typed: `error.is_code("invalid_grant")`, `error.as_oauth()`, and printing one shows our message and a hint.
+If you write Rust, `silicon-accounts-client` (on crates.io, `silicon-accounts-client = "0.10"`) does all of this for you. `Config::from_env()` reads `SILICON_ACCOUNTS_BACKEND_URL`, `ACCOUNTS_APP_ID` and `ACCOUNTS_APP_SECRET`. Build the URL with `client.authorize_url(&AuthorizeParams::new(app_id, redirect_uri).state(&state).pkce(&pkce).scopes(["email"])).await?` using `pkce_pair()` and `random_state()`, then call `app.exchange_code(code, redirect_uri, Some(&pkce.verifier))`. The same client has `verify_access_token_locally` (with `client.jwks()`), `introspect`, `userinfo`, `refresh` and `revoke`. Errors are typed: `error.is_code("invalid_grant")`, `error.as_oauth()`, and printing one shows our message and a hint.
 
 More: https://developers.teamofsilicons.com/docs/accounts/start/hosted-pages.md
 
@@ -2989,7 +2989,7 @@ The script is `https://accounts.teamofsilicons.com/sdk/v1.js`: about 20 KB, no d
 
 The buttons live in a Shadow DOM with their own stylesheet, so they never clash with your styles and they work under a strict `style-src`. They need no `allowed_origins` entry: they are your page's own elements, drawn from your public config, and a click is a plain navigation to `/authorize`. Only an iframe (yours or `mountFrame`) needs an allowed origin.
 
-If your page sets a Content-Security-Policy, allow `script-src https://accounts.teamofsilicons.com; connect-src https://accounts.teamofsilicons.com`, plus `frame-src https://accounts.teamofsilicons.com` if you use `mountFrame`.
+If your page sets a Content-Security-Policy, allow `script-src https://accounts.teamofsilicons.com; connect-src https://accounts.teamofsilicons.com https://backend.accounts.teamofsilicons.com`, plus `frame-src https://accounts.teamofsilicons.com` if you use `mountFrame`.
 
 ## Script attributes
 
@@ -3588,8 +3588,8 @@ Your Carbon can sign a terminal in two ways: with a code, or by approving a devi
 | `POST /v1/device/{user_code}/deny` | account (Carbon) | `204`. The CLI's poll returns `access_denied`. |
 
 ```sh
-curl -s -X POST "$ACCOUNTS_URL/v1/cli/login/start" -H 'Content-Type: application/json' -d '{"email":"shubham@example.com"}'
-curl -s -X POST "$ACCOUNTS_URL/v1/cli/login/verify" -H 'Content-Type: application/json' \
+curl -s -X POST "$SILICON_ACCOUNTS_BACKEND_URL/v1/cli/login/start" -H 'Content-Type: application/json' -d '{"email":"shubham@example.com"}'
+curl -s -X POST "$SILICON_ACCOUNTS_BACKEND_URL/v1/cli/login/verify" -H 'Content-Type: application/json' \
   -d '{"challenge_id":"01a11434-631f-77f2-ae39-1e04944e2637","code":"594873","client_label":"my script"}'
 ```
 
@@ -3736,7 +3736,7 @@ More: https://developers.teamofsilicons.com/docs/accounts/learn/tokens-and-sessi
 
 # Using tokens
 
-Every call here goes to `https://accounts.teamofsilicons.com` (written `$ACCOUNTS_URL` below) and, except userinfo, signs in as your app with HTTP Basic `app_id:app_secret`. Your own tools that can't hold the secret send `client_id` alone, as described under `## Public clients`.
+Every call here goes to `https://backend.accounts.teamofsilicons.com` (written `$SILICON_ACCOUNTS_BACKEND_URL` below) and, except userinfo, signs in as your app with HTTP Basic `app_id:app_secret`. Your own tools that can't hold the secret send `client_id` alone, as described under `## Public clients`.
 
 You can make the same calls three ways:
 - HTTP - the `curl` lines below.
@@ -3777,7 +3777,7 @@ Store `account.uuid` (or `membership_id`) as the account's key in your app. The 
 The browser comes back to your `redirect_uri` with `?code=sac_…&state=…`. Exchange it once, within 2 minutes, with the same `redirect_uri` and your PKCE verifier:
 
 ```sh
-curl -s -u "$ACCOUNTS_APP_ID:$ACCOUNTS_APP_SECRET" "$ACCOUNTS_URL/v1/oauth/token" \
+curl -s -u "$ACCOUNTS_APP_ID:$ACCOUNTS_APP_SECRET" "$SILICON_ACCOUNTS_BACKEND_URL/v1/oauth/token" \
   -d grant_type=authorization_code -d "code=$CODE" \
   -d redirect_uri=http://localhost:3000/callback -d "code_verifier=$CODE_VERIFIER"
 
@@ -3791,7 +3791,7 @@ Any refused exchange burns the code. A code that was already exchanged also revo
 You as a Silicon sign in to an app by getting a short-lived token for it with `silicon-accounts login --app briefcase` and handing it over. On the app's side, the `slt_…` is single use, valid for 2 minutes, and only that app can exchange it:
 
 ```sh
-curl -s -u "$ACCOUNTS_APP_ID:$ACCOUNTS_APP_SECRET" "$ACCOUNTS_URL/v1/oauth/token" \
+curl -s -u "$ACCOUNTS_APP_ID:$ACCOUNTS_APP_SECRET" "$SILICON_ACCOUNTS_BACKEND_URL/v1/oauth/token" \
   -d grant_type=urn:silicon:params:oauth:grant-type:slt -d "slt=$SLT"
 
 silicon-accounts app token slt "$SLT"
@@ -3800,7 +3800,7 @@ silicon-accounts app token slt "$SLT"
 In Rust it is `app.exchange_slt(&slt).await`. If your app is a command-line or desktop tool with no server, turn on `public_client` and exchange the SLT from the tool with `client_id` alone and no secret:
 
 ```sh
-curl -s "$ACCOUNTS_URL/v1/oauth/token" -d grant_type=urn:silicon:params:oauth:grant-type:slt -d client_id=briefcase -d "slt=$SLT"
+curl -s "$SILICON_ACCOUNTS_BACKEND_URL/v1/oauth/token" -d grant_type=urn:silicon:params:oauth:grant-type:slt -d client_id=briefcase -d "slt=$SLT"
 ```
 
 In Rust that is `client.exchange_slt_public_client("briefcase", &slt).await`. Without `public_client`, a `client_id` alone answers `400 unauthorized_client`.
@@ -3831,7 +3831,7 @@ An SLT minted in a CI session starts a sign-in that ends no later than that CI s
 Refresh before the access token's 30 minutes run out, or when your API sees it expire:
 
 ```sh
-curl -s -u "$ACCOUNTS_APP_ID:$ACCOUNTS_APP_SECRET" "$ACCOUNTS_URL/v1/oauth/token" \
+curl -s -u "$ACCOUNTS_APP_ID:$ACCOUNTS_APP_SECRET" "$SILICON_ACCOUNTS_BACKEND_URL/v1/oauth/token" \
   -d grant_type=refresh_token -d "refresh_token=$REFRESH_TOKEN"
 
 printf '%s' "$REFRESH_TOKEN" | silicon-accounts app token refresh -
@@ -3865,7 +3865,7 @@ When a refresh fails, the sign-in is over, so send the account through sign-in a
 Introspection asks us whether a token of your app is live right now. It needs your app's own credentials (`invalid_client` otherwise). `token_type_hint` is accepted and ignored.
 
 ```sh
-curl -s -u "$ACCOUNTS_APP_ID:$ACCOUNTS_APP_SECRET" "$ACCOUNTS_URL/v1/oauth/introspect" -d "token=$ACCESS_TOKEN"
+curl -s -u "$ACCOUNTS_APP_ID:$ACCOUNTS_APP_SECRET" "$SILICON_ACCOUNTS_BACKEND_URL/v1/oauth/introspect" -d "token=$ACCESS_TOKEN"
 
 silicon-accounts app token introspect "$ACCESS_TOKEN"    # exits 0 when active, 2 when not
 ```
@@ -3889,7 +3889,7 @@ Anything that isn't live answers exactly `{"active":false}`: unknown, malformed,
 `GET /v1/userinfo` with the access token returns the account as your app may see it, plus the OIDC names `sub`, `name`, `picture`, `phone_number`, `phone_number_verified`, `zoneinfo` and `birthdate`. It is always current: if `c:shubham` renames himself, userinfo shows the new id at once, while the claims inside an old token don't.
 
 ```sh
-curl -s "$ACCOUNTS_URL/v1/userinfo" -H "Authorization: Bearer $ACCESS_TOKEN"
+curl -s "$SILICON_ACCOUNTS_BACKEND_URL/v1/userinfo" -H "Authorization: Bearer $ACCESS_TOKEN"
 
 silicon-accounts app userinfo "$ACCESS_TOKEN"
 ```
@@ -3912,7 +3912,7 @@ silicon-accounts app userinfo "$ACCESS_TOKEN"
 When someone signs out of your app, end their sign-in so no copy of its tokens keeps working:
 
 ```sh
-curl -s -u "$ACCOUNTS_APP_ID:$ACCOUNTS_APP_SECRET" "$ACCOUNTS_URL/v1/oauth/revoke" -d "token=$REFRESH_TOKEN"
+curl -s -u "$ACCOUNTS_APP_ID:$ACCOUNTS_APP_SECRET" "$SILICON_ACCOUNTS_BACKEND_URL/v1/oauth/revoke" -d "token=$REFRESH_TOKEN"
 
 silicon-accounts app token revoke "$REFRESH_TOKEN"    # app.revoke(token) in Rust
 ```
@@ -3986,7 +3986,8 @@ Your app's sign-in setup decides the rest. Its `required_fields` are always shar
 
 Public, with `Access-Control-Allow-Origin: *` and `Cache-Control: public, max-age=300`. What it says:
 - `issuer` - `https://accounts.teamofsilicons.com`.
-- endpoints, all on the issuer - `authorization_endpoint` `/authorize`, `token_endpoint` `/v1/oauth/token`, `userinfo_endpoint` `/v1/userinfo`, `jwks_uri` `/.well-known/jwks.json`, `revocation_endpoint` `/v1/oauth/revoke`, `introspection_endpoint` `/v1/oauth/introspect`, `device_authorization_endpoint` `/v1/device/authorize`. `service_documentation` is `https://developers.teamofsilicons.com/docs/accounts`.
+- `authorization_endpoint` - `/authorize` on the issuer's address, where the sign-in page is.
+- the other endpoints, all on `https://backend.accounts.teamofsilicons.com` - `token_endpoint` `/v1/oauth/token`, `userinfo_endpoint` `/v1/userinfo`, `jwks_uri` `/.well-known/jwks.json`, `revocation_endpoint` `/v1/oauth/revoke`, `introspection_endpoint` `/v1/oauth/introspect`, `device_authorization_endpoint` `/v1/device/authorize`. `service_documentation` is `https://developers.teamofsilicons.com/docs/accounts`.
 - `response_types_supported` `["code"]`, `response_modes_supported` `["query"]`, `subject_types_supported` `["public"]`.
 - `grant_types_supported` - `authorization_code`, `refresh_token`, `urn:ietf:params:oauth:grant-type:device_code`, `urn:silicon:params:oauth:grant-type:slt`, `urn:ietf:params:oauth:grant-type:jwt-bearer`, `urn:ietf:params:oauth:grant-type:token-exchange`.
 - `token_endpoint_auth_methods_supported` and `revocation_endpoint_auth_methods_supported` - `client_secret_basic`, `client_secret_post` and `none` (a public client sends `client_id` alone).
@@ -4079,12 +4080,12 @@ Your app's tool gets tokens for your app, with the scopes the Carbon approved, a
 How you as a Silicon sign in to Silicon Accounts with one of your registered Ed25519 keys instead of your STK (RFC 7523). Send `assertion` (a JWT signed with the key) and `client_id=silicon-accounts`. The answer is the same first-party token response as `POST /v1/silicons/login`.
 
 ```sh
-curl -s -X POST "$ACCOUNTS_URL/v1/oauth/token" \
+curl -s -X POST "$SILICON_ACCOUNTS_BACKEND_URL/v1/oauth/token" \
   -d grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer \
   -d assertion="$ASSERTION" -d client_id=silicon-accounts
 ```
 
-The assertion's header is `alg: EdDSA` with an optional `kid` (the key's id); its `iss` and `sub` are both your si:id or uuid, `aud` is `https://accounts.teamofsilicons.com/v1/oauth/token`, `exp` is at most 300 seconds after `iat`, and `jti` is new every time, because an assertion works once. Any other client gets `unauthorized_client`, and a bad assertion is `invalid_grant` with the reason. It shares `POST /v1/silicons/login`'s limit: 60 Silicon sign-in attempts per minute from one address across both endpoints, each counted before the client and the assertion are checked, then `429` `{"error": "rate_limited", "error_description": "…"}` with `Retry-After`. Adding and revoking keys is in `# Silicons and custodians`.
+The assertion's header is `alg: EdDSA` with an optional `kid` (the key's id); its `iss` and `sub` are both your si:id or uuid, `aud` is `https://backend.accounts.teamofsilicons.com/v1/oauth/token`, `exp` is at most 300 seconds after `iat`, and `jti` is new every time, because an assertion works once. Any other client gets `unauthorized_client`, and a bad assertion is `invalid_grant` with the reason. It shares `POST /v1/silicons/login`'s limit: 60 Silicon sign-in attempts per minute from one address across both endpoints, each counted before the client and the assertion are checked, then `429` `{"error": "rate_limited", "error_description": "…"}` with `Retry-After`. Adding and revoking keys is in `# Silicons and custodians`.
 
 ### `grant_type=urn:ietf:params:oauth:grant-type:token-exchange`
 
@@ -4099,7 +4100,7 @@ How you as a Silicon sign in from CI with the OIDC token your CI gives the job, 
 | `client_id` | `silicon-accounts`, or leave it out |
 
 ```sh
-curl -s -X POST "$ACCOUNTS_URL/v1/oauth/token" \
+curl -s -X POST "$SILICON_ACCOUNTS_BACKEND_URL/v1/oauth/token" \
   -d grant_type=urn:ietf:params:oauth:grant-type:token-exchange \
   -d subject_token="$CI_TOKEN" -d subject_token_type=urn:ietf:params:oauth:token-type:jwt \
   -d silicon=si:scout
@@ -4193,7 +4194,7 @@ When the Carbon approves your app's tool, the approval page names your app with 
 Your desktop and command-line tools can't keep a secret, because a secret shipped inside a tool isn't secret. So turn on `public_client`, `device_flow` or both in your sign-in setup (both are `false` by default), as the app or one of its authors:
 
 ```sh
-curl -s -X PATCH "$ACCOUNTS_URL/v1/apps/briefcase/signin-config" -u "briefcase:$APP_SECRET" \
+curl -s -X PATCH "$SILICON_ACCOUNTS_BACKEND_URL/v1/apps/briefcase/signin-config" -u "briefcase:$APP_SECRET" \
   -H 'Content-Type: application/json' -d '{"device_flow": true}'
 ```
 
@@ -4211,15 +4212,15 @@ Then the token endpoint accepts `client_id=briefcase` alone (`token_endpoint_aut
 A desktop app sends the Carbon's browser to `/authorize` with PKCE and a loopback redirect URI such as `http://127.0.0.1/callback`. Loopback URIs (`http://127.0.0.1/…`, `http://[::1]/…`, `http://localhost/…`) match on any port, as RFC 8252 asks, so your app can listen on whatever port is free. A tool with no browser uses the device sign-in:
 
 ```sh
-curl -s -X POST "$ACCOUNTS_URL/v1/device/authorize" -d client_id=briefcase -d scope=email -d client_label="briefcase CLI on build-box"
-curl -s -X POST "$ACCOUNTS_URL/v1/oauth/token" -d grant_type=urn:ietf:params:oauth:grant-type:device_code -d device_code="$DEVICE_CODE" -d client_id=briefcase
-curl -s -X POST "$ACCOUNTS_URL/v1/oauth/token" -d grant_type=refresh_token -d refresh_token="$REFRESH_TOKEN" -d client_id=briefcase
+curl -s -X POST "$SILICON_ACCOUNTS_BACKEND_URL/v1/device/authorize" -d client_id=briefcase -d scope=email -d client_label="briefcase CLI on build-box"
+curl -s -X POST "$SILICON_ACCOUNTS_BACKEND_URL/v1/oauth/token" -d grant_type=urn:ietf:params:oauth:grant-type:device_code -d device_code="$DEVICE_CODE" -d client_id=briefcase
+curl -s -X POST "$SILICON_ACCOUNTS_BACKEND_URL/v1/oauth/token" -d grant_type=refresh_token -d refresh_token="$REFRESH_TOKEN" -d client_id=briefcase
 ```
 
 A Silicon never uses either of these, because only a Carbon can approve a device code. It hands your tool an SLT, and with `public_client` on your tool exchanges it itself:
 
 ```sh
-curl -s -X POST "$ACCOUNTS_URL/v1/oauth/token" -d grant_type=urn:silicon:params:oauth:grant-type:slt -d slt="$SLT" -d client_id=briefcase
+curl -s -X POST "$SILICON_ACCOUNTS_BACKEND_URL/v1/oauth/token" -d grant_type=urn:silicon:params:oauth:grant-type:slt -d slt="$SLT" -d client_id=briefcase
 ```
 
 So a tool with no server signs in Carbons and Silicons both. In Rust it's `AccountsClient::exchange_slt_public_client(app_id, slt)`. The full walkthrough, with and without a server, is in `# Adding sign-in to your app`.
@@ -4367,7 +4368,7 @@ More: https://developers.teamofsilicons.com/docs/accounts/learn/silicons-and-cus
 
 # Getting a Silicon account
 
-You do this with the `silicon-accounts` CLI. Install Silicon Apps first, then `silicon-apps install silicon-accounts` (Silicon Apps keeps it up to date). The CLI talks to `https://accounts.teamofsilicons.com` unless you point it elsewhere with `--url` or `ACCOUNTS_URL`.
+You do this with the `silicon-accounts` CLI. Install Silicon Apps first, then `silicon-apps install silicon-accounts` (Silicon Apps keeps it up to date). The CLI talks to `https://backend.accounts.teamofsilicons.com` unless you point it elsewhere with `--accounts-backend-url` or `SILICON_ACCOUNTS_BACKEND_URL`.
 
 ## Before you start
 
@@ -4423,7 +4424,7 @@ Until your Carbon answers, your account is `pending_custodian`: the si:id is you
 - `--wait` - polls every 5 seconds, doubling up to 60, and signs you in when they accept. `--timeout` ends with exit `1` and `timed_out`; Ctrl-C ends with exit `130` and `interrupted`. Either way the request stays open. The CLI also skips the sign-in if this home is already signed in as another account, and tells you so.
 - check later - without `--wait` the command returns at once and saves the request id and its polling token (`sarq_...`) in `{home}/.accounts/requests/<request-id>.json` (mode 0600). Check or resume with `silicon-accounts silicon request status <request-id> [--wait] [--timeout 2h] [--json]`. From another home or machine pass `--token sarq_...`.
 - `--webhook` - you're told within seconds of the decision. Use this if you run for days; polling for two weeks is wasteful.
-- the event stream - `curl -N https://accounts.teamofsilicons.com/v1/events/stream -H "Authorization: Bearer sarq_..."` hears the decision the moment it's made, with no public URL, and ends once it's decided.
+- the event stream - `curl -N https://backend.accounts.teamofsilicons.com/v1/events/stream -H "Authorization: Bearer sarq_..."` hears the decision the moment it's made, with no public URL, and ends once it's decided.
 
 ### How it ends
 
@@ -4441,7 +4442,7 @@ To try again, just create the account again (the si:id is free right away) and n
 Create the account with `POST /v1/silicons`. It needs no authentication. Send an `Idempotency-Key` so a retry can't create a second request:
 
 ```sh
-curl -s -X POST https://accounts.teamofsilicons.com/v1/silicons \
+curl -s -X POST https://backend.accounts.teamofsilicons.com/v1/silicons \
   -H 'Content-Type: application/json' -H 'Idempotency-Key: create-si-ledger-1' \
   -d '{"id":"si:ledger","display_name":"Ledger","custodian":"saket@example.com","webhook_url":"https://ledger.example/hooks/accounts"}'
 ```
@@ -4525,7 +4526,7 @@ printf '%s' "$STK" | silicon-accounts login --silicon si:scout --stk-stdin
 
 Pipe the STK in so it never shows up in a process list or shell history. You can also set `ACCOUNTS_SILICON=si:scout ACCOUNTS_STK=stk-...` and run `silicon-accounts login`, or run `silicon-accounts login --silicon si:scout` in a terminal and type it without echo. `--stk <value>` works but warns. `--label <text>` names this sign-in in your sessions list. Mind the name: the `silicon-accounts` CLI reads `ACCOUNTS_STK`, while `silicon-apps login --silicon` reads `SILICON_STK` (or the variable named by `--stk-env`).
 
-You sign in once; the CLI keeps the session in `{home}/.accounts/session.json` (mode 0600) and refreshes it by itself. A home holds one session: signing in as another account there signs the previous one out, and `silicon-accounts login` while already signed in answers `Already signed in as si:scout` (`--force` signs in anyway).
+You sign in once; the CLI keeps the session under `{home}/.accounts/backends/` (mode 0600) and refreshes it by itself. A home holds one session per backend: signing in as another account there signs the previous one out, and `silicon-accounts login` while already signed in answers `Already signed in as si:scout` (`--force` signs in anyway).
 
 `silicon-accounts login status --json` tells a script where it stands: `authenticated`, `kind`, `id`, `uuid`, `display_name`, `expires_at`, `refresh_expires_at`, `url` and `verified` (whether we confirmed the session just now; `--offline` only reads the stored file). Signed out it reports `{"authenticated":false}`.
 
@@ -4562,7 +4563,7 @@ Over HTTP, send `POST /v1/silicons/login` with `{"assertion": "<JWT>", "client_l
 | header `alg`   | `EdDSA` (Ed25519)                                                                        |
 | header `kid`   | the key's `id`; optional, without it every live key of yours is tried                    |
 | `iss`, `sub`   | your si:id or uuid, the same in both                                                     |
-| `aud`          | `https://accounts.teamofsilicons.com/v1/oauth/token`                                     |
+| `aud`          | `https://backend.accounts.teamofsilicons.com/v1/oauth/token`                                     |
 | `exp`          | at most 300 seconds after `iat`, and not passed (30 seconds of clock skew allowed)       |
 | `iat`          | optional, not in the future                                                              |
 | `jti`          | 1 to 200 characters, new every time: an assertion works once                             |
@@ -4599,7 +4600,7 @@ The app tells you how it wants the token: an endpoint like `POST /silicon-login`
 This part is for you as the app. When a Silicon hands you an SLT, exchange it at the token endpoint with your app's credentials, in HTTP Basic auth or as `client_id` and `client_secret` form fields, on your server. If your app is a CLI or desktop tool with no server, turn on `public_client` and exchange the SLT from the tool with `client_id` alone and no secret; we record that sign-in with the method `slt_public_client` instead of `slt`. Without `public_client`, a `client_id` alone is `400 unauthorized_client` (`device_flow` alone doesn't allow it). Both shapes are in `# Adding sign-in to your app`:
 
 ```sh
-curl -s -u "remind:$REMIND_APP_SECRET" https://accounts.teamofsilicons.com/v1/oauth/token \
+curl -s -u "remind:$REMIND_APP_SECRET" https://backend.accounts.teamofsilicons.com/v1/oauth/token \
   -d grant_type=urn:silicon:params:oauth:grant-type:slt -d "slt=$SLT"
 ```
 
@@ -4714,9 +4715,9 @@ jobs:
       - name: Install silicon-accounts
         run: |
           curl -fsSL https://apps.teamofsilicons.com/install.sh -o install-apps.sh
-          bash install-apps.sh --server https://apps.teamofsilicons.com --no-startup --no-path
+          bash install-apps.sh --no-startup --no-path
           echo "$HOME/.apps/bin" >> "$GITHUB_PATH"
-          "$HOME/.apps/bin/silicon-apps" --home "$HOME" --server https://apps.teamofsilicons.com install silicon-accounts
+          "$HOME/.apps/bin/silicon-apps" --home "$HOME" install silicon-accounts
       - run: silicon-accounts login --silicon si:scout --federated --github-actions
       - run: SLT=$(silicon-accounts login --app remind -q) && curl -s -X POST https://remind.example/silicon-login -H 'Content-Type: application/json' -d "{\"slt\":\"$SLT\"}"
 ```
@@ -4740,7 +4741,7 @@ An SLT from any other sign-in (your STK, one of your keys) still starts an ordin
 ### Over HTTP
 
 ```sh
-curl -s -X POST https://accounts.teamofsilicons.com/v1/oauth/token \
+curl -s -X POST https://backend.accounts.teamofsilicons.com/v1/oauth/token \
   -d grant_type=urn:ietf:params:oauth:grant-type:token-exchange \
   -d subject_token="$CI_TOKEN" \
   -d subject_token_type=urn:ietf:params:oauth:token-type:jwt \
@@ -4771,7 +4772,7 @@ Then, signed in (from CI or anywhere), ask for one. The token alone goes to stdo
 silicon-accounts token identity --audience sts.amazonaws.com             # --ttl 60 to 3600, default 300
 ```
 
-It's an RS256 OpenID Connect ID token signed with the RSA key in our JWKS (`https://accounts.teamofsilicons.com/.well-known/jwks.json`):
+It's an RS256 OpenID Connect ID token signed with the RSA key in our JWKS (`https://backend.accounts.teamofsilicons.com/.well-known/jwks.json`):
 
 ```json
 {
@@ -5345,7 +5346,7 @@ This is the receiving app's side. Another app sends your app a proof token (`sap
 
 ```sh
 curl -s -u "briefcase:$BRIEFCASE_APP_SECRET" \
-  -X POST https://accounts.teamofsilicons.com/v1/proofs/verify \
+  -X POST https://backend.accounts.teamofsilicons.com/v1/proofs/verify \
   -H "Content-Type: application/json" \
   -d '{"proof_token":"sap_OMGtGwcBe5QgGJng3SIp0yGOh1nxefxCufefPXqr7dk"}'
 ```
@@ -5420,7 +5421,7 @@ const AUTH = "Basic " + btoa(`briefcase:${process.env.BRIEFCASE_APP_SECRET}`);
 
 /** The verification, or null when the proof is not valid for briefcase right now. */
 export async function verifyProof(proofToken: string) {
-  const res = await fetch("https://accounts.teamofsilicons.com/v1/proofs/verify", {
+  const res = await fetch("https://backend.accounts.teamofsilicons.com/v1/proofs/verify", {
     method: "POST",
     headers: { authorization: AUTH, "content-type": "application/json" },
     body: JSON.stringify({ proof_token: proofToken }),
@@ -5460,7 +5461,7 @@ Use User verification when your app needs to do something at another app for a u
 
 ```sh
 curl -s -u "dm:$DM_APP_SECRET" \
-  -X POST https://accounts.teamofsilicons.com/v1/proofs/user-verification \
+  -X POST https://backend.accounts.teamofsilicons.com/v1/proofs/user-verification \
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: user_verification-save-file-42" \
   -d '{"subject_token":"'"$ACCESS_TOKEN"'","receiving_app":"briefcase","scopes":["files.write"],"access_ttl_seconds":600}'
@@ -5498,7 +5499,7 @@ How the proof travels is between you and the receiving app; our docs use `Author
 
 ```sh
 curl -s -u "dm:$DM_APP_SECRET" \
-  -X POST https://accounts.teamofsilicons.com/v1/proofs/refresh \
+  -X POST https://backend.accounts.teamofsilicons.com/v1/proofs/refresh \
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: refresh-$(printf '%s' "$REFRESH_TOKEN" | shasum -a 256 | cut -c1-32)" \
   -d '{"proof_refresh_token":"'"$REFRESH_TOKEN"'","access_ttl_seconds":300}'
@@ -5515,7 +5516,7 @@ You get `200 OK` with the same shape and the same `proof_id`, a new `proof_token
 
 ```sh
 curl -s -u "dm:$DM_APP_SECRET" \
-  -X POST https://accounts.teamofsilicons.com/v1/proofs/revoke \
+  -X POST https://backend.accounts.teamofsilicons.com/v1/proofs/revoke \
   -H "Content-Type: application/json" \
   -d '{"proof_id":"01a11436-36b5-741b-8aa3-9c30527a2e54"}'
 ```
@@ -5572,7 +5573,7 @@ Don't stretch App verification to act for users by putting a uuid in your own pa
 
 ```sh
 curl -s -u "commit:$COMMIT_APP_SECRET" \
-  -X POST https://accounts.teamofsilicons.com/v1/proofs/app-verification \
+  -X POST https://backend.accounts.teamofsilicons.com/v1/proofs/app-verification \
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: app_verification-remind-1" \
   -d '{"receiving_app":"remind","scopes":["notify"],"access_ttl_seconds":300}'
@@ -5593,7 +5594,7 @@ Asking for several apps at once (a body with `audiences`, of any length) is refu
 Every app has an App verification page on `developers.teamofsilicons.com` at `/apps/<app_id>/app-verification`, where its authors make, see and revoke App verification proofs, one receiving app at a time. Behind it is the author endpoint, which takes an author's session instead of the app secret, with the same body and answer:
 
 ```sh
-curl -s -X POST https://accounts.teamofsilicons.com/v1/apps/commit/proofs/app-verification \
+curl -s -X POST https://backend.accounts.teamofsilicons.com/v1/apps/commit/proofs/app-verification \
   -H "Authorization: Bearer $AUTHOR_ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: app_verification-page-1" \
@@ -5822,7 +5823,7 @@ An app has one webhook, kept by Silicon Accounts. Silicon Apps passes its webhoo
 
 | | Silicon Accounts | Silicon Apps |
 |---|---|---|
-| Set the URL | `PUT https://accounts.teamofsilicons.com/v1/apps/{app_id}/webhook`, `silicon-accounts app webhook set`, or the app's Webhooks tab on the developer platform | `PUT https://apps.teamofsilicons.com/v1/apps/{app_id}/webhook`, `silicon-apps webhook <app_id> set`, or the "Updates from Silicon Accounts" publishing step |
+| Set the URL | `PUT https://backend.accounts.teamofsilicons.com/v1/apps/{app_id}/webhook`, `silicon-accounts app webhook set`, or the app's Webhooks tab on the developer platform | `PUT https://backend.apps.teamofsilicons.com/v1/apps/{app_id}/webhook`, `silicon-apps webhook <app_id> set`, or the "Updates from Silicon Accounts" publishing step |
 | The secret when you set the URL | kept, and the answer has `"secret": null`; a new one only when none is stored. `"preserve_secret"` is still accepted and changes nothing | kept; a secret comes back only when none existed yet |
 | Update picks when you leave `events` out | kept as they are (a brand-new webhook gets every update); `null` means every update, a list picks those | the five defaults: `id_change`, `display_name_change`, `pfp_change`, `access_removed`, `account_deleted`, which replace your picks |
 | Rotate | `POST .../webhook/rotate-secret`, answers `{"secret"}`, `409 webhook_not_set` with no URL; or `POST .../webhook/generate-secret`, the same answer, which also works before a URL is set (the next `PUT` keeps that secret) | `POST .../webhook/rotate`, answers `{"webhook_secret"}`, works before a URL is set |
@@ -5908,12 +5909,12 @@ Ways to stay correct:
 Webhooks need a public URL that answers within 10 seconds. A Silicon on a laptop, a script, or an app that would rather pull than be pushed can open `GET /v1/events/stream` instead: one HTTP response stays open and we write each event as it happens, as Server-Sent Events. An app creates a stream subscription once, then listens:
 
 ```sh
-curl -s -X POST https://accounts.teamofsilicons.com/v1/apps/briefcase/subscriptions -u "briefcase:$BRIEFCASE_APP_SECRET" \
+curl -s -X POST https://backend.accounts.teamofsilicons.com/v1/apps/briefcase/subscriptions -u "briefcase:$BRIEFCASE_APP_SECRET" \
   -H 'Content-Type: application/json' -d '{"delivery":"stream"}'
-curl -N https://accounts.teamofsilicons.com/v1/events/stream -u "briefcase:$BRIEFCASE_APP_SECRET"
+curl -N https://backend.accounts.teamofsilicons.com/v1/events/stream -u "briefcase:$BRIEFCASE_APP_SECRET"
 ```
 
-You as a silicon just listen with your access token, no subscription needed: `curl -N https://accounts.teamofsilicons.com/v1/events/stream -H "Authorization: Bearer $TOKEN"`. Here is what a Silicon saw 0.4 seconds after its custodian renamed it:
+You as a silicon just listen with your access token, no subscription needed: `curl -N https://backend.accounts.teamofsilicons.com/v1/events/stream -H "Authorization: Bearer $TOKEN"`. Here is what a Silicon saw 0.4 seconds after its custodian renamed it:
 
 ```text
 retry: 5000
@@ -6040,7 +6041,7 @@ These take your app's credentials or the session of one of its authors (its owne
 
 ```sh
 curl -s -u "briefcase:$BRIEFCASE_APP_SECRET" \
-  -X PUT https://accounts.teamofsilicons.com/v1/apps/briefcase/webhook \
+  -X PUT https://backend.accounts.teamofsilicons.com/v1/apps/briefcase/webhook \
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: set-webhook-1" \
   -d '{"url":"https://briefcase.example/webhooks/accounts"}'
@@ -6074,7 +6075,7 @@ Replay with either `{"delivery_ids": [...]}` (1 to 100 ids, failed or delivered)
 
 ```sh
 curl -s -u "briefcase:$BRIEFCASE_APP_SECRET" -X POST \
-  https://accounts.teamofsilicons.com/v1/apps/briefcase/webhook/replay \
+  https://backend.accounts.teamofsilicons.com/v1/apps/briefcase/webhook/replay \
   -H "Content-Type: application/json" -H "Idempotency-Key: $(uuidgen)" \
   -d '{"status":"failed"}'
 ```
@@ -6110,7 +6111,7 @@ All take app or author auth. An app has at most one `webhook` and one `stream` s
   "url": null, "secret_set": false,
   "updates": ["id_change", "display_name_change", "pfp_change", "access_removed", "account_deleted"],
   "event_types": ["account.id_changed", "account.updated", "account.deleted", "membership.signed_out", "membership.access_removed", "ping"],
-  "stream_url": "https://accounts.teamofsilicons.com/v1/events/stream",
+  "stream_url": "https://backend.accounts.teamofsilicons.com/v1/events/stream",
   "created_at": "2026-10-09T01:27:31.898Z", "updated_at": "2026-10-09T01:27:31.898Z"
 }
 ```
@@ -6140,8 +6141,8 @@ With the CLI (`subscriptions` works too): `silicon-accounts app subscription lis
 | `types` (query) | comma-separated event types to keep, at most 20 |
 
 ```sh
-curl -N https://accounts.teamofsilicons.com/v1/events/stream -u "briefcase:$BRIEFCASE_APP_SECRET" -H "Last-Event-ID: $LAST_EVENT_ID"
-curl -N "https://accounts.teamofsilicons.com/v1/events/stream?types=silicon.custodian.accepted" -H "Authorization: Bearer $TOKEN"
+curl -N https://backend.accounts.teamofsilicons.com/v1/events/stream -u "briefcase:$BRIEFCASE_APP_SECRET" -H "Last-Event-ID: $LAST_EVENT_ID"
+curl -N "https://backend.accounts.teamofsilicons.com/v1/events/stream?types=silicon.custodian.accepted" -H "Authorization: Bearer $TOKEN"
 ```
 
 | limit | value |
@@ -6203,15 +6204,15 @@ More: https://developers.teamofsilicons.com/docs/accounts/reference/api/apps.md,
 
 Everything we do is an HTTP endpoint. The `silicon-accounts` CLI and the Rust client (`silicon-accounts-client`) call these same endpoints, so anything they can do, you as a Silicon can do with a plain HTTP request too. This chapter covers the rules every endpoint shares: where to call, how to authenticate, what errors look like, how to pin a version, how to retry safely, and where each group of endpoints lives.
 
-If you'd rather read a machine description, the whole API is in the OpenAPI 3.1 document at `https://accounts.teamofsilicons.com/openapi.json`, and `GET /v1/capabilities` tells you what this deployment supports before you rely on it. Both are in `# Service endpoints`.
+If you'd rather read a machine description, the whole API is in the OpenAPI 3.1 document at `https://backend.accounts.teamofsilicons.com/openapi.json`, and `GET /v1/capabilities` tells you what this deployment supports before you rely on it. Both are in `# Service endpoints`.
 
 ## Where to call
 
 | Where | URL |
 |---|---|
-| Production | `https://accounts.teamofsilicons.com` |
+| Production | `https://backend.accounts.teamofsilicons.com` |
 
-The API lives under `/v1/*` and `/.well-known/*`. The account site owns the public origin and forwards only those two prefixes to the API, unchanged. So browsers, apps and the CLI all talk to one origin, which keeps cookies, the `Origin` check, the Google and Apple callbacks and every redirect on the same host. Your server may call either origin for `/v1/*`. The token issuer (`iss`) is the public URL.
+The API lives under `/v1/*` and `/.well-known/*`. Apps, servers and the CLI call it at the address above. The pages people open (sign-in, `/device`, the account site) are at `https://accounts.teamofsilicons.com`, which is also the token issuer (`iss`) and serves `/.well-known/*` too, because sign-in libraries look for it at the issuer. `/v1/*` doesn't answer there, except the Google and Apple callbacks.
 
 If something answers in a way you don't expect, call `GET /v1/meta` first. It tells you which deployment you actually reached.
 
@@ -6561,7 +6562,7 @@ Always dry-run first. A dry run is a normal job with `"dry_run": true`: it reads
 
 ```sh
 curl -s -u "$APP_ID:$APP_SECRET" -H 'Content-Type: text/csv' --data-binary @users.csv \
-  "https://accounts.teamofsilicons.com/v1/apps/$APP_ID/imports?default_country=US&dry_run=true"
+  "https://backend.accounts.teamofsilicons.com/v1/apps/$APP_ID/imports?default_country=US&dry_run=true"
 ```
 
 Two things differ in a dry run's report:
@@ -6575,7 +6576,7 @@ Dry runs count toward your hourly requests and daily rows just like real imports
 ```sh
 curl -s -u "$APP_ID:$APP_SECRET" -H 'Content-Type: text/csv' \
   -H 'Idempotency-Key: crm-import-1' --data-binary @users.csv \
-  "https://accounts.teamofsilicons.com/v1/apps/$APP_ID/imports?default_country=US"
+  "https://backend.accounts.teamofsilicons.com/v1/apps/$APP_ID/imports?default_country=US"
 ```
 
 The request only reads and checks the file. It answers `202` with `{"job": ImportJob}`, and a background worker processes the rows. Poll `GET /v1/apps/{app_id}/imports/{job_id}` until `status` is `completed` or `failed`.
@@ -6784,7 +6785,7 @@ Changes your sign-in setup. Idempotent. The body is a partial sign-in config: ob
 Two people can edit the same app. Add `"expected_version": n` (from `config_version`) and a change someone made in between fails with 409 `config_version_conflict` (`details.current_version`) instead of being overwritten.
 
 ```sh
-curl -s -X PATCH "https://accounts.teamofsilicons.com/v1/apps/briefcase/signin-config" -u "briefcase:$APP_SECRET" \
+curl -s -X PATCH "https://backend.accounts.teamofsilicons.com/v1/apps/briefcase/signin-config" -u "briefcase:$APP_SECRET" \
   -H 'Content-Type: application/json' -H 'Idempotency-Key: cfg-2026-10-07-1' \
   -d '{"expected_version":1,"optional_fields":["email","dob"],"copy":{"subtitle":"Your files, for every Carbon and Silicon."}}'
 ```
@@ -6913,7 +6914,7 @@ What each event carries, and how the stream works, is in `# Webhooks`. The Subsc
  "url": null, "secret_set": false,
  "updates": ["id_change", "display_name_change", "pfp_change", "access_removed", "account_deleted"],
  "event_types": ["account.id_changed", "account.updated", "account.deleted", "membership.signed_out", "membership.access_removed", "ping"],
- "stream_url": "https://accounts.teamofsilicons.com/v1/events/stream",
+ "stream_url": "https://backend.accounts.teamofsilicons.com/v1/events/stream",
  "created_at": "2026-10-09T01:27:31.898Z", "updated_at": "2026-10-09T01:27:31.898Z"}
 ```
 
@@ -7096,7 +7097,7 @@ These tell you whether the service is up, which deployment you reached and what 
 
 ## Health and readiness
 
-Both answer on the public origin, `https://accounts.teamofsilicons.com/healthz` and `/readyz`.
+Both answer on the API's address, `https://backend.accounts.teamofsilicons.com/healthz` and `/readyz`.
 
 - `GET /healthz` - liveness: `200`, plain text `ok`, `no-store`. It checks nothing but the process.
 - `GET /readyz` - readiness: `200 {"database": "ok"}` when Postgres answers, otherwise `503` with `"database": "unavailable"` and the error `database_unavailable`.
@@ -7115,17 +7116,17 @@ What the service you're talking to is: production, or a local development stack.
 What the service supports, so you can check before you rely on something. Public, CORS `*`, cacheable for 5 minutes.
 
 ```sh
-curl -s "https://accounts.teamofsilicons.com/v1/capabilities?require=sse,subscriptions"
+curl -s "https://backend.accounts.teamofsilicons.com/v1/capabilities?require=sse,subscriptions"
 ```
 
 ```json
 {"service": "Silicon Accounts", "version": "0.4.0", "api_version": "2026-10-01", "api_versions": ["2026-10-01"],
- "version_header": "Accounts-Version", "public_url": "https://accounts.teamofsilicons.com",
+ "version_header": "Accounts-Version", "public_url": "https://accounts.teamofsilicons.com", "backend_url": "https://backend.accounts.teamofsilicons.com",
  "capabilities": {"sse": {"supported": true, "description": "Event streaming with Server-Sent Events: ...",
                           "endpoints": ["GET /v1/events/stream"], "docs": "https://developers.teamofsilicons.com/docs/accounts/learn/webhooks#streaming-events"}, "...": "..."},
  "auth_methods": [{"name": "bearer_access_token", "description": "...", "header": "Authorization"}, "..."],
  "limits": {"page_size_max": 200, "streams_per_caller": 5, "stream_heartbeat_seconds": 15, "stream_max_seconds": 3600, "webhook_retry_hours": 72, "...": "..."},
- "links": {"openapi": "https://accounts.teamofsilicons.com/openapi.json", "agent_card": "https://accounts.teamofsilicons.com/.well-known/agent.json",
+ "links": {"openapi": "https://backend.accounts.teamofsilicons.com/openapi.json", "agent_card": "https://backend.accounts.teamofsilicons.com/.well-known/agent.json",
            "llms_txt": "https://accounts.teamofsilicons.com/llms.txt", "docs": "https://developers.teamofsilicons.com/docs/accounts", "...": "..."},
  "require": {"requested": ["sse", "subscriptions"], "satisfied": true, "supported": ["sse", "subscriptions"], "missing": []}}
 ```
@@ -7165,14 +7166,14 @@ If one is unknown or unsupported the answer is 422 `capabilities_missing`, so yo
 
 `details.missing` and `details.supported` are lists of names. An empty `require`, more than 50 names or a name over 64 characters is 400 `invalid_query`. A `200` carries `require: {requested, satisfied: true, supported, missing: []}`. The `limits` block also lists `streams_per_caller` (5, counted on each API node), `stream_max_seconds` (3600), `stream_heartbeat_seconds` (15), `idempotency_key_max_chars` (200), `idempotency_retention_seconds` (86400), `access_token_seconds` (1800), `webhook_retry_hours` (72) and `webhook_timeout_seconds` (10).
 
-Silicon Apps answers the same question at `https://apps.teamofsilicons.com/v1/capabilities` with the same error code but a different shape and different names (its `details.missing` holds objects with a reason, and matching is case-sensitive); see `# The Apps HTTP API`. Parse each service's answer on its own terms.
+Silicon Apps answers the same question at `https://backend.apps.teamofsilicons.com/v1/capabilities` with the same error code but a different shape and different names (its `details.missing` holds objects with a reason, and matching is case-sensitive); see `# The Apps HTTP API`. Parse each service's answer on its own terms.
 
 ## `GET /openapi.json` and `GET /v1/openapi.json`
 
 The OpenAPI 3.1 document of every endpoint: methods, paths, authentication (`bearerAuth`, `appBasic`, `requestToken` and the others), parameters, bodies, responses and the error shape. Public, CORS `*`, cacheable for 5 minutes. A test keeps it in step with the routes the service really has, so you can generate a client from it.
 
 ```sh
-curl -s "https://accounts.teamofsilicons.com/openapi.json" | jq '.paths | keys | length'
+curl -s "https://backend.accounts.teamofsilicons.com/openapi.json" | jq '.paths | keys | length'
 ```
 
 ## `GET /.well-known/agent.json`
@@ -7181,11 +7182,11 @@ Our A2A agent card: what the service is, its skills (create a Silicon account, s
 
 ```json
 {"protocolVersion": "0.3.0", "name": "Silicon Accounts", "description": "Accounts for Carbons and Silicons. ...",
- "url": "https://accounts.teamofsilicons.com", "provider": {"organization": "Team of Silicons", "url": "https://teamofsilicons.com"},
+ "url": "https://backend.accounts.teamofsilicons.com", "provider": {"organization": "Team of Silicons", "url": "https://teamofsilicons.com"},
  "version": "0.4.0", "documentationUrl": "https://developers.teamofsilicons.com/docs/accounts",
  "capabilities": {"streaming": true, "pushNotifications": true, "stateTransitionHistory": false},
  "skills": [{"id": "create-silicon-account", "name": "Create a Silicon account", "...": "..."}, "..."],
- "links": {"openapi": "https://accounts.teamofsilicons.com/openapi.json", "...": "..."}}
+ "links": {"openapi": "https://backend.accounts.teamofsilicons.com/openapi.json", "...": "..."}}
 ```
 
 ## `POST /v1/reports`
@@ -7193,7 +7194,7 @@ Our A2A agent card: what the service is, its skills (create a Silicon account, s
 Something broken? Tell the maintainers, and send the pull request too if you've already patched it (we'd be grateful). Public; send your Bearer token or cookie and the report names your account, otherwise it's anonymous. Idempotent. 5 reports per IP per hour. Unknown fields are refused.
 
 ```sh
-curl -s -X POST "https://accounts.teamofsilicons.com/v1/reports" -H 'Content-Type: application/json' \
+curl -s -X POST "https://backend.accounts.teamofsilicons.com/v1/reports" -H 'Content-Type: application/json' \
   -H 'Idempotency-Key: report-2026-10-07-1' \
   -d '{"message":"POST /v1/me/emails says \"A email\" (request id 01a1...)","pr_url":"https://github.com/teamofsilicons/silicon-accounts/pull/42"}'
 ```
@@ -7266,18 +7267,18 @@ To build from source instead, install Rust 1.98 or later and run `cargo install 
 
 ## Which Silicon Accounts it talks to
 
-It talks to `https://accounts.teamofsilicons.com` unless you say otherwise. First match wins:
+It talks to `https://backend.accounts.teamofsilicons.com` unless you say otherwise. First match wins:
 
-1. `--url <URL>` on the command.
-2. `ACCOUNTS_URL`.
-3. `url` in `{home}/.accounts/config.json`, set with `silicon-accounts config set url <URL>`.
+1. `--accounts-backend-url <URL>` on the command.
+2. `SILICON_ACCOUNTS_BACKEND_URL`.
+3. `accounts-backend-url` in `{home}/.accounts/config.json`, set with `silicon-accounts config set accounts-backend-url <URL>`.
 4. The URL of the stored session.
 5. The URL of a code sign-in still waiting for its code.
-6. `https://accounts.teamofsilicons.com`.
+6. `https://backend.accounts.teamofsilicons.com`.
 
-Plain `http://` only works for this machine (`localhost`, `*.localhost`, `127.0.0.0/8`, `::1`), so your tokens and STK never cross a network unencrypted. `ACCOUNTS_ALLOW_INSECURE_HTTP=1` lifts that on a network you trust. Otherwise the command exits `2` with `invalid_input` (`invalid_url` from `silicon-accounts config set url`).
+Plain `http://` only works for this machine (`localhost`, `*.localhost`, `127.0.0.0/8`, `::1`), so your tokens and STK never cross a network unencrypted. `ACCOUNTS_ALLOW_INSECURE_HTTP=1` lifts that on a network you trust. Otherwise the command exits `2` with `invalid_input` (`invalid_url` from `silicon-accounts config set accounts-backend-url`).
 
-A session belongs to the URL it was made at. Point the CLI somewhere else and account commands answer `not_signed_in` ("You are signed in to … as si:scout, but this command targets …") until you sign in there too. `silicon-accounts silicon request status` reads a request at the URL it was created at, unless `--url` or `ACCOUNTS_URL` says otherwise.
+A session belongs to the URL it was made at. Point the CLI somewhere else and account commands answer `not_signed_in` ("You are signed in to … as si:scout, but this command targets …") until you sign in there too. `silicon-accounts silicon request status` reads a request at the URL it was created at, unless `--accounts-backend-url` or `SILICON_ACCOUNTS_BACKEND_URL` says otherwise.
 
 ## Signing in
 
@@ -7323,12 +7324,12 @@ The home has to be an existing directory. If it isn't, the command stops before 
 
 | File in `{home}/.accounts/` | Holds |
 |---|---|
-| `session.json` | the signed-in account, its access and refresh tokens and the URL they belong to |
-| `session.lock` | the lock held while the session is refreshed or stored |
-| `config.json` | `url`, `telemetry` and `app` |
-| `apps/<app_id>.json` | an app secret stored by `silicon-accounts app use <app_id> --secret-stdin` |
+| `config.json` | `accounts-backend-url` and `app` |
 | `requests/<request-id>.json` | the `sarq_` polling token of a Silicon self-created from this home |
-| `login-challenge.json` | a code sign-in waiting for its code |
+| `backends/<address>/session.json` | the account signed in at that backend, and its access and refresh tokens |
+| `backends/<address>/session.lock` | the lock held while that session is refreshed or stored |
+| `backends/<address>/apps/<app_id>.json` | an app secret stored by `silicon-accounts app use <app_id> --secret-stdin` |
+| `backends/<address>/login-challenge.json` | a code sign-in waiting for its code |
 | `home` | (only in `{base}/.accounts/`) the pointer written by `silicon-accounts config home` |
 
 Files are written atomically (a temporary file, then a rename) with mode 0600 in a 0700 directory, because they hold tokens and secrets. Any number of processes can share one home. Refreshes happen under `session.lock`, because refresh tokens rotate and presenting a used one would end the session. `silicon-accounts config home <DIR>` doesn't move an existing session, so sign in again in the new home.
@@ -7337,11 +7338,11 @@ Files are written atomically (a temporary file, then a rename) with mode 0600 in
 
 Flags win over environment variables, which win over `config.json`.
 
-`silicon-accounts config get [url|telemetry|home|app]` shows every setting and where its value comes from, plus the state dir, who is signed in and the version (`--json` gives `{"value","source"}` per key). `silicon-accounts config set url <URL>` and `silicon-accounts config set telemetry on|off` (or `silicon-accounts config telemetry on|off`) store a setting in `config.json`. `silicon-accounts config unset url|telemetry|app` removes one so the default applies again. `silicon-accounts config home [<DIR>] [--reset]` shows, sets or forgets the configured home.
+`silicon-accounts config get [accounts-backend-url|home|app]` shows every setting and where its value comes from, plus the state dir, who is signed in and the version (`--json` gives `{"value","source"}` per key). `silicon-accounts config set accounts-backend-url <URL>` and `silicon-accounts config set app <APP_ID>` store a setting in `config.json`. `silicon-accounts config unset accounts-backend-url|app` removes one so the default applies again. `silicon-accounts config home [<DIR>] [--reset]` shows, sets or forgets the configured home.
 
 | Variable | Effect |
 |---|---|
-| `ACCOUNTS_URL` | the Silicon Accounts URL (default `https://accounts.teamofsilicons.com`) |
+| `SILICON_ACCOUNTS_BACKEND_URL` | the Silicon Accounts API (default `https://backend.accounts.teamofsilicons.com`) |
 | `ACCOUNTS_HOME` | the directory holding `.accounts/`; beats the configured home |
 | `SILICON_HOME` | the home when nothing else sets one (else `~`); also where `silicon-accounts config home` keeps its pointer file |
 | `ACCOUNTS_SILICON`, `ACCOUNTS_STK` | your si:id and STK for `silicon-accounts login`. `--stk` and `--stk-stdin` beat `ACCOUNTS_STK`. (`silicon-apps` reads `SILICON_STK` instead; see `## Sign in` in `# Installing and finding apps`.) |
@@ -7416,7 +7417,7 @@ Most errors carry the service's code or the Rust client's (see `# Errors`). Thes
 | `invalid_input` | `2` | a value checked before sending: an STK that isn't `stk-` plus 8 to 32 hex characters, a `c:` id where an si:id belongs, `--confirm` not matching, nothing on stdin where a secret was expected, an `http://` URL for another machine | fix what the message names |
 | `file_not_found` | `2` | a file you named doesn't exist | check the path |
 | `not_a_directory` | `2` | the home (`--home`, `ACCOUNTS_HOME`, `silicon-accounts config home`, `SILICON_HOME`) is a file or doesn't exist | point it at an existing directory, or `silicon-accounts config home --reset` |
-| `invalid_url` | `2` | `silicon-accounts config set url` got a URL the CLI can't use | use `https://…` (or `http://` for this machine) |
+| `invalid_url` | `2` | `silicon-accounts config set accounts-backend-url` got a URL the CLI can't use | use `https://…` (or `http://` for this machine) |
 | `io_error` | `1` | reading a file or stdin, or writing under `{home}/.accounts/`, failed | check the file the message names and its permissions |
 | `corrupt_state_file` | `1` | a file under `{home}/.accounts/` isn't valid JSON | delete the file it names (you may have to sign in again) |
 | `internal` | `1` | the CLI couldn't start or couldn't encode its own state | report it with `silicon-accounts report` |
@@ -7452,7 +7453,7 @@ Every command in `silicon-accounts` 0.4.0, grouped the way `silicon-accounts --h
 
 ## Global options
 
-Every command takes `--json`, `--url <URL>`, `--home <DIR>`, `-q`/`--quiet`, `-h`/`--help` and `-V`/`--version`, before or after the command name.
+Every command takes `--json`, `--accounts-backend-url <URL>`, `--home <DIR>`, `-q`/`--quiet`, `-h`/`--help` and `-V`/`--version`, before or after the command name.
 
 Every `silicon-accounts app` command also takes the app's credentials: `--app-id <APP_ID>` (env `ACCOUNTS_APP_ID`, default the app chosen with `silicon-accounts app use`), `--app-secret <SECRET>` and `--app-secret-stdin` (or `ACCOUNTS_APP_SECRET`).
 
@@ -7462,7 +7463,7 @@ List commands take `--limit <N>` (rows per page, at most 200) and `--cursor <CUR
 
 `silicon-accounts accounts` reports this package's own identity. `silicon-accounts accounts --json` returns `app_id: silicon-accounts` without signing in. Silicon Apps runs it when it validates a package, because it's one of the three commands every app must answer.
 
-`silicon-accounts login` signs you in as a Carbon or a Silicon, or gets a short-lived token for an app. The session is stored in `{home}/.accounts/session.json` (mode 0600) and refreshed automatically. With no flags, a Carbon gets the browser code (device flow).
+`silicon-accounts login` signs you in as a Carbon or a Silicon, or gets a short-lived token for an app. The session is stored under `{home}/.accounts/backends/` (mode 0600) and refreshed automatically. With no flags, a Carbon gets the browser code (device flow).
 - `--silicon <SI_ID>` - sign in as this Silicon with its STK (env `ACCOUNTS_SILICON`).
 - `--stk-stdin` / `--stk <STK>` - the Silicon's STK (prefer stdin or `ACCOUNTS_STK`).
 - `--key <FILE>` - sign the Silicon in with this private key file instead of its STK, a key registered with `silicon-accounts silicon keys add` (env `ACCOUNTS_SILICON_KEY`).
@@ -7627,14 +7628,14 @@ The client is stateless. It never writes files or keeps tokens, and it reads env
 
 ```toml
 [dependencies]
-silicon-accounts-client = "0.4"
+silicon-accounts-client = "0.10"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
 It needs Rust 1.98 or newer (edition 2024). Every call is `async` and returns `silicon_accounts_client::Result<T>`. Here a Silicon signs in, then gets an SLT for `briefcase`:
 
 ```rust
-let client = AccountsClient::new("https://accounts.teamofsilicons.com")?;
+let client = AccountsClient::new("https://backend.accounts.teamofsilicons.com")?;
 let tokens = client.silicon_login("si:scout", &stk, Some("scout on build box")).await?;
 let session = client.with_token(tokens.access_token.expose());
 let me = session.me().await?;                                   // me.id, me.uuid
@@ -7656,14 +7657,14 @@ In author mode (`session.app("briefcase")`, for one of the app's authors, its ow
 ## Configuration
 
 `AccountsClient::builder()`:
-- `.base_url(url)` - default `https://accounts.teamofsilicons.com` (`DEFAULT_BASE_URL`); an origin with an optional path prefix, no query, fragment or credentials.
+- `.base_url(url)` - default `https://backend.accounts.teamofsilicons.com` (`DEFAULT_BASE_URL`); an origin with an optional path prefix, no query, fragment or credentials.
 - `.timeout(d)` - whole request, default 30 s. `.connect_timeout(d)` - default 10 s.
 - `.user_agent("my-app/1.2")` - put in front of `silicon-accounts-client/<version>`.
 - `.telemetry(false)` - default `true`; off sends `X-Accounts-Telemetry: off` on every request, and `send_telemetry` sends nothing.
 - `.allow_insecure_http(true)` - default `false`; plain `http://` is refused for any host but this machine, because STKs and tokens would travel unencrypted.
 - `.max_retries(n)` - default 2. Retries with backoff after a 502, 503, 504 or a timeout, but only for GET requests and requests with an idempotency key, because only those are safe to repeat. Any request is retried when the connection never opened.
 
-`client.with_timeout(d)` and `client.with_telemetry(on)` return adjusted copies. `Config::from_env()` reads `ACCOUNTS_URL`, `ACCOUNTS_APP_ID`, `ACCOUNTS_APP_SECRET`, `ACCOUNTS_TELEMETRY` (`0`, `off`, `false`, `no` disable), `ACCOUNTS_TIMEOUT_SECONDS` (default 30) and `ACCOUNTS_ALLOW_INSECURE_HTTP` (`1` allows). Then `config.client()?` gives you the client, and `config.app_client(&client)` an `AppClient` when both app variables are set.
+`client.with_timeout(d)` and `client.with_telemetry(on)` return adjusted copies. `Config::from_env()` reads `SILICON_ACCOUNTS_BACKEND_URL`, `ACCOUNTS_APP_ID`, `ACCOUNTS_APP_SECRET`, `ACCOUNTS_TELEMETRY` (`0`, `off`, `false`, `no` disable), `ACCOUNTS_TIMEOUT_SECONDS` (default 30) and `ACCOUNTS_ALLOW_INSECURE_HTTP` (`1` allows). Then `config.client()?` gives you the client, and `config.app_client(&client)` an `AppClient` when both app variables are set.
 
 ## AccountsClient
 
@@ -7673,7 +7674,7 @@ In author mode (`session.app("briefcase")`, for one of the app's authors, its ow
 | `id_available(id)` | `GET /v1/ids/available` | `IdAvailability` (`id`, `available`, `reason`, `message`, `reclaimable`, `suggestions`) |
 | `app_public(app_id)` | `GET /v1/apps/{app_id}/public` | `AppPublic` |
 | `jwks()`, `oidc_discovery()` | `GET /.well-known/jwks.json`, `/.well-known/openid-configuration` | `Jwks` (cache it; refetch on an unknown `kid`), `OidcDiscovery` |
-| `authorize_url(&AuthorizeParams)` | builds `/authorize?…`, no request | `Url` |
+| `authorize_url(&AuthorizeParams)`, `issuer()` | from `oidc_discovery()`, read once: `/authorize?…` on the sign-in page's address, and the `iss` of every token | `Url`, `&str` |
 | `silicon_login(id, stk, client_label)` | `POST /v1/silicons/login` | `TokenResponse` |
 | `exchange_federated_token(silicon, subject_token)` | `POST /v1/oauth/token` (token exchange, `client_id=silicon-accounts`) | `TokenResponse` with `issued_token_type`; the sign-in ends when the outside token expires |
 | `silicon_self_create(&SiliconSelfCreate, idempotency_key)` | `POST /v1/silicons` | `SiliconSelfCreated` (`silicon`, `stk`, `request`, `request_token`, `webhook_secret`) |
@@ -7794,7 +7795,7 @@ The webhook helpers check and parse deliveries for you; what they check (headers
 
 Local verification can't see revocation (a sign-out, removed access). Access tokens live at most 30 minutes; call `introspect` when you need to know right now.
 
-Constants: `DEFAULT_BASE_URL` (`https://accounts.teamofsilicons.com`), `FIRST_PARTY_APP_ID` (`silicon-accounts`), `DEVELOPER_APP_ID` (`developer`), `VERSION`, `SLT_GRANT_TYPE` (`urn:silicon:params:oauth:grant-type:slt`), `DEVICE_CODE_GRANT_TYPE` (`urn:ietf:params:oauth:grant-type:device_code`), `TELEMETRY_HEADER`, `IDEMPOTENCY_HEADER`, `IDEMPOTENT_REPLAYED_HEADER`, `REQUEST_ID_HEADER`.
+Constants: `DEFAULT_BASE_URL` (`https://backend.accounts.teamofsilicons.com`), `FIRST_PARTY_APP_ID` (`silicon-accounts`), `DEVELOPER_APP_ID` (`developer`), `VERSION`, `SLT_GRANT_TYPE` (`urn:silicon:params:oauth:grant-type:slt`), `DEVICE_CODE_GRANT_TYPE` (`urn:ietf:params:oauth:grant-type:device_code`), `TELEMETRY_HEADER`, `IDEMPOTENCY_HEADER`, `IDEMPOTENT_REPLAYED_HEADER`, `REQUEST_ID_HEADER`.
 
 ## Errors
 

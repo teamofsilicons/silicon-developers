@@ -19,7 +19,7 @@ test("standalone routing remains internal behind Caddy HTTPS forwarding", { time
   cpSync(".next/static", join(standalone, ".next/static"), { recursive: true });
   const server = spawn(process.execPath, [join(standalone, "server.js")], {
     cwd: standalone,
-    env: { ...process.env, NODE_ENV: "production", PORT: String(port), HOSTNAME: "127.0.0.1", DEVELOPER_PUBLIC_URL: "https://developers.teamofsilicons.com", DEVELOPER_SESSION_SECRET: randomBytes(48).toString("base64url") },
+    env: { ...process.env, NODE_ENV: "production", PORT: String(port), HOSTNAME: "127.0.0.1", SILICON_DEVELOPERS_URL: "https://developers.teamofsilicons.com", DEVELOPER_SESSION_SECRET: randomBytes(48).toString("base64url") },
     stdio: ["ignore", "pipe", "pipe"],
   });
   let diagnostics = "";

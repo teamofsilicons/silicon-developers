@@ -3,6 +3,7 @@ import {useState} from "react";
 import {Button} from "@teamofsilicons/silicon-ui/button";
 import {Input} from "@teamofsilicons/silicon-ui/input";
 import {Stack} from "@/components/foundation/layout/layout";
+import { ADDRESSES, hostOf } from "@/lib/endpoints";
 import {HostedPreview,previewPages,type PreviewDevice} from "@/components/developer/tabs/hosted-preview";
 import {CONTACT_FIELDS,defaultFlowOf,emptyStep,freeStepId,normalizeConfig,reconcileFlow} from "@/components/developer/lib/config";
 import {BACKGROUND_STYLES,BRAND_FONTS,DENSITIES,LIMITS,PALETTE_KEYS,normalizeBranding} from "@/lib/branding/defaults";
@@ -75,7 +76,7 @@ export function InterfaceSigninSettings({interfaceId,name,logo,config,branding,o
       <label className={styles.field}>Page<select value={page.key} onChange={event=>setPageKey(event.target.value)}>{pages.map(option=><option key={option.key} value={option.key}>{option.label}</option>)}</select></label>
       <label className={styles.field}>Preview theme<select value={theme} onChange={event=>setTheme(event.target.value as "light"|"dark")}><option value="light">Light</option><option value="dark">Dark</option></select></label>
       <label className={styles.field}>Preview device<select value={device} onChange={event=>setDevice(event.target.value as PreviewDevice)}><option value="desktop">Desktop</option><option value="phone">Phone</option></select></label>
-      <HostedPreview app={{name,logo_url:logo}} config={previewDraft} theme={theme} page={page.page} device={device} host="accounts.teamofsilicons.com"/>
+      <HostedPreview app={{name,logo_url:logo}} config={previewDraft} theme={theme} page={page.page} device={device} host={hostOf(ADDRESSES.accounts)}/>
     </Stack></details>
   </>;
 }

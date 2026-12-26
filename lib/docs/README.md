@@ -17,7 +17,7 @@ The native docs engine bundles `docs/` as Accounts and `docs-apps/` as Apps. `la
 | `/llms.txt`, `/llms-full.txt` | `llms/llms.md` and `llms/llms-full.md` exactly as written (generated text if missing) |
 | `/api/docs/search`, `/api/docs/pages`, `/api/docs/pages/{product}/{path}` | The docs as JSON (`lib/docs/api.ts`) |
 
-Every `/docs` page is public, server-rendered HTML. Canonical links use `developers.teamofsilicons.com`; exports use `DEVELOPER_PUBLIC_URL` when configured, the canonical origin in production, or the local request origin in development.
+Every `/docs` page is public, server-rendered HTML. Canonical links use `developers.teamofsilicons.com`; exports use `SILICON_DEVELOPERS_URL` when configured, the canonical origin in production, or the local request origin in development.
 
 ## Writing a page
 

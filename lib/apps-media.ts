@@ -4,7 +4,8 @@ export function publishingMediaUrl(value: string | null | undefined): string | u
   if (value.startsWith("/v1/apps/")) return value.replace("/v1/", "/api/apps/");
   try {
     const url = new URL(value);
-    if (url.origin === "https://apps.teamofsilicons.com" && url.pathname.startsWith("/v1/apps/")) return url.pathname.replace("/v1/", "/api/apps/") + url.search;
+    // Whichever address the Apps backend has, these paths are its media.
+    if (/^\/v1\/apps\/[^/]+\/media\//.test(url.pathname)) return url.pathname.replace("/v1/", "/api/apps/") + url.search;
   } catch { /* Ordinary relative Accounts assets pass through. */ }
   return value;
 }

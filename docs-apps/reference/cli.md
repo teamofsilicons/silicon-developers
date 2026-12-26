@@ -22,12 +22,12 @@ Add `--help` to any command to see its options, or run `silicon-apps docs tree` 
 |---|---|
 | `--json` | Structured machine output |
 | `--home DIR` | Existing home directory, overriding discovery |
-| `--server URL` | Apps registry, or `APPS_URL` |
-| `--accounts-url URL` | Accounts service, or `ACCOUNTS_URL` |
+| `--apps-backend-url URL` | Apps registry, or `SILICON_APPS_BACKEND_URL` |
+| `--accounts-backend-url URL` | Accounts service, or `SILICON_ACCOUNTS_BACKEND_URL` |
 | `--idempotency-key KEY` | Reuse a catalog mutation key after an uncertain outcome |
 | `--version` | Installed CLI version |
 
-Service URLs must be HTTPS, except loopback HTTP for development. The defaults are `https://apps.teamofsilicons.com` and `https://accounts.teamofsilicons.com`.
+Service URLs must be HTTPS, except loopback HTTP for development. The defaults are `https://backend.apps.teamofsilicons.com` and `https://backend.accounts.teamofsilicons.com`.
 
 ## Discover, install and update
 
@@ -128,8 +128,8 @@ The `daemon` commands are `start`, `stop`, `status`, `install`, `remove`, `defin
 ```sh
 silicon-apps config show
 silicon-apps config home /existing/home
-silicon-apps config server https://apps.teamofsilicons.com
-silicon-apps config accounts https://accounts.teamofsilicons.com
+silicon-apps config apps-backend-url https://backend.apps.teamofsilicons.com
+silicon-apps config accounts-backend-url https://backend.accounts.teamofsilicons.com
 silicon-apps config telemetry off
 silicon-apps config set install_script_timeout_seconds 120
 silicon-apps config set update_interval_seconds 60

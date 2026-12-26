@@ -1,6 +1,7 @@
 /** Sealed-session author proxy. The browser never receives an Accounts token. */
 import {NextRequest, NextResponse} from "next/server";
-import {interfacesApiUrl} from "@/lib/server/config";
+import {interfacesBackendUrl} from "@/lib/endpoints";
+import {interfacesHeaders} from "@/lib/server/interfaces";
 import {interfacesProxyRoute} from "@/lib/server/interfaces-routes";
 import {actionForAppsRefusal, signInStateAtAccounts} from "@/lib/server/apps-refusal";
 import {STAGED_UPLOAD_HEADER, openStagedUpload} from "@/lib/server/staged-uploads";
@@ -67,9 +68,10 @@ async function handle(request: NextRequest): Promise<NextResponse> {
   const call = () => {
     const outgoing = new Headers(headers); outgoing.set("authorization", `Bearer ${session!.at}`);
     for (const name of ["accept", "content-type", "idempotency-key", "x-filename"]) {const value = request.headers.get(name); if (value) outgoing.set(name, value);}
+    for (const [name, value] of Object.entries(interfacesHeaders(headers))) outgoing.set(name, value);
     const init: RequestInit & {duplex?: "half"} = {method: request.method, headers: outgoing, body, redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(upload ? uploadTimeout() : 120_000)};
     if (upload) init.duplex = "half";
-    return fetch(`${interfacesApiUrl()}/${path}${request.nextUrl.search}`, init);
+    return fetch(`${interfacesBackendUrl()}/${path}${request.nextUrl.search}`, init);
   };
   try {
     let upstream = await call();

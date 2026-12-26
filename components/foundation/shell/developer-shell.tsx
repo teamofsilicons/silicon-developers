@@ -18,6 +18,7 @@ import { Alert } from "@teamofsilicons/silicon-ui/alert";
 import { Button } from "@teamofsilicons/silicon-ui/button";
 import { UserMenu, type UserMenuUser } from "@teamofsilicons/silicon-ui/user-menu";
 import { SkeletonBlock } from "@/components/foundation/feedback/skeleton-block";
+import { ADDRESSES } from "@/lib/endpoints";
 import { openCommandPalette, toggleCommandPalette, useCommandPaletteOpen, useRegisterCommands } from "@/lib/commands";
 import { navigationType, paths } from "@/lib/navigation";
 import { GUARDED_NAVIGATION, confirmNavigation, navigationIsGuarded, useGuardedLinks } from "@/lib/navigation-guard";
@@ -55,7 +56,7 @@ const PAGE_CLASSES = { "nav-forward": "page-forward", "nav-back": "page-back", "
 
 /** The accounts site (from /v1/meta), where a Carbon manages their own account. */
 export function accountsUrlOf(publicUrl: string | undefined): string {
-  return publicUrl?.replace(/\/+$/, "") || "https://accounts.teamofsilicons.com";
+  return publicUrl?.replace(/\/+$/, "") || ADDRESSES.accounts;
 }
 
 export function DeveloperShell({ children }: { children: ReactNode }) {

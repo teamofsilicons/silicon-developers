@@ -1,11 +1,11 @@
 /**
- * /api/apps/* → {APPS_API_URL}/v1/*: the sealed developer-session proxy for the explicitly allowed publishing routes
+ * /api/apps/* → {SILICON_APPS_BACKEND_URL}/v1/*: the sealed developer-session proxy for the explicitly allowed publishing routes
  * (lib/server/apps-routes.ts), with the same server-held `aud=developer` token as /api/accounts/*. A 401 from Silicon
  * Apps never signs the browser out on its own: Silicon Accounts decides whether the sign-in ended
  * (lib/server/apps-refusal.ts); a refusal by Apps alone is 502 `apps_rejected_sign_in`.
  */
 import { NextResponse, type NextRequest } from "next/server";
-import { appsApiUrl, developerPublicUrl } from "@/lib/server/config";
+import { appsBackendUrl, developersUrl } from "@/lib/endpoints";
 import { proxyRoute } from "@/lib/server/apps-routes";
 import { actionForAppsRefusal, appsRefusalBody, isLoopbackOrigin, signInStateAtAccounts } from "@/lib/server/apps-refusal";
 import { readRequestBody } from "@/lib/server/request-body";
@@ -45,7 +45,7 @@ async function call(request: NextRequest, path: string, body: ArrayBuffer | unde
   // The developer site records no telemetry: every call tells Silicon Apps not to.
   headers["X-Apps-Telemetry"] = "off";
   if (token) headers.Authorization = `Bearer ${token}`;
-  return fetch(`${appsApiUrl()}/${path}${request.nextUrl.search}`, {
+  return fetch(`${appsBackendUrl()}/${path}${request.nextUrl.search}`, {
     method: request.method,
     headers,
     body: body && body.byteLength ? body : undefined,
@@ -125,7 +125,7 @@ async function handle(request: NextRequest): Promise<NextResponse> {
       const action = actionForAppsRefusal(state, rotated);
       if (action === "signed_out") return signedOut("Your sign-in to the developer site ended at Silicon Accounts.", true);
       if (action === "refused") {
-        return json(502, appsRefusalBody(text, isLoopbackOrigin(developerPublicUrl())), response => {
+        return json(502, appsRefusalBody(text, isLoopbackOrigin(developersUrl())), response => {
           if (rotated && session) writeSession(response, session);
         });
       }

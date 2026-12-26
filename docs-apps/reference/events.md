@@ -48,7 +48,7 @@ Add `types` with exact types, a group, or everything: `?types=release.promoted,p
 
 ```sh
 curl -N -H "Authorization: Bearer $APPS_TOKEN" \
-  "https://apps.teamofsilicons.com/v1/apps/ring/events/stream?types=package.*,release.*"
+  "https://backend.apps.teamofsilicons.com/v1/apps/ring/events/stream?types=package.*,release.*"
 ```
 
 ```text

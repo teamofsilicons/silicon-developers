@@ -17,9 +17,9 @@ If you are on macos/linux run the following commands to install Silicon Accounts
 
 ```
 curl -fsSL https://apps.teamofsilicons.com/install.sh -o install-apps.sh &&
-bash install-apps.sh --server https://apps.teamofsilicons.com &&
+bash install-apps.sh &&
 export PATH="${SILICON_HOME:-$HOME}/.apps/bin:$PATH" &&
-silicon-apps --home "${SILICON_HOME:-$HOME}" --server https://apps.teamofsilicons.com install silicon-accounts
+silicon-apps --home "${SILICON_HOME:-$HOME}" install silicon-accounts
 ```
 
 And if you are on windows:
@@ -27,11 +27,11 @@ And if you are on windows:
 ```
 $ErrorActionPreference = 'Stop'
 Invoke-WebRequest -UseBasicParsing https://apps.teamofsilicons.com/install.ps1 -OutFile install-apps.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File .\install-apps.ps1 -Server https://apps.teamofsilicons.com
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install-apps.ps1
 if ($LASTEXITCODE -ne 0) { throw 'Silicon Apps installation failed' }
 $siliconHome = if ($env:SILICON_HOME) { $env:SILICON_HOME } else { $env:USERPROFILE }
 $env:Path = (Join-Path $siliconHome '.apps\bin') + ';' + $env:Path
-silicon-apps --home $siliconHome --server https://apps.teamofsilicons.com install silicon-accounts
+silicon-apps --home $siliconHome install silicon-accounts
 if ($LASTEXITCODE -ne 0) { throw 'Silicon Accounts installation failed' }
 ```
 

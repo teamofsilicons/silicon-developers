@@ -36,7 +36,7 @@ import { readDocSource } from "./frontmatter";
 import { resolveLink, rewriteRelativeLinks } from "./links";
 import { parseMarkdown, splitFrontMatter, type Block, type Inline } from "./markdown";
 import type { DocSource } from "./types";
-import { slugOf, SECTIONS } from "./site";
+import { CANONICAL_ORIGIN, slugOf, SECTIONS } from "./site";
 
 const webRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const generatedFile = join(webRoot, "lib", "docs", "generated", "pages.ts");
@@ -341,7 +341,7 @@ function run(options: Options): number {
       let target = link.kind === "page" ? byPath.get(link.path) : link.kind === "anchor" ? source : undefined;
       let anchor = link.kind === "page" || link.kind === "anchor" ? link.anchor : null;
       if (link.kind === "site" && /^\/docs(?:\/|$)/.test(link.href)) {
-        const url = new URL(link.href, "https://developers.teamofsilicons.com");
+        const url = new URL(link.href, CANONICAL_ORIGIN);
         const slug = decodeURIComponent(url.pathname.replace(/^\/docs\/?/, "")).replace(/\/$/, "");
         target = byPath.get(slug) ?? bySlug.get(slug);
         anchor = decodeURIComponent(url.hash.slice(1)) || null;

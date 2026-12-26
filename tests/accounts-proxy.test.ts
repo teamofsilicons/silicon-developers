@@ -6,8 +6,8 @@ import type {StoredSession} from "../lib/server/session";
 
 const realFetch=globalThis.fetch;
 afterEach(()=>{globalThis.fetch=realFetch;});
-process.env.ACCOUNTS_API_URL="http://accounts.test";
-process.env.DEVELOPER_PUBLIC_URL="https://developers.example";
+process.env.SILICON_ACCOUNTS_BACKEND_URL="https://accounts.test";
+process.env.SILICON_DEVELOPERS_URL="https://developers.example";
 function request(path:string,signedIn:boolean,extra:Record<string,string>={}) {
   const session:StoredSession={v:1,at:"author-access",rt:crypto.randomUUID(),ae:Date.now()+120000,re:Date.now()+86400000,sub:"author"};
   const cookie:Record<string,string>=signedIn?{cookie:`__Host-sa_dev_session=${seal(session,"sa_dev_session")}`}:{};

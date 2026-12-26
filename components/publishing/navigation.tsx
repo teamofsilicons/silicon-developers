@@ -2,12 +2,13 @@
 
 import { useRouter, useSearchParams as useNextSearchParams } from "next/navigation";
 import { confirmNavigation } from "@/lib/navigation-guard";
+import { ADDRESSES } from "@/lib/endpoints";
 
 export function publishingPath(to: string): string {
   if (to === "/developer") return "/apps";
   if (to === "/developer/invitations") return "/invitations";
   if (to.startsWith("/developer/apps/")) return to.replace("/developer/apps/", "/apps/").replace(/(\/apps\/[^/?]+)(\?|$)/, "$1/publishing$2");
-  if (to === "/store" || to.startsWith("/store/")) return `https://apps.teamofsilicons.com${to}`;
+  if (to === "/store" || to.startsWith("/store/")) return `${ADDRESSES.apps}${to}`;
   return to;
 }
 export function useNavigate() {

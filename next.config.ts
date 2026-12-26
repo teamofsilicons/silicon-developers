@@ -3,8 +3,8 @@
  *
  * Topology: this site is a BFF ("backend for frontend"). The browser only ever talks to this origin; the Next server
  * holds the Carbon's Silicon Accounts tokens in sealed httpOnly cookies and calls the Silicon Accounts API itself:
- *   /api/accounts/*  → ${ACCOUNTS_API_URL}/v1/* with Authorization: Bearer (app/api/accounts/[...path]/route.ts)
- *   /auth/sign-in    → the hosted sign-in on ${ACCOUNTS_PUBLIC_URL}/authorize (first-party app `developer`, PKCE S256)
+ *   /api/accounts/*  → ${SILICON_ACCOUNTS_BACKEND_URL}/v1/* with Authorization: Bearer (app/api/accounts/[...path]/route.ts)
+ *   /auth/sign-in    → the hosted sign-in on the accounts site's /authorize (first-party app `developer`, PKCE S256)
  *   /auth/callback   → exchanges the code server side, seals the tokens into the session cookie
  *   /auth/sign-out   → revokes the refresh token and clears the cookie
  * No rewrites to other services: every environment value is read at request time (lib/server/config.ts), so one build serves any stack.

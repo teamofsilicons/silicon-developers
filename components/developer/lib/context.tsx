@@ -8,6 +8,7 @@
  */
 import { createContext, useContext } from "react";
 import type { AppDetail, Meta } from "@/lib/api/types";
+import { ADDRESSES, hostOf } from "@/lib/endpoints";
 import type { DeveloperTab } from "@/lib/navigation";
 import type { ConfigEditor } from "./editor";
 
@@ -41,12 +42,12 @@ export function useDeveloperApp(): DeveloperApp {
 
 /** The browser-facing origin of Silicon Accounts (the accounts site and OIDC issuer), from /v1/meta. */
 export function publicUrlOf(meta: Meta | undefined): string {
-  return meta?.public_url?.replace(/\/+$/, "") || "https://accounts.teamofsilicons.com";
+  return meta?.public_url?.replace(/\/+$/, "") || ADDRESSES.accounts;
 }
 
 /** Where apps are created. */
 export function siliconAppsUrlOf(meta: Meta | undefined): string {
-  return meta?.silicon_apps_url?.replace(/\/+$/, "") || "https://apps.teamofsilicons.com";
+  return meta?.silicon_apps_url?.replace(/\/+$/, "") || ADDRESSES.apps;
 }
 
 /** The host of a URL ("accounts.teamofsilicons.com"), for provider consoles and address bars. */
@@ -54,6 +55,6 @@ export function hostOfUrl(url: string): string {
   try {
     return new URL(url).host;
   } catch {
-    return "accounts.teamofsilicons.com";
+    return hostOf(ADDRESSES.accounts);
   }
 }

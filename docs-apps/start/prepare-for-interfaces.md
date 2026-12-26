@@ -34,11 +34,11 @@ Silicon Accounts publishes its [registration and profile API for interfaces](/do
 To embed the **Silicon Apps catalog** itself, add `silicon-apps-catalog` to your
 interface’s app IDs. Use the access token from
 `apps["silicon-apps-catalog"].access_token` in the Accounts sign-in response.
-Send it as `Authorization: Bearer TOKEN` to `https://apps.teamofsilicons.com`.
+Send it as `Authorization: Bearer TOKEN` to `https://backend.apps.teamofsilicons.com`.
 The interface can list and search published apps available to the account, get
 an app and its reviews or media, and resolve and download signed releases. Public
 listings are also available anonymously. Publishing, draft access and account
-management require a first-party sign-in. [Catalog API reference](https://apps.teamofsilicons.com/openapi.json)
+management require a first-party sign-in. [Catalog API reference](https://backend.apps.teamofsilicons.com/openapi.json)
 
 Accounts issues separate access tokens for the apps authorized through an interface. Your API should receive the token issued for **your app**, check it and apply your own account and resource permissions. An Interface secret, an Interface session capability, an Accounts first-party token or a token issued for another app is not your app's access token. Do not ask an interface creator for their secret or refresh token.
 
@@ -97,7 +97,7 @@ These settings are optional and do not replace your app's privacy policy or othe
 
 Open your saved app details and follow the documentation link as an interface creator would. Confirm that it is reachable, the examples match your current API, and any uploaded use cases and license are the ones you intend to share. Exercise your API with an app-specific token and verify that wrong-audience, expired and revoked tokens do not grant access; check resource permissions separately. Then complete the remaining [publishing steps](publish.md). Saving interface metadata does not publish the app or certify that your API works.
 
-For API clients that manage this metadata directly, send `PATCH /v1/apps/{app_id}` to `https://apps.teamofsilicons.com` using the Apps author token and a fresh `Idempotency-Key`:
+For API clients that manage this metadata directly, send `PATCH /v1/apps/{app_id}` to `https://backend.apps.teamofsilicons.com` using the Apps author token and a fresh `Idempotency-Key`:
 
 ```json
 {

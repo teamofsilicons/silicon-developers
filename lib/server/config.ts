@@ -3,21 +3,21 @@
  * so one build serves every stack. Server code only (route handlers, proxy.ts, instrumentation, server components and
  * lib/server) imports this file.
  *
- *   ACCOUNTS_API_URL          where the Silicon Accounts API listens, server to server   [http://127.0.0.1:8589]
- *   ACCOUNTS_PUBLIC_URL       the browser-facing accounts site (hosted sign-in, SDK)      [dev http://localhost:8590,
- *                                                                                          prod https://accounts.teamofsilicons.com]
- *   DEVELOPER_PUBLIC_URL      this site's own origin (also read as ACCOUNTS_DEVELOPER_URL) [dev http://localhost:$PORT (8600),
- *                                                                                          prod https://developers.teamofsilicons.com]
+ *   SILICON_…_URL, SILICON_…_BACKEND_URL  this site's address and the ones it uses (lib/endpoints.ts)
+ *   ACCOUNTS_SITE_KEY         lets this site tell Silicon Accounts who the visitor is (lib/server/accounts.ts); the
+ *                             same secret as on the Accounts backend, at least 32 characters
+ *   INTERFACES_SITE_TOKEN     the same for Silicon Interfaces (lib/server/interfaces.ts); the same secret as on the
+ *                             Interfaces backend, 32 to 512 letters, digits, _ and -
  *   DEVELOPER_SESSION_SECRET  seals the session cookies, at least 32 characters; production refuses to run without it
  *   DEVELOPER_EXTRA_ORIGINS   more origins the same-origin guard accepts (comma separated)
  *   ACCOUNTS_IRIS_BASE_URL    a loopback mock Iris is added to the CSP's img-src (local stacks), like web/proxy.ts
  */
+import { developersUrl } from "@/lib/endpoints";
 
 /** The first-party app this site signs Carbons in through (a public client: PKCE, no secret). */
 export const DEVELOPER_APP_ID = "developer";
 
 const isProduction = () => process.env.NODE_ENV === "production";
-const trimSlash = (value: string) => value.trim().replace(/\/+$/, "");
 
 /** The origin of a URL, or null when it does not parse. */
 export function originOf(value: string | null | undefined): string | null {
@@ -30,36 +30,20 @@ export function originOf(value: string | null | undefined): string | null {
   }
 }
 
-export function accountsApiUrl(): string {
-  return trimSlash(process.env.ACCOUNTS_API_URL || "http://127.0.0.1:8589");
-}
-
-export function accountsPublicUrl(): string {
-  const value = process.env.ACCOUNTS_PUBLIC_URL;
-  if (value?.trim()) return trimSlash(value);
-  return isProduction() ? "https://accounts.teamofsilicons.com" : "http://localhost:8590";
-}
-
-export function developerPublicUrl(): string {
-  const value = process.env.DEVELOPER_PUBLIC_URL || process.env.ACCOUNTS_DEVELOPER_URL;
-  if (value?.trim()) return trimSlash(value);
-  return isProduction() ? "https://developers.teamofsilicons.com" : `http://localhost:${process.env.PORT || "8600"}`;
-}
-
-/** The redirect URI registered for the `developer` app: exactly `{DEVELOPER_PUBLIC_URL}/auth/callback`. */
+/** The redirect URI registered for the `developer` app: exactly `{SILICON_DEVELOPERS_URL}/auth/callback`. */
 export function callbackUrl(): string {
-  return `${developerPublicUrl()}/auth/callback`;
+  return `${developersUrl()}/auth/callback`;
 }
 
 /** Cookies are Secure (and `__Host-` prefixed) when this site is served over https. */
 export function secureCookies(): boolean {
-  return developerPublicUrl().startsWith("https://");
+  return developersUrl().startsWith("https://");
 }
 
 /** Origins allowed to send state-changing requests to the BFF (the same-origin guard). */
 export function allowedOrigins(): Set<string> {
   const out = new Set<string>();
-  const own = originOf(developerPublicUrl());
+  const own = originOf(developersUrl());
   if (own) out.add(own);
   for (const entry of (process.env.DEVELOPER_EXTRA_ORIGINS ?? "").split(",")) {
     const origin = originOf(entry.trim());
@@ -125,17 +109,3 @@ export function localIrisImageSource(): string | null {
     return null;
   }
 }
-
-/** Server-to-server publishing API; browser requests use the sealed-session BFF. */
-export function appsApiUrl(): string {
-  return trimSlash(process.env.APPS_API_URL || (isProduction() ? "https://apps.teamofsilicons.com" : "http://127.0.0.1:4310"));
-}
-export function organizationsApiUrl(): string {
-  return trimSlash(process.env.ORGANIZATIONS_API_URL || "https://organizations.teamofsilicons.com");
-}
-/** Interfaces' API is called by the developer server, never directly by the browser. */
-export function interfacesApiUrl(): string {
-  return trimSlash(process.env.INTERFACES_API_URL || (isProduction() ? "https://api.interfaces.teamofsilicons.com" : "http://127.0.0.1:8670"));
-}
-
-export function contactsApiUrl():string{return trimSlash(process.env.CONTACTS_API_URL || "https://contacts.teamofsilicons.com");}
