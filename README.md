@@ -35,7 +35,7 @@ pnpm exec playwright install chromium
 pnpm test:e2e                  # the browser tests
 ```
 
-GitHub runs these checks on every pull request and every push to `main` (`.github/workflows/tests.yml`): `pnpm typecheck`,
+GitHub runs these checks when someone starts them by hand under Actions (`.github/workflows/tests.yml`): `pnpm typecheck`,
 `pnpm lint`, `pnpm test`, `pnpm build` and `pnpm test:production-routing`. It does not run the browser tests, which need a
 running Accounts stack: run those yourself.
 
