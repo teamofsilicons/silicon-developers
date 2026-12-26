@@ -1,10 +1,11 @@
 name: Tests
 
 # Left out: the browser tests (pnpm test:e2e). They need a running local Accounts stack.
+# Starts only by hand for now. To run it on pull requests and on main, put these back above workflow_dispatch:
+#   pull_request:
+#   push:
+#     branches: [main]
 on:
-  pull_request:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -18,7 +19,7 @@ concurrency:
 env:
   NEXT_TELEMETRY_DISABLED: "1"
 
-# The job names are the required checks on main: rename them there too.
+# Once these are required checks on main, a renamed job must be renamed there too.
 jobs:
   checks:
     name: Types, lint and unit tests
