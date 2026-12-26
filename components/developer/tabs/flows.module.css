@@ -63,7 +63,6 @@ button.node:focus-visible { outline: none; --sq-stroke: var(--accent); --sq-fill
 .chipLabel { color: var(--foreground); font-size: var(--text-sm); font-weight: 500; white-space: nowrap; }
 .chipMenu { --sq-r: 999px; --sq-fill: transparent; display: grid; width: 28px; height: 28px; place-items: center; border: 0; background: var(--sq-fill); color: var(--text-secondary); cursor: pointer; }
 .chipMenu:hover, .chipMenu:focus-visible, .chipMenu[data-state="open"] { outline: none; --sq-fill: var(--surface-muted); color: var(--foreground); }
-.menuItem[data-highlighted] { background: var(--surface-muted); }
 .chip[data-dragging] { opacity: .45; }
 .chip:active { cursor: grabbing; }
 .chipGrip { flex: none; color: var(--text-muted); }

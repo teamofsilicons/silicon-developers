@@ -2,9 +2,9 @@
 
 import {useState} from "react";
 import {Section, Stack, Cluster} from "@/components/foundation/layout/layout";
-import {Button} from "@/components/silicon-ui/button/button";
-import {Input} from "@/components/silicon-ui/input/input";
-import {Alert} from "@/components/silicon-ui/alert/alert";
+import {Button} from "@teamofsilicons/silicon-ui/button";
+import {Input} from "@teamofsilicons/silicon-ui/input";
+import {Alert} from "@teamofsilicons/silicon-ui/alert";
 
 type Props = {
   organizations: string[];

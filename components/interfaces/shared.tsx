@@ -1,6 +1,6 @@
 "use client";
 import {useEffect} from "react";
-import {Alert} from "@/components/silicon-ui/alert/alert";
+import {Alert} from "@teamofsilicons/silicon-ui/alert";
 import {useNavigationGuard} from "@/lib/navigation-guard";
 import {ApiError} from "@/lib/api/errors";
 

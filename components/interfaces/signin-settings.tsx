@@ -1,7 +1,7 @@
 "use client";
 import {useState} from "react";
-import {Button} from "@/components/silicon-ui/button/button";
-import {Input} from "@/components/silicon-ui/input/input";
+import {Button} from "@teamofsilicons/silicon-ui/button";
+import {Input} from "@teamofsilicons/silicon-ui/input";
 import {Stack} from "@/components/foundation/layout/layout";
 import {HostedPreview,previewPages,type PreviewDevice} from "@/components/developer/tabs/hosted-preview";
 import {CONTACT_FIELDS,defaultFlowOf,emptyStep,freeStepId,normalizeConfig,reconcileFlow} from "@/components/developer/lib/config";

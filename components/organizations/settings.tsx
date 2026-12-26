@@ -3,9 +3,9 @@ import {useSession} from "@/lib/query/session";
 import {useState} from "react";
 import {useQuery,useQueryClient} from "@tanstack/react-query";
 import {Page,PageHeader,Surface,Stack} from "@/components/foundation/layout/layout";
-import {Select} from "@/components/silicon-ui/select/select";
-import {Button} from "@/components/silicon-ui/button/button";
-import {Alert} from "@/components/silicon-ui/alert/alert";
+import {Select} from "@teamofsilicons/silicon-ui/select";
+import {Button} from "@teamofsilicons/silicon-ui/button";
+import {Alert} from "@teamofsilicons/silicon-ui/alert";
 import {GrantsEditor} from "./policy-editor";
 import {organizationApi,type Policy,type Directory,useOrganizations} from "./api";
 

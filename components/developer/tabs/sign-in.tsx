@@ -9,12 +9,12 @@
  */
 import { useMemo, useState, type ReactNode } from "react";
 import { History } from "lucide-react";
-import { Badge } from "@/components/silicon-ui/badge/badge";
-import { Button } from "@/components/silicon-ui/button/button";
-import { Input } from "@/components/silicon-ui/input/input";
-import { RadioCards, type RadioCardOption } from "@/components/silicon-ui/radio-cards/radio-cards";
-import { Select } from "@/components/silicon-ui/select/select";
-import { Switch } from "@/components/silicon-ui/switch/switch";
+import { Badge } from "@teamofsilicons/silicon-ui/badge";
+import { Button } from "@teamofsilicons/silicon-ui/button";
+import { Input } from "@teamofsilicons/silicon-ui/input";
+import { RadioCards, type RadioCardOption } from "@teamofsilicons/silicon-ui/radio-cards";
+import { Select } from "@teamofsilicons/silicon-ui/select";
+import { Switch } from "@teamofsilicons/silicon-ui/switch";
 import { Section, SettingsGroup, SettingsRow, Surface } from "@/components/foundation/layout/layout";
 import type { SigninMethod } from "@/lib/api/types";
 import { hostOfUrl, useDeveloperApp } from "../lib/context";

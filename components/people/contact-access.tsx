@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Cluster } from "@/components/foundation/layout/layout";
-import { Button } from "@/components/silicon-ui/button/button";
-import { Dialog, DialogContent } from "@/components/silicon-ui/dialog/dialog";
-import { Select, type SelectProps } from "@/components/silicon-ui/select/select";
+import { Button } from "@teamofsilicons/silicon-ui/button";
+import { Dialog, DialogContent } from "@teamofsilicons/silicon-ui/dialog";
+import { Select, type SelectProps } from "@teamofsilicons/silicon-ui/select";
 import { useSession } from "@/lib/query/session";
 import { contactsApi, useContactsConnection } from "./api";
 

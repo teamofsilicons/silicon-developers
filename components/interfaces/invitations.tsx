@@ -1,7 +1,7 @@
 "use client";
 import {useMutation,useQuery,useQueryClient} from "@tanstack/react-query";
 import {Section,Stack,Surface,Cluster} from "@/components/foundation/layout/layout";
-import {Button} from "@/components/silicon-ui/button/button";
+import {Button} from "@teamofsilicons/silicon-ui/button";
 import {Failure} from "./shared";
 import {request,type Me} from "./api";
 

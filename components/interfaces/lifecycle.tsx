@@ -4,7 +4,7 @@ import {useEffect,useState} from "react";
 import {useRouter} from "next/navigation";
 import {useMutation,useQuery,useQueryClient} from "@tanstack/react-query";
 import {Section,Stack,Cluster} from "@/components/foundation/layout/layout";
-import {Button} from "@/components/silicon-ui/button/button";
+import {Button} from "@teamofsilicons/silicon-ui/button";
 import {DeleteResourceForm} from "@/components/developer/parts/delete-resource-form";
 import {Failure} from "./shared";
 import {request,type Interface} from "./api";

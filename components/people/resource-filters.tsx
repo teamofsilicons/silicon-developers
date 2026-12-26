@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Select } from "@/components/silicon-ui/select/select";
-import { Button } from "@/components/silicon-ui/button/button";
+import { Select } from "@teamofsilicons/silicon-ui/select";
+import { Button } from "@teamofsilicons/silicon-ui/button";
 import { Cluster, Surface } from "@/components/foundation/layout/layout";
 import { useSession } from "@/lib/query/session";
 import { useContacts } from "./api";

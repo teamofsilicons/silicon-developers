@@ -13,18 +13,17 @@
  * flow = null is the default: one page with every requested detail, no review.
  */
 import { Fragment, useState, type DragEvent, type KeyboardEvent } from "react";
-import * as DropdownPrimitive from "@radix-ui/react-dropdown-menu";
 import { Reorder, useDragControls, useReducedMotion } from "motion/react";
 import { ArrowRight, GripVertical, History, MoreHorizontal, Plus, Trash2 } from "lucide-react";
-import { Alert } from "@/components/silicon-ui/alert/alert";
-import { Badge } from "@/components/silicon-ui/badge/badge";
-import { Button } from "@/components/silicon-ui/button/button";
-import menuStyles from "@/components/silicon-ui/dropdown-menu/dropdown-menu.module.css";
-import { Input } from "@/components/silicon-ui/input/input";
-import SegmentedControl from "@/components/silicon-ui/segmented-control/segmented-control";
-import { Select } from "@/components/silicon-ui/select/select";
-import { Switch } from "@/components/silicon-ui/switch/switch";
-import { motionTokens } from "@/components/silicon-ui/lib/motion-tokens";
+import { Alert } from "@teamofsilicons/silicon-ui/alert";
+import { Badge } from "@teamofsilicons/silicon-ui/badge";
+import { Button } from "@teamofsilicons/silicon-ui/button";
+import { DropdownMenuContent, DropdownMenuItem, DropdownMenuRoot, DropdownMenuSeparator, DropdownMenuTrigger } from "@teamofsilicons/silicon-ui/dropdown-menu";
+import { Input } from "@teamofsilicons/silicon-ui/input";
+import SegmentedControl from "@teamofsilicons/silicon-ui/segmented-control";
+import { Select } from "@teamofsilicons/silicon-ui/select";
+import { Switch } from "@teamofsilicons/silicon-ui/switch";
+import { motionTokens } from "@teamofsilicons/silicon-ui/motion-tokens";
 import { Section, SettingsGroup, SettingsRow, Surface } from "@/components/foundation/layout/layout";
 import { useTheme } from "@/components/foundation/theme/use-theme";
 import type { BrandLayout, ContactField, SigninFlow, SigninFlowStep } from "@/lib/api/types";
@@ -91,25 +90,25 @@ interface MoveItem {
 
 /**
  * A detail chip's menu: move it on its page or to another page. Its own small trigger, so pressing anywhere else on the
- * chip starts a drag instead of opening the menu (Arc's menu styles, Radix's keyboard handling).
+ * chip starts a drag instead of opening the menu.
  */
 function FieldMenu({ label, items }: { label: string; items: MoveItem[] }) {
   return (
-    <DropdownPrimitive.Root>
-      <DropdownPrimitive.Trigger type="button" data-sq="surface" className={styles.chipMenu} aria-label={`Move ${label}`}>
-        <MoreHorizontal size={14} strokeWidth={1.75} aria-hidden="true" />
-      </DropdownPrimitive.Trigger>
-      <DropdownPrimitive.Portal>
-        <DropdownPrimitive.Content data-sq="surface" className={menuStyles.menu} sideOffset={6} align="start" collisionPadding={12} loop>
-          {items.map(item => (
-            <Fragment key={item.label}>
-              {item.separatorBefore ? <DropdownPrimitive.Separator className={menuStyles.separator} /> : null}
-              <DropdownPrimitive.Item className={`${menuStyles.item} ${styles.menuItem}`} disabled={item.disabled} onSelect={item.onSelect}>{item.label}</DropdownPrimitive.Item>
-            </Fragment>
-          ))}
-        </DropdownPrimitive.Content>
-      </DropdownPrimitive.Portal>
-    </DropdownPrimitive.Root>
+    <DropdownMenuRoot>
+      <DropdownMenuTrigger asChild>
+        <button type="button" data-sq="surface" className={styles.chipMenu} aria-label={`Move ${label}`}>
+          <MoreHorizontal size={14} strokeWidth={1.75} aria-hidden="true" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start">
+        {items.map(item => (
+          <Fragment key={item.label}>
+            {item.separatorBefore ? <DropdownMenuSeparator /> : null}
+            <DropdownMenuItem disabled={item.disabled} onSelect={item.onSelect}>{item.label}</DropdownMenuItem>
+          </Fragment>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenuRoot>
   );
 }
 

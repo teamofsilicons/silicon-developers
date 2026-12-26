@@ -1,8 +1,8 @@
 "use client";
 
 import {useState} from "react";
-import {Alert} from "@/components/silicon-ui/alert/alert";
-import {Select} from "@/components/silicon-ui/select/select";
+import {Alert} from "@teamofsilicons/silicon-ui/alert";
+import {Select} from "@teamofsilicons/silicon-ui/select";
 import {useSession} from "@/lib/query/session";
 import {useOrganizations, type ResourceKind} from "./api";
 

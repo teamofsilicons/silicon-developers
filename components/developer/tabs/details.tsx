@@ -11,10 +11,10 @@
  */
 import { useState } from "react";
 import { ArrowRight, History, Lock } from "lucide-react";
-import { Badge } from "@/components/silicon-ui/badge/badge";
-import { Button } from "@/components/silicon-ui/button/button";
-import { Checkbox } from "@/components/silicon-ui/checkbox/checkbox";
-import SegmentedControl from "@/components/silicon-ui/segmented-control/segmented-control";
+import { Badge } from "@teamofsilicons/silicon-ui/badge";
+import { Button } from "@teamofsilicons/silicon-ui/button";
+import { Checkbox } from "@teamofsilicons/silicon-ui/checkbox";
+import SegmentedControl from "@teamofsilicons/silicon-ui/segmented-control";
 import { Section } from "@/components/foundation/layout/layout";
 import { useTheme } from "@/components/foundation/theme/use-theme";
 import type { ContactField } from "@/lib/api/types";

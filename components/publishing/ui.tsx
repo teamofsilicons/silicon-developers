@@ -11,14 +11,14 @@ import {
   LockKeyhole,
 } from "lucide-react";
 import { ApiError, login } from "./api";
-export { Button } from "@/components/silicon-ui/button/button";
-export { Input } from "@/components/silicon-ui/input/input";
-export { Textarea } from "@/components/silicon-ui/textarea/textarea";
-export { Badge } from "@/components/silicon-ui/badge/badge";
-import { Button } from "@/components/silicon-ui/button/button";
-import { CopyButton } from "@/components/silicon-ui/copy-button/copy-button";
-import { EmptyState } from "@/components/silicon-ui/empty-state/empty-state";
-import { Dialog, DialogContent } from "@/components/silicon-ui/dialog/dialog";
+export { Button } from "@teamofsilicons/silicon-ui/button";
+export { Input } from "@teamofsilicons/silicon-ui/input";
+export { Textarea } from "@teamofsilicons/silicon-ui/textarea";
+export { Badge } from "@teamofsilicons/silicon-ui/badge";
+import { Button } from "@teamofsilicons/silicon-ui/button";
+import { CopyButton } from "@teamofsilicons/silicon-ui/copy-button";
+import { EmptyState } from "@teamofsilicons/silicon-ui/empty-state";
+import { Dialog, DialogContent } from "@teamofsilicons/silicon-ui/dialog";
 export function ErrorNotice({
   error,
   retry,

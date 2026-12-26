@@ -11,7 +11,7 @@
   "aliases": {
     "components": "@/components",
     "utils": "@/lib/utils",
-    "ui": "@/components/silicon-ui"
+    "ui": "@/components/ui"
   },
   "registries": {
     "@silicon-ui": "https://ui.teamofsilicons.com/r/{name}.json"

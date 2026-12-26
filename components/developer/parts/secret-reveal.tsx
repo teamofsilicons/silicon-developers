@@ -7,9 +7,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Eye, EyeOff, KeyRound } from "lucide-react";
-import { Button } from "@/components/silicon-ui/button/button";
-import { CopyButton } from "@/components/silicon-ui/copy-button/copy-button";
-import { motionTokens } from "@/components/silicon-ui/lib/motion-tokens";
+import { Button } from "@teamofsilicons/silicon-ui/button";
+import { CopyButton } from "@teamofsilicons/silicon-ui/copy-button";
+import { motionTokens } from "@teamofsilicons/silicon-ui/motion-tokens";
 import styles from "./parts.module.css";
 
 export interface SecretItem {
