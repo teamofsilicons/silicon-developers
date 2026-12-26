@@ -22,7 +22,7 @@ const memory: UploadStorage = {
 };
 
 beforeEach(() => {
-  applyTestEnv({ DEVELOPER_PUBLIC_URL: ORIGIN, INTERFACES_API_URL: "http://interfaces.test", APPS_API_URL: "http://apps.test", ACCOUNTS_API_URL: "http://accounts.test" });
+  applyTestEnv({ SILICON_DEVELOPERS_URL: ORIGIN, SILICON_INTERFACES_BACKEND_URL: "https://interfaces.test", SILICON_APPS_BACKEND_URL: "https://apps.test", SILICON_ACCOUNTS_BACKEND_URL: "https://accounts.test" });
   setUploadStorageForTests(memory);
   files.clear();
   signed = [];
@@ -47,7 +47,7 @@ test("an app package staged in the bucket reaches Silicon Apps whole, then the f
   const token = await stage("ada", file);
   let received: Uint8Array | undefined;
   globalThis.fetch = (async (input, init) => {
-    assert.equal(String(input), "http://apps.test/v1/apps/potato/packages/linux-x64");
+    assert.equal(String(input), "https://apps.test/v1/apps/potato/packages/linux-x64");
     assert.equal(new Headers(init?.headers).get("authorization"), "Bearer access-ada");
     assert.equal(new Headers(init?.headers).get("x-staged-upload"), null);
     received = new Uint8Array(init?.body as ArrayBuffer);

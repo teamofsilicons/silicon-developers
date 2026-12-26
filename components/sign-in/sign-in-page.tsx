@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, CircleAlert, LogOut } from "lucide-react";
 import { ButtonLink } from "@/components/foundation/button-link";
 import { BrandMark } from "@/components/foundation/shell/brand-mark";
+import { ADDRESSES } from "@/lib/endpoints";
 import { paths } from "@/lib/navigation";
 import { sameSitePath, useMeta, useSession } from "@/lib/query/session";
 import styles from "./sign-in-page.module.css";
@@ -35,7 +36,7 @@ export function SignInPage({ error, returnTo, signedOut }: { error: string | nul
   const { status } = useSession();
   const meta = useMeta();
   const back = sameSitePath(returnTo) ?? "/";
-  const accountsUrl = meta.data?.public_url?.replace(/\/+$/, "") || "https://accounts.teamofsilicons.com";
+  const accountsUrl = meta.data?.public_url?.replace(/\/+$/, "") || ADDRESSES.accounts;
 
   // Already signed in (another tab finished it): go on.
   useEffect(() => {

@@ -11,7 +11,7 @@ import { resolveLink, rewriteRelativeLinks } from "./links";
 import { CANONICAL_ORIGIN, DOCS_BASE } from "./site";
 
 export function publicOrigin(requestUrl: string): string {
-  const configured = process.env.DEVELOPER_PUBLIC_URL?.trim() || process.env.ACCOUNTS_DEVELOPER_URL?.trim();
+  const configured = process.env.SILICON_DEVELOPERS_URL?.trim();
   if (configured) { try { return new URL(configured).origin; } catch {} }
   if (process.env.NODE_ENV === "production") return CANONICAL_ORIGIN;
   try { return new URL(requestUrl).origin; } catch { return CANONICAL_ORIGIN; }

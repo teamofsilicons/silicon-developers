@@ -46,7 +46,7 @@ Quote any reference with `>` in it, so your shell doesn't read it as a redirect.
 
 Apps asks before it switches an installed app to another channel or registry. If your script is making that switch on purpose, add `--yes`.
 
-Each installed app remembers its registry. Changing the default server doesn't make existing apps take their updates from that server. Use `--server URL update APP` with the original registry, or reinstall the app to pick a new source.
+Each installed app remembers its registry. Changing the default server doesn't make existing apps take their updates from that server. Use `--apps-backend-url URL update APP` with the original registry, or reinstall the app to pick a new source.
 
 ## The updater
 

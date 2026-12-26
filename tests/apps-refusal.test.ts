@@ -37,7 +37,7 @@ test("the refusal's answer is in words, keeps Apps' own code, and is never a cod
   assert.match(remote.error.message, /still signed in/);
   assert.deepEqual(remote.error.details, { upstream_status: 401, upstream_code: "invalid_token", upstream_message: "The access token was not issued by http://127.0.0.1:1." });
   assert.match(remote.error.hint ?? "", /silicon-accounts report/);
-  assert.match(appsRefusalBody(upstream, true).error.hint ?? "", /APPS_ACCOUNTS_URL/);
+  assert.match(appsRefusalBody(upstream, true).error.hint ?? "", /SILICON_APPS_BACKEND_URL/);
   assert.deepEqual(appsRefusalBody("not json").error.details, { upstream_status: 401 });
   assert.ok(!/[\u2013\u2014]/.test(JSON.stringify([remote, appsRefusalBody(upstream, true)])), "no em or en dashes in the words");
 });
@@ -57,9 +57,9 @@ afterEach(() => {
   globalThis.fetch = realFetch;
 });
 
-process.env.APPS_API_URL = "http://apps.test";
-process.env.ACCOUNTS_API_URL = "http://accounts.test";
-process.env.DEVELOPER_PUBLIC_URL = "https://developers.example";
+process.env.SILICON_APPS_BACKEND_URL = "https://apps.test";
+process.env.SILICON_ACCOUNTS_BACKEND_URL = "https://accounts.test";
+process.env.SILICON_DEVELOPERS_URL = "https://developers.example";
 
 /** A sealed session; every test its own refresh token (refreshes are remembered per refresh token for a minute). */
 const session = (): StoredSession => ({ v: 1, at: "access-token", rt: `sar_${Math.random().toString(36).slice(2)}`, ae: Date.now() + 20 * 60_000, re: Date.now() + 86_400_000, sub: "uuid" });
@@ -76,9 +76,9 @@ async function stub(answers: { apps: () => Response; session: () => Response; to
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const url = String(input instanceof Request ? input.url : input);
     calls.push(url.replace(/\?.*$/, ""));
-    if (url.startsWith("http://apps.test/")) return answers.apps();
-    if (url === "http://accounts.test/v1/session") return answers.session();
-    if (url === "http://accounts.test/v1/oauth/token" && answers.token) return answers.token();
+    if (url.startsWith("https://apps.test/")) return answers.apps();
+    if (url === "https://accounts.test/v1/session") return answers.session();
+    if (url === "https://accounts.test/v1/oauth/token" && answers.token) return answers.token();
     throw new Error(`unexpected call to ${url}`);
   }) as typeof fetch;
   return calls;
@@ -95,7 +95,7 @@ test("Apps refuses while Silicon Accounts accepts: 502 apps_rejected_sign_in, th
   assert.equal(body.error.code, "apps_rejected_sign_in");
   assert.equal(body.error.details.upstream_code, "invalid_token");
   assert.equal(response.headers.get("set-cookie"), null, "the session cookie is neither cleared nor rewritten");
-  assert.deepEqual(calls, ["http://apps.test/v1/apps", "http://accounts.test/v1/session"]);
+  assert.deepEqual(calls, ["https://apps.test/v1/apps", "https://accounts.test/v1/session"]);
 });
 
 test("Apps refuses and Silicon Accounts says the sign-in ended: 401 signed_out and the cookie cleared", async () => {
@@ -119,7 +119,7 @@ test("Apps refuses and the token expired at Silicon Accounts too: one refresh, o
   const response = await GET(request());
   assert.equal(response.status, 200);
   assert.match(response.headers.get("set-cookie") ?? "", /__Host-sa_dev_session=v1\./, "the rotated session is written back");
-  assert.deepEqual(calls, ["http://apps.test/v1/apps", "http://accounts.test/v1/session", "http://accounts.test/v1/oauth/token", "http://apps.test/v1/apps"]);
+  assert.deepEqual(calls, ["https://apps.test/v1/apps", "https://accounts.test/v1/session", "https://accounts.test/v1/oauth/token", "https://apps.test/v1/apps"]);
 });
 
 test("Apps refuses again after the refresh: 502, never a loop of refreshes", async () => {

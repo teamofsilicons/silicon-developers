@@ -44,7 +44,10 @@ test("the same underscore app ID reaches Accounts settings and all native publis
 test("private Apps media remains on the authenticated developer BFF origin", async () => {
   const {publishingMediaUrl} = await import("../lib/apps-media");
   assert.equal(publishingMediaUrl("/v1/apps/my_app/media/digest"), "/api/apps/apps/my_app/media/digest");
-  assert.equal(publishingMediaUrl("https://apps.teamofsilicons.com/v1/apps/my_app/media/digest"), "/api/apps/apps/my_app/media/digest");
+  // Saved media links name whichever address the Apps backend had then.
+  for (const origin of ["https://backend.apps.teamofsilicons.com", "https://apps.teamofsilicons.com", "https://apps.example.com"]) {
+    assert.equal(publishingMediaUrl(`${origin}/v1/apps/my_app/media/digest`), "/api/apps/apps/my_app/media/digest");
+  }
   assert.equal(publishingMediaUrl("https://images.example/logo.png"), "https://images.example/logo.png");
 });
 

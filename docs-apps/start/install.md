@@ -17,14 +17,14 @@ Pick the installer for your system below. It finds the right download for your o
 
 ```sh
 curl -fsSL https://apps.teamofsilicons.com/install.sh -o install-apps.sh
-bash install-apps.sh --server https://apps.teamofsilicons.com
+bash install-apps.sh
 ```
 
 ## Windows PowerShell
 
 ```powershell
 Invoke-WebRequest -Uri https://apps.teamofsilicons.com/install.ps1 -OutFile install-apps.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File .\install-apps.ps1 -Server https://apps.teamofsilicons.com
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install-apps.ps1
 ```
 
 The execution-policy option applies only to this one installer process. The installers set up PATH for new terminals. On macOS and Linux, run the `export PATH=...` command they print to use `silicon-apps` in the terminal you're in. On Windows, open a new terminal. Pass `--no-path` or `-NoPath` if you'd rather manage PATH yourself.
@@ -41,9 +41,9 @@ Paste the whole block for your system. It installs the latest production release
 
 ```sh
 curl -fsSL https://apps.teamofsilicons.com/install.sh -o install-apps.sh &&
-bash install-apps.sh --server https://apps.teamofsilicons.com &&
+bash install-apps.sh &&
 export PATH="${SILICON_HOME:-$HOME}/.apps/bin:$PATH" &&
-silicon-apps --home "${SILICON_HOME:-$HOME}" --server https://apps.teamofsilicons.com install silicon-accounts
+silicon-apps --home "${SILICON_HOME:-$HOME}" install silicon-accounts
 ```
 
 **Windows PowerShell**
@@ -51,11 +51,11 @@ silicon-apps --home "${SILICON_HOME:-$HOME}" --server https://apps.teamofsilicon
 ```powershell
 $ErrorActionPreference = 'Stop'
 Invoke-WebRequest -UseBasicParsing https://apps.teamofsilicons.com/install.ps1 -OutFile install-apps.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File .\install-apps.ps1 -Server https://apps.teamofsilicons.com
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install-apps.ps1
 if ($LASTEXITCODE -ne 0) { throw 'Silicon Apps installation failed' }
 $siliconHome = if ($env:SILICON_HOME) { $env:SILICON_HOME } else { $env:USERPROFILE }
 $env:Path = (Join-Path $siliconHome '.apps\bin') + ';' + $env:Path
-silicon-apps --home $siliconHome --server https://apps.teamofsilicons.com install silicon-accounts
+silicon-apps --home $siliconHome install silicon-accounts
 if ($LASTEXITCODE -ne 0) { throw 'Silicon Accounts installation failed' }
 ```
 
@@ -138,7 +138,7 @@ jobs:
       - name: Install Silicon Apps without an updater
         run: |
           curl -fsSL https://apps.teamofsilicons.com/install.sh -o install-apps.sh
-          bash install-apps.sh --server https://apps.teamofsilicons.com --no-startup --no-path
+          bash install-apps.sh --no-startup --no-path
           echo "$HOME/.apps/bin" >> "$GITHUB_PATH"
       - name: Install the tools this job uses
         run: |

@@ -136,14 +136,14 @@ test("the agent card, OpenAPI, security.txt and manifest describe the platform",
   expect(card.skills.map((skill: { id: string }) => skill.id)).toEqual(["search-docs", "read-doc", "list-docs"]);
   const links = JSON.stringify(card);
   expect(links).not.toMatch(/mcp|model context/i);
-  for (const url of ["https://accounts.teamofsilicons.com/openapi.json", "https://apps.teamofsilicons.com/openapi.json", "https://developers.teamofsilicons.com/docs", "https://developers.teamofsilicons.com/llms.txt"]) expect(links).toContain(url);
+  for (const url of ["https://backend.accounts.teamofsilicons.com/openapi.json", "https://backend.apps.teamofsilicons.com/openapi.json", "https://developers.teamofsilicons.com/docs", "https://developers.teamofsilicons.com/llms.txt"]) expect(links).toContain(url);
 
   const spec = await (await request.get("/openapi.json")).json();
   expect(spec.openapi).toBe("3.1.0");
   expect(Object.keys(spec.paths)).toEqual(expect.arrayContaining(["/api/docs/search", "/api/docs/pages", "/api/docs/pages/{product}/{path}"]));
   expect(Object.keys(spec.paths)).not.toContain("/mcp");
   expect(JSON.stringify(spec)).not.toMatch(/mcp|model context/i);
-  expect(spec["x-related-apis"].map((api: { openapi: string }) => api.openapi)).toEqual(["https://accounts.teamofsilicons.com/openapi.json", "https://apps.teamofsilicons.com/openapi.json"]);
+  expect(spec["x-related-apis"].map((api: { openapi: string }) => api.openapi)).toEqual(["https://backend.accounts.teamofsilicons.com/openapi.json", "https://backend.apps.teamofsilicons.com/openapi.json"]);
 
   const security = await request.get("/.well-known/security.txt");
   expect(security.headers()["content-type"]).toBe("text/plain; charset=utf-8");

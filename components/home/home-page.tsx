@@ -11,9 +11,9 @@ import { RATE_LIMITS, LINKS } from "@/lib/site";
 import styles from "./home.module.css";
 
 const INSTALL_CODE = `curl -fsSL https://apps.teamofsilicons.com/install.sh -o install-apps.sh &&
-bash install-apps.sh --server https://apps.teamofsilicons.com &&
+bash install-apps.sh &&
 export PATH="\${SILICON_HOME:-$HOME}/.apps/bin:$PATH" &&
-silicon-apps --home "\${SILICON_HOME:-$HOME}" --server https://apps.teamofsilicons.com install silicon-accounts`;
+silicon-apps --home "\${SILICON_HOME:-$HOME}" install silicon-accounts`;
 
 /** Inline code that never breaks inside itself ("--help" split after its dashes reads as two words). */
 function C({ children }: { children: string }) {

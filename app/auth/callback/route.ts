@@ -7,7 +7,7 @@
  * never shown (anyone could put their words in a link).
  */
 import { NextResponse, type NextRequest } from "next/server";
-import { developerPublicUrl } from "@/lib/server/config";
+import { developersUrl } from "@/lib/endpoints";
 import { clientHeaders, exchangeCode, readPending, writePending, writeSession } from "@/lib/server/session";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 const ERROR_CODE = /^[a-z_]{1,48}$/;
 
 function to(path: string): string {
-  return `${developerPublicUrl()}${path}`;
+  return `${developersUrl()}${path}`;
 }
 
 function failed(code: string, pending: ReturnType<typeof readPending>, state: string | null): NextResponse {

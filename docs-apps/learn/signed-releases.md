@@ -54,7 +54,7 @@ A promoted production release gets its own signature, because its channel, versi
 }
 ```
 
-Our public keys are at [apps.teamofsilicons.com/.well-known/silicon-apps-keys.json](https://apps.teamofsilicons.com/.well-known/silicon-apps-keys.json), along with the exact message formats.
+Our public keys are at [backend.apps.teamofsilicons.com/.well-known/silicon-apps-keys.json](https://backend.apps.teamofsilicons.com/.well-known/silicon-apps-keys.json), along with the exact message formats.
 
 ## How the CLI checks a package
 
@@ -75,7 +75,7 @@ Only then does it extract the archive. Any failure stops the install with a stru
 |---|---|
 | `checksum_mismatch` | The downloaded bytes are not the package the release names. |
 | `signature_mismatch` | The signature does not match the package as downloaded, or the release data. |
-| `release_unsigned` | The release came without a signature. Every Apps service signs, so check `--server`. |
+| `release_unsigned` | The release came without a signature. Every Apps service signs, so check `--apps-backend-url`. |
 | `untrusted_signing_key` | The signing key is not one this home trusts, and no trusted key endorses it. |
 | `signing_key_revoked` | The service revoked the signing key. |
 | `author_signature_mismatch` | The author signature does not match the package. |
@@ -85,7 +85,7 @@ The updater runs the same checks. A failed check leaves the installed version in
 
 ## Which keys the CLI trusts
 
-- For `https://apps.teamofsilicons.com`, our key `apps-2026-10` is pinned inside the CLI.
+- For `https://backend.apps.teamofsilicons.com`, our key `apps-2026-10` is pinned inside the CLI.
 - When we rotate keys, we publish the new key with an endorsement: a signature by the old key over the new one. The CLI trusts a new key when a key it already trusts endorses it, so a rotation needs no CLI update.
 - For any other server, such as your local development server, nothing is pinned. The CLI trusts the keys that server publishes the first time it talks to it, and follows endorsements from then on.
 - The CLI reads the keys document whenever it sees a key it doesn't know, and at least every ten minutes. A revoked key is never trusted again, even if it was trusted before.

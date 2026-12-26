@@ -1,5 +1,5 @@
 /**
- * /api/accounts/* → {ACCOUNTS_API_URL}/v1/*: the BFF proxy. The browser calls this origin with its sealed session
+ * /api/accounts/* → {SILICON_ACCOUNTS_BACKEND_URL}/v1/*: the BFF proxy. The browser calls this origin with its sealed session
  * cookie; this handler unseals it, refreshes the access token when it is about to expire (or the API says it just did),
  * and calls the API with `Authorization: Bearer`. Tokens never reach the browser, and nothing but the API's answer
  * (status, JSON body, Retry-After, X-Request-Id) comes back.
@@ -11,7 +11,8 @@
  * Anything else answers 404 `not_proxied`. State-changing requests must come from this site's pages (Origin check).
  */
 import { NextResponse, type NextRequest } from "next/server";
-import { accountsApiUrl } from "@/lib/server/config";
+import { accountsBackendUrl } from "@/lib/endpoints";
+import { accountsHeaders } from "@/lib/server/accounts";
 import { readRequestBody } from "@/lib/server/request-body";
 import { proxyRoute } from "@/lib/server/routes";
 import {
@@ -42,15 +43,14 @@ function signedOut(message: string, clear: boolean): NextResponse {
 }
 
 async function call(request: NextRequest, path: string, body: ArrayBuffer | undefined, token: string | null): Promise<Response> {
-  const headers: Record<string, string> = { ...clientHeaders(request) };
+  // Who the visitor is, and no telemetry (the developer site records none).
+  const headers = accountsHeaders(clientHeaders(request));
   for (const name of FORWARD) {
     const value = request.headers.get(name);
     if (value) headers[name] = value;
   }
-  // The developer site records no telemetry: every call tells Silicon Accounts not to.
-  headers["X-Accounts-Telemetry"] = "off";
   if (token) headers.Authorization = `Bearer ${token}`;
-  return fetch(`${accountsApiUrl()}/${path}${request.nextUrl.search}`, {
+  return fetch(`${accountsBackendUrl()}/${path}${request.nextUrl.search}`, {
     method: request.method,
     headers,
     body: body && body.byteLength ? body : undefined,

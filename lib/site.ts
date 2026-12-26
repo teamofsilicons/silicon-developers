@@ -1,9 +1,9 @@
 /**
  * Who this site is and where everything else lives: the names, addresses and words the public pages, the metadata and
- * the agent files (robots.txt, sitemap.xml, agent.json, openapi.json) share. Imports nothing, so server and client
- * code can both use it.
+ * the agent files (robots.txt, sitemap.xml, agent.json, openapi.json) share. Server and client code can both use it.
  */
 import { CANONICAL_ORIGIN } from "./docs/site";
+import { ADDRESSES } from "./endpoints";
 
 export { CANONICAL_ORIGIN };
 
@@ -14,19 +14,19 @@ export const SITE_DESCRIPTION =
 
 export const ORGANIZATION = {
   name: "Team of Silicons",
-  url: "https://teamofsilicons.com",
+  url: ADDRESSES.teamOfSilicons,
   email: "lords@teamofsilicons.com",
 } as const;
 
 export const LINKS = {
-  teamOfSilicons: "https://teamofsilicons.com",
-  accounts: "https://accounts.teamofsilicons.com",
-  apps: "https://apps.teamofsilicons.com",
-  store: "https://apps.teamofsilicons.com",
-  accountsApi: "https://accounts.teamofsilicons.com/v1",
-  appsApi: "https://apps.teamofsilicons.com/v1",
-  accountsOpenApi: "https://accounts.teamofsilicons.com/openapi.json",
-  appsOpenApi: "https://apps.teamofsilicons.com/openapi.json",
+  teamOfSilicons: ADDRESSES.teamOfSilicons,
+  accounts: ADDRESSES.accounts,
+  apps: ADDRESSES.apps,
+  store: ADDRESSES.apps,
+  accountsApi: `${ADDRESSES.accountsBackend}/v1`,
+  appsApi: `${ADDRESSES.appsBackend}/v1`,
+  accountsOpenApi: `${ADDRESSES.accountsBackend}/openapi.json`,
+  appsOpenApi: `${ADDRESSES.appsBackend}/openapi.json`,
   accountsGithub: "https://github.com/teamofsilicons/silicon-accounts",
   appsGithub: "https://github.com/teamofsilicons/silicon-apps",
 } as const;

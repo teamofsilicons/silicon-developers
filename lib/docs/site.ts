@@ -1,10 +1,12 @@
 /**
  * Where the docs live and how their addresses are made. Shared by the generator (lib/docs/build.ts), the server pages
- * and the client islands, so it imports nothing.
+ * and the client islands, so it imports only the addresses.
  *
  *   docs/index.md              → /docs            raw: /docs/index.md (and /docs.md)
  *   docs/start/add-sign-in.md  → /docs/start/add-sign-in   raw: /docs/start/add-sign-in.md
  */
+
+import { ADDRESSES } from "../endpoints";
 
 /** Where the site serves the docs. */
 export const DOCS_BASE = "/docs";
@@ -17,7 +19,7 @@ export const GITHUB_BRANCH = "main";
 export const GITHUB_PUBLISHED = true;
 
 /** The public origin of the account site, used when a request names no better one (llms.txt links). */
-export const CANONICAL_ORIGIN = "https://developers.teamofsilicons.com";
+export const CANONICAL_ORIGIN = ADDRESSES.developers;
 
 export type SectionKey = "start" | "learn" | "reference";
 

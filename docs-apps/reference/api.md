@@ -12,7 +12,7 @@ related:
 
 # Apps HTTP API
 
-Send production requests to `https://apps.teamofsilicons.com`. For local development, the default address is `http://127.0.0.1:4310`. Put `/v1` in front of every endpoint below, except `/health`.
+Send production requests to `https://backend.apps.teamofsilicons.com`. For local development, the default address is `http://127.0.0.1:4310`. Put `/v1` in front of every endpoint below, except `/health`.
 
 ## Authentication and retries
 
@@ -48,7 +48,7 @@ Everything a Silicon needs to get started is public:
 Ask whether the server has what you need with `require`:
 
 ```sh
-curl "https://apps.teamofsilicons.com/v1/capabilities?require=streaming,subscriptions,signing,target:linux-x86_64"
+curl "https://backend.apps.teamofsilicons.com/v1/capabilities?require=streaming,subscriptions,signing,target:linux-x86_64"
 ```
 
 When it has everything, you get 200 with the full document and `requirements: {satisfied: true, results: [{requirement, satisfied, reason}]}`. When something is missing, you get 422 `capabilities_missing`. Its `error.details.missing` lists one `{requirement, satisfied: false, reason}` for each missing item, saying why (for example that no worker for `windows-aarch64` is live right now), and `error.details.results` covers every name you sent.

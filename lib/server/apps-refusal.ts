@@ -13,7 +13,8 @@
  * Expired there: one refresh and one retry. Valid there (or unknown): the browser hears 502 `apps_rejected_sign_in`, in
  * words, and stays where it is.
  */
-import { accountsApiUrl } from "./config";
+import { accountsBackendUrl } from "@/lib/endpoints";
+import { accountsHeaders } from "./accounts";
 import { errorBody, SIGNED_OUT_CODES } from "./session";
 
 /** What Silicon Accounts says about the developer site's access token. */
@@ -23,8 +24,8 @@ export type SignInState = "valid" | "expired" | "ended" | "unknown";
 export async function signInStateAtAccounts(token: string, headers: Record<string, string>): Promise<SignInState> {
   let response: Response;
   try {
-    response = await fetch(`${accountsApiUrl()}/v1/session`, {
-      headers: { ...headers, Accept: "application/json", "X-Accounts-Telemetry": "off", Authorization: `Bearer ${token}` },
+    response = await fetch(`${accountsBackendUrl()}/v1/session`, {
+      headers: { ...accountsHeaders(headers), Accept: "application/json", Authorization: `Bearer ${token}` },
       cache: "no-store",
       redirect: "manual",
       signal: AbortSignal.timeout(15_000),
@@ -83,7 +84,7 @@ export function appsRefusalBody(upstreamText: string, local = false) {
     "apps_rejected_sign_in",
     "Silicon Apps did not accept your developer site sign-in. You are still signed in, and everything that comes from Silicon Accounts keeps working.",
     local
-      ? "This local developer site and its Apps API trust different Silicon Accounts services. Start the Apps API with APPS_ACCOUNTS_URL set to this stack's accounts site, and give its address to the developer site as APPS_API_URL."
+      ? "This local developer site and its Apps API trust different Silicon Accounts services. Start the Apps API with SILICON_ACCOUNTS_BACKEND_URL set to this stack's accounts-api, and give its address to the developer site as SILICON_APPS_BACKEND_URL."
       : "Try again in a moment. If it keeps happening, report it with `silicon-accounts report`.",
     { upstream_status: 401, ...(code ? { upstream_code: code } : {}), ...(said ? { upstream_message: said } : {}) },
   );

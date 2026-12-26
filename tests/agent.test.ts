@@ -28,7 +28,7 @@ test("openapi.json is OpenAPI 3.1 with every public endpoint, rate limits and th
   assert.equal(spec.openapi, "3.1.0");
   assert.deepEqual(Object.keys(spec.paths).filter(path => path.startsWith("/api/")).sort(), ["/api/docs", "/api/docs/pages", "/api/docs/pages/{product}/{path}", "/api/docs/search"]);
   assert.match(spec.info.description, /429 with Retry-After/);
-  assert.deepEqual(spec["x-related-apis"].map(api => api.openapi), ["https://accounts.teamofsilicons.com/openapi.json", "https://apps.teamofsilicons.com/openapi.json"]);
+  assert.deepEqual(spec["x-related-apis"].map(api => api.openapi), ["https://backend.accounts.teamofsilicons.com/openapi.json", "https://backend.apps.teamofsilicons.com/openapi.json"]);
   // Every $ref names a component that exists.
   const text = JSON.stringify(spec);
   for (const [, kind, name] of text.matchAll(/"\$ref":"#\/components\/(\w+)\/([\w-]+)"/g)) {

@@ -8,7 +8,9 @@
  */
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import type { NextRequest, NextResponse } from "next/server";
-import { DEVELOPER_APP_ID, accountsApiUrl, allowedOrigins, callbackUrl, secureCookies } from "./config";
+import { ADDRESSES, accountsBackendUrl } from "@/lib/endpoints";
+import { accountsHeaders } from "./accounts";
+import { DEVELOPER_APP_ID, allowedOrigins, callbackUrl, secureCookies } from "./config";
 import { seal, unseal } from "./seal";
 import { createSession, endSession, locateSession } from "./refresh-state";
 import { refreshStore } from "./refresh-store";
@@ -45,6 +47,14 @@ export interface StoredSession {
   re: number;
   /** The account's uuid. */
   sub: string;
+  /** The Accounts backend that issued the tokens. They are never sent to another one. */
+  b?: string;
+}
+
+/** Whether a session's tokens come from the Accounts backend this site uses now. Cookies from before 2026-12 don't say. */
+function issuedHere(session: StoredSession): boolean {
+  const backend = accountsBackendUrl();
+  return session.b ? session.b === backend : backend === ADDRESSES.accountsBackend || process.env.NODE_ENV !== "production";
 }
 
 export function readSession(request: NextRequest): StoredSession | null {
@@ -56,6 +66,7 @@ export function sessionFromCookie(cookie: string | undefined): StoredSession | n
   const value = unseal<StoredSession>(cookie, SESSION);
   if (!value || value.v !== 1 || typeof value.at !== "string" || typeof value.rt !== "string") return null;
   if (typeof value.re === "number" && value.re <= Date.now()) return null;
+  if (!issuedHere(value)) return null;
   return value;
 }
 
@@ -124,7 +135,7 @@ export function safeReturnPath(value: string | null | undefined): string {
 
 /**
  * Headers that describe the browser to the API: the client address (the right-most X-Forwarded-For entry this server
- * received, which its own proxy appended; accounts-api trusts the right-most entry), the user agent (sign-in labels and
+ * received, which its own host appended), the user agent (sign-in labels and
  * history) and the IP time zone hints some CDNs add.
  */
 export function clientHeaders(request: NextRequest): Record<string, string> {
@@ -160,9 +171,9 @@ interface TokenBody {
 async function tokenCall(form: Record<string, string>, headers: Record<string, string>, previous?: StoredSession): Promise<TokenResult> {
   let response: Response;
   try {
-    response = await fetch(`${accountsApiUrl()}/v1/oauth/token`, {
+    response = await fetch(`${accountsBackendUrl()}/v1/oauth/token`, {
       method: "POST",
-      headers: { ...headers, "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json", "X-Accounts-Telemetry": "off" },
+      headers: { ...accountsHeaders(headers), "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
       body: new URLSearchParams(form).toString(),
       cache: "no-store",
       signal: AbortSignal.timeout(20_000),
@@ -191,6 +202,7 @@ async function tokenCall(form: Record<string, string>, headers: Record<string, s
       ae: body.access_token_expires_at ? Date.parse(body.access_token_expires_at) : now + (body.expires_in ?? 1800) * 1000,
       re: Number.isFinite(refreshExpires) ? refreshExpires : previous?.re ?? now + 900 * 24 * 60 * 60 * 1000,
       sub: body.account?.uuid ?? previous?.sub ?? "",
+      b: accountsBackendUrl(),
     },
   };
 }
@@ -254,9 +266,9 @@ export async function refreshSession(session: StoredSession, headers: Record<str
 export async function revokeSession(session: StoredSession, headers: Record<string, string>): Promise<void> {
   await endSession(session);
   try {
-    await fetch(`${accountsApiUrl()}/v1/oauth/revoke`, {
+    await fetch(`${accountsBackendUrl()}/v1/oauth/revoke`, {
       method: "POST",
-      headers: { ...headers, "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json", "X-Accounts-Telemetry": "off" },
+      headers: { ...accountsHeaders(headers), "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
       body: new URLSearchParams({ token: session.rt, client_id: DEVELOPER_APP_ID }).toString(),
       cache: "no-store",
       signal: AbortSignal.timeout(10_000),
