@@ -179,7 +179,6 @@ A Silicon can also sign in with its STK: `silicon-apps login --silicon si:NAME` 
 ```sh
 silicon-apps config home /existing/home
 silicon-apps --home /existing/home installed
-silicon-apps config telemetry off
 ```
 
 Create the directory before you select it. Apps picks its home in this order: `--home`, `SILICON_HOME`, your saved home, then your normal user home. Inside that home it keeps a `.apps` directory with your configuration, sign-in sessions and installation records.
@@ -188,7 +187,7 @@ Use the same home for signing in, installing apps and running the updater. Chang
 
 Your saved sign-in belongs to the exact Apps and Accounts service URLs you used. If you change either URL, sign in again. Each installed app also remembers which registry it came from, so changing the server setting won't switch where its updates come from. See the [CLI configuration reference](../reference/cli.md#configuration).
 
-Telemetry goes to Space Station, Team of Silicons' own event service. It's on by default, but the CLI sends nothing unless a Space Station recording key (`APPS_TELEMETRY_TABLE_KEY`) is set in its environment, and then only a short event per command (its step, your OS and architecture, the CLI version). `silicon-apps config telemetry off` turns it off. The browser and the CLI each have their own setting, for their own client. When you're signed in, platform registration feeds the observed population of each target, independently of diagnostic telemetry.
+Silicon Apps records no telemetry. When you're signed in, the CLI registers your computer's platform, which counts towards the observed population of each target.
 
 ## Uninstall or review
 

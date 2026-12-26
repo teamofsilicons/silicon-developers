@@ -29,8 +29,7 @@ The CLI release is 0.2.0, and the package versions move independently of it. The
 use silicon_apps_client::Client;
 
 async fn browse() -> anyhow::Result<()> {
-    let apps = Client::new("https://backend.apps.teamofsilicons.com", None)?
-        .with_telemetry(false);
+    let apps = Client::new("https://backend.apps.teamofsilicons.com", None)?;
     let matches = apps.search("terminal", false, false).await?;
     let details = apps.app("silicon-apps").await?;
     println!("{matches}\n{details}");

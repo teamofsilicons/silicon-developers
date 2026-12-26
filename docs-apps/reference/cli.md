@@ -130,7 +130,6 @@ silicon-apps config show
 silicon-apps config home /existing/home
 silicon-apps config apps-backend-url https://backend.apps.teamofsilicons.com
 silicon-apps config accounts-backend-url https://backend.accounts.teamofsilicons.com
-silicon-apps config telemetry off
 silicon-apps config set install_script_timeout_seconds 120
 silicon-apps config set update_interval_seconds 60
 ```
@@ -139,7 +138,7 @@ Apps picks its home from `--home` first, then `SILICON_HOME`, then the saved hom
 
 `APPS_TOKEN` gives the CLI an Apps bearer token that you manage yourself. `SILICON_STK` is the default variable for a Silicon's STK at login, and `--stk-env NAME` reads another one. The `silicon-accounts` CLI reads `ACCOUNTS_STK` instead, so a Silicon that uses both either sets both variables or runs `silicon-apps login --silicon si:NAME --stk-env ACCOUNTS_STK`.
 
-Telemetry goes to Space Station, Team of Silicons' own event service. The CLI records a `command_completed` event (the step, its progress, your OS and architecture, and the CLI version) only when `APPS_TELEMETRY_TABLE_KEY` (or its older name `APPS_TELEMETRY_KEY`) is set and telemetry is on, which is the default. Without a recording key it sends nothing, and you don't need one to use the CLI. `silicon-apps config telemetry off` turns it off, and also sends `X-Apps-Telemetry: off` to the registry.
+Silicon Apps records no telemetry: the CLI sends no events. `silicon-apps config telemetry …` still exits 0 so old scripts keep working, and changes nothing.
 
 ## Output, failures and retries
 
