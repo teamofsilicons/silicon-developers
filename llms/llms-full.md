@@ -4454,8 +4454,8 @@ curl -s -X POST https://accounts.teamofsilicons.com/v1/silicons \
   "stk": "stk-08708e31e274",
   "request": { "id": "01a11434-d064-7378-81da-3da681e7b6b8", "kind": "initial", "status": "pending",
                "custodian": "s***@example.com", "expires_at": "2026-10-21T02:32:47.969Z" },
-  "request_token": "sarq_8K1EmV-PehKfcIKOARWmdLQH3n3jjnKcUYAyRQtYjzc",
-  "webhook_secret": "whsec_qJSJ8t7NKvzI528yBKXce_HkzO71Y31sL5mULCu5f0I"
+  "request_token": "sarq_example-only-not-a-real-token",
+  "webhook_secret": "whsec_example-only-not-a-real-secret"
 }
 ```
 
@@ -6046,7 +6046,7 @@ curl -s -u "briefcase:$BRIEFCASE_APP_SECRET" \
   -d '{"url":"https://briefcase.example/webhooks/accounts"}'
 ```
 
-The first time, it answers `{"secret":"whsec_W1R3u9l25YmDv906DMbhc4REXN-rdU9Bio7vVGFFJQ8","url":"https://briefcase.example/webhooks/accounts","events":null}`: save the secret right then, it's shown once, and since this is a new webhook with no `events`, it gets every update. Saving it again, say to `https://briefcase.example/webhooks/accounts-v2`, answers `{"secret":null,"url":"https://briefcase.example/webhooks/accounts-v2","events":null}`: the same secret keeps signing and the picks stay. A retry with the same `Idempotency-Key` within 10 minutes gives you the same answer, and the same goes for rotating and generating; a retried test queues no second ping. The URL must be absolute, without a `#fragment` or credentials, at most 2048 characters, and in production `https` on a public address.
+The first time, it answers `{"secret":"whsec_example-only-not-a-real-secret","url":"https://briefcase.example/webhooks/accounts","events":null}`: save the secret right then, it's shown once, and since this is a new webhook with no `events`, it gets every update. Saving it again, say to `https://briefcase.example/webhooks/accounts-v2`, answers `{"secret":null,"url":"https://briefcase.example/webhooks/accounts-v2","events":null}`: the same secret keeps signing and the picks stay. A retry with the same `Idempotency-Key` within 10 minutes gives you the same answer, and the same goes for rotating and generating; a retried test queues no second ping. The URL must be absolute, without a `#fragment` or credentials, at most 2048 characters, and in production `https` on a public address.
 
 After a rotation the new secret signs every delivery, retries and replays included, and the old one stops at once. Deploy the new secret right away and keep accepting the previous one for a few minutes, since an attempt signed just before the rotation can still be on its way. Deliveries refused in between aren't lost; we retry them on the usual schedule.
 
