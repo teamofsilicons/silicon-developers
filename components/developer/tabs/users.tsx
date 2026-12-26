@@ -7,17 +7,17 @@
  */
 import { useEffect, useId, useMemo, useState, type MouseEvent } from "react";
 import { Users } from "lucide-react";
-import { Alert } from "@/components/silicon-ui/alert/alert";
-import { Avatar } from "@/components/silicon-ui/avatar/avatar";
-import { Badge } from "@/components/silicon-ui/badge/badge";
-import { Button } from "@/components/silicon-ui/button/button";
-import { CopyButton } from "@/components/silicon-ui/copy-button/copy-button";
-import { Drawer, DrawerContent } from "@/components/silicon-ui/drawer/drawer";
-import { EmptyState } from "@/components/silicon-ui/empty-state/empty-state";
-import { FilterToolbar, type FilterChip, type FilterField } from "@/components/silicon-ui/filter-toolbar/filter-toolbar";
-import { SearchField } from "@/components/silicon-ui/search-field/search-field";
-import { Skeleton } from "@/components/silicon-ui/skeleton/skeleton";
-import { SortableDataTable, type DataColumn } from "@/components/silicon-ui/sortable-data-table/sortable-data-table";
+import { Alert } from "@teamofsilicons/silicon-ui/alert";
+import { Avatar } from "@teamofsilicons/silicon-ui/avatar";
+import { Badge } from "@teamofsilicons/silicon-ui/badge";
+import { Button } from "@teamofsilicons/silicon-ui/button";
+import { CopyButton } from "@teamofsilicons/silicon-ui/copy-button";
+import { Drawer, DrawerContent } from "@teamofsilicons/silicon-ui/drawer";
+import { EmptyState } from "@teamofsilicons/silicon-ui/empty-state";
+import { FilterToolbar, type FilterChip, type FilterField } from "@teamofsilicons/silicon-ui/filter-toolbar";
+import { SearchField } from "@teamofsilicons/silicon-ui/search-field";
+import { Skeleton } from "@teamofsilicons/silicon-ui/skeleton";
+import { SortableDataTable, type DataColumn } from "@teamofsilicons/silicon-ui/sortable-data-table";
 import { SkeletonBlock } from "@/components/foundation/feedback/skeleton-block";
 import { DescriptionItem, DescriptionList, Surface } from "@/components/foundation/layout/layout";
 import type { AccountKind, AppUser, AppUserStatus, MembershipSource } from "@/lib/api/types";

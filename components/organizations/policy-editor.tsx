@@ -3,10 +3,10 @@ import {usePeople,safePhoto} from "@/components/people/api";
 import {fuzzyMatch} from "@/components/people/ranking";
 /* eslint-disable @next/next/no-img-element -- Organization directory pictures are rendered without exposing tokens. */
 import {useId,useState} from "react";
-import {Button} from "@/components/silicon-ui/button/button";
-import {Input} from "@/components/silicon-ui/input/input";
-import {Select} from "@/components/silicon-ui/select/select";
-import {Alert} from "@/components/silicon-ui/alert/alert";
+import {Button} from "@teamofsilicons/silicon-ui/button";
+import {Input} from "@teamofsilicons/silicon-ui/input";
+import {Select} from "@teamofsilicons/silicon-ui/select";
+import {Alert} from "@teamofsilicons/silicon-ui/alert";
 import {type Directory,type Grant,type Permission,type ResourceKind,type ResourcePolicy,type Subject,useOrganizationDirectory} from "./api";
 import styles from "./policies.module.css";
 
@@ -44,7 +44,7 @@ export function GrantsEditor({value,onChange,directory,resource=false}:{value:Gr
 }
 function AudienceList({label,value,onChange,directory}:{label:string;value:Subject[];onChange:(value:Subject[])=>void;directory:Directory}) {
   const [selected,setSelected]=useState<Subject|null>(null);
-  return <div className={styles.stack}><h4>{label}</h4><ul>{value.map(subject=><li key={subjectKey(subject)} className={styles.row}><span>{subjectName(directory,subject)}</span><Button size="sm" variant="ghost" onClick={()=>onChange(value.filter(s=>subjectKey(s)!==subjectKey(subject)))}>Remove</Button></li>)}</ul><SubjectPicker directory={directory} value={selected} onChange={setSelected} label={label}/><Button variant="secondary" disabled={!selected||value.some(s=>selected&&subjectKey(s)===subjectKey(selected))} onClick={()=>{if(selected){onChange([...value,selected]);setSelected(null);}}}>Add to {label.toLowerCase()}</Button></div>;
+  return <div className={styles.stack}><h4>{label}</h4><ul>{value.map(subject=><li key={subjectKey(subject)} className={styles.row}><span>{subjectName(directory,subject)}</span><Button size="sm" variant="ghost" onClick={()=>onChange(value.filter(s=>subjectKey(s)!==subjectKey(subject)))}>Remove</Button></li>)}</ul><SubjectPicker directory={directory} value={selected} onChange={setSelected} label={label}/><Button variant="secondary" disabled={!selected||value.some(s=>selected&&subjectKey(s)===subjectKey(selected))} onClick={()=>{if(selected){onChange([...value,selected]);setSelected(null);}}}>{`Add to ${label.toLowerCase()}`}</Button></div>;
 }
 export function ResourceAccessEditor({org,value,onSave,canManage}:{org:string;value:ResourcePolicy;onSave:(value:ResourcePolicy)=>Promise<void>;canManage:boolean}) {
   const directory=useOrganizationDirectory(org),[draft,setDraft]=useState(value),[busy,setBusy]=useState(false),[error,setError]=useState<string|null>(null),[saved,setSaved]=useState(false);

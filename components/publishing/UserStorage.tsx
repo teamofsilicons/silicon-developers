@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { Select } from "@/components/silicon-ui/select/select";
+import { Select } from "@teamofsilicons/silicon-ui/select";
 import { api, clearPublishingDraft, keepPublishingDraft, publishingDraft, useMutation } from "./api";
 import { Button, ErrorNotice, Input, Section, Textarea } from "./ui";
 import type { App } from "./types";

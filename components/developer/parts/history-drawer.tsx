@@ -7,13 +7,13 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { History, RotateCcw } from "lucide-react";
-import { Alert } from "@/components/silicon-ui/alert/alert";
-import { Badge } from "@/components/silicon-ui/badge/badge";
-import { Button } from "@/components/silicon-ui/button/button";
-import { Drawer, DrawerContent } from "@/components/silicon-ui/drawer/drawer";
-import { EmptyState } from "@/components/silicon-ui/empty-state/empty-state";
-import SegmentedControl from "@/components/silicon-ui/segmented-control/segmented-control";
-import { Skeleton } from "@/components/silicon-ui/skeleton/skeleton";
+import { Alert } from "@teamofsilicons/silicon-ui/alert";
+import { Badge } from "@teamofsilicons/silicon-ui/badge";
+import { Button } from "@teamofsilicons/silicon-ui/button";
+import { Drawer, DrawerContent } from "@teamofsilicons/silicon-ui/drawer";
+import { EmptyState } from "@teamofsilicons/silicon-ui/empty-state";
+import SegmentedControl from "@teamofsilicons/silicon-ui/segmented-control";
+import { Skeleton } from "@teamofsilicons/silicon-ui/skeleton";
 import type { ConfigHistoryItem } from "@/lib/api/types";
 import { formatDateTime, formatRelative } from "@/lib/format";
 import { notify } from "@/lib/notify";

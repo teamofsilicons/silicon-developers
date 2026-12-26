@@ -78,7 +78,7 @@ snippets to embed sign-in). The same app workspace also creates apps, saves seve
 
 Your apps combines all pages of the Accounts configuration list and the Silicon Apps author list. Publishing-only apps, including Silicon Accounts itself, expose Publishing, Releases, Authors, History and Settings after Silicon Apps confirms authorship. Their protected Accounts configuration remains inaccessible; publishing authorship does not grant access to it.
 
-Next.js 16 (App Router, Turbopack) with React 19 and TypeScript in strict mode, pnpm, Silicon UI (copied from its registry into `components/silicon-ui/`), TanStack Query. The
+Next.js 16 (App Router, Turbopack) with React 19 and TypeScript in strict mode, pnpm, Silicon UI (the npm package `@teamofsilicons/silicon-ui`), TanStack Query. The
 product contract is [UNDERSTANDING.md](https://github.com/teamofsilicons/silicon-accounts/blob/main/understanding/UNDERSTANDING.md) in silicon-accounts (never edited here); nothing in this app overrides it. Documentation sources are bundled at build time.
 
 **Merging to `main` publishes this site.** Vercel (project `silicon-developers`, team `shubham-guptas-projects-7ecb7811`) builds `main` and serves it at https://developers.teamofsilicons.com; every other pushed branch gets a preview address. To undo a bad release, promote the previous deployment there. How it is wired, and how to go back to the old host: "Front ends on Vercel" in silicon-accounts' [deploy/README.md](https://github.com/teamofsilicons/silicon-accounts/blob/main/deploy/README.md).
@@ -268,7 +268,7 @@ checking pages with curl or a browser without the hosted sign-in.
 | Agent files | `/llms.txt`, `/llms-full.txt`, `/robots.txt`, `/sitemap.xml`, `/.well-known/agent.json`, `/.well-known/security.txt`, `/openapi.json`, `/manifest.webmanifest` | `app/<file>/route.ts`, `lib/agent/`, `llms/` (the Carbon's own text) |
 | Status | public `/status` and its JSON twin `/status.json` | `app/(public)/status/`, `app/status.json/`, `components/status/`, `lib/status.ts` |
 | Public JSON API | `/api/docs`, `/api/docs/search`, `/api/docs/pages`, `/api/docs/pages/{product}/{path}` | `app/api/docs/`, `lib/docs/api.ts`, `lib/server/rate-limit.ts` |
-| Copied from `web/` and adapted | Silicon UI, the foundation (layout, branding runtime, squircles, theme, providers), the API client and hooks | `components/silicon-ui/`, `components/foundation/`, `lib/` |
+| Copied from `web/` and adapted | The foundation (layout, branding runtime, squircles, theme, providers), the API client and hooks | `components/foundation/`, `lib/` |
 
 The copied parts started as `web/`'s and are now this app's own: change them here, with the same rules (squircles,
 tokens, Carbons/Silicons vocabulary, errors in the server's words). `lib/api/http.ts` maps the API's paths onto the BFF
@@ -400,13 +400,21 @@ Interfaces are managed at `/interfaces`: creation and one-time secret display, i
   `LEGACY_DARK`), the site's faces for an app that kept the Silicon look (`data-look="silicon"`). The Pages tab's colour
   fields show the palette the hosted pages paint, so saving the Pages tab of an app that kept the warm defaults stores
   the new ones.
-- Arc's local edits here (beyond `web/README.md`'s list): layers opened from plain state (no Radix Trigger: the dialogs,
-  drawers and the ⌘K palette) return focus to what opened them (`components/silicon-ui/lib/return-focus.ts`); radio cards,
-  the colour picker, accordions, chip groups, code blocks and copy fields show keyboard focus in fills and edges; the
-  palette's Esc button is named "Esc: close the command palette"; badge tints are opaque (every tone 4.5:1 at 11 px).
 
-### Silicon UI registry (2026-10-10)
+### Silicon UI (npm package since 2026-12-26)
 
-Components and their CSS now come from https://ui.teamofsilicons.com/r/{name}.json, with `silicon-foundation` imported once at the root. `components/silicon-ui/registry-manifest.json` records every upstream source checksum. The registry supplies native squircle geometry, semantic spacing and visible keyboard focus. Application tokens retain the configured brand colors. Local adaptations retain dialog focus return and nested Escape priority, combobox keyboard behavior, whole international phone-number entry, and timeline pagination announcements; they live beside the registry source and must survive future updates. Existing custom application surfaces retain their squircle fallback. Historical Arc notes above describe these original application adaptations.
+Components and their CSS come from the npm package `@teamofsilicons/silicon-ui`, at an exact version in `package.json`.
+Until 2026-12-26 they were a copy in this repository. An update is a new version number: read the package's
+[changelog](https://github.com/teamofsilicons/silicon-ui/blob/main/CHANGELOG.md) first.
 
-Silicon UI local keyboard fix: ConfirmMorph preserves its pointer re-arming delay, but a separate keyboard activation can confirm immediately. This retains the established revocation flow and is covered by the developer app-verification keyboard regression. Hosted branding also maps round/sharp/squircle corners to Silicon UI tokens and keeps soft/outline primary actions.
+- `app/layout.tsx` imports the package's `styles.css` first and this site's own styles after it, so the colours, fonts
+  and other tokens in `styles/tokens.css` win.
+- The package does not export its components' style files. Use a component, or a style of this site's own.
+- Our earlier changes to the copy (focus going back to what opened a layer, Escape closing the innermost layer first,
+  keyboard use of the combobox and of ConfirmMorph, whole phone numbers, quiet older rows in the timeline) are part of
+  the package now. Two things stay ours: profile photos and the account menu's button are squircles
+  (`--avatar-radius` and `--avatar-corner-shape` in `styles/tokens.css`, `.accountMenu` in the shell's styles).
+- "Try again" on the error page and the docs' copy button are plain markup with this site's own styles, so they
+  bring no motion library into the public pages.
+- `motion` is 14 here while Silicon UI 0.10.0 brings 13 along, so both are loaded until the package accepts 14.
+- App branding maps round, sharp and squircle corners to Silicon UI's tokens and keeps soft and outline primary actions.

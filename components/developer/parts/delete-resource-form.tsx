@@ -2,8 +2,8 @@
 
 import { useState, type ReactNode } from "react";
 import { Section, Stack } from "@/components/foundation/layout/layout";
-import { Button } from "@/components/silicon-ui/button/button";
-import { Input } from "@/components/silicon-ui/input/input";
+import { Button } from "@teamofsilicons/silicon-ui/button";
+import { Input } from "@teamofsilicons/silicon-ui/input";
 
 type Props = {
   kind: "app" | "interface";
@@ -28,7 +28,7 @@ export function DeleteResourceForm({ kind, id, description, pending, disabled, e
         <Input label={`Type ${id} to confirm deletion`} value={confirmation}
           onChange={event => setConfirmation(event.target.value)} disabled={pending || disabled} />
         {error}
-        <div><Button type="submit" variant="danger" disabled={!canDelete} loading={pending}>Delete {kind}</Button></div>
+        <div><Button type="submit" variant="danger" disabled={!canDelete} loading={pending}>{`Delete ${kind}`}</Button></div>
       </Stack>
     </form>
   </Section>;

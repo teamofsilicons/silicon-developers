@@ -14,9 +14,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ViewTransition, useCallback, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { ArrowUpRight, ShieldCheck, Mail, BookOpen, Boxes, CircleUserRound, LogOut, Search } from "lucide-react";
-import { Alert } from "@/components/silicon-ui/alert/alert";
-import { Button } from "@/components/silicon-ui/button/button";
-import { UserMenu, type UserMenuUser } from "@/components/silicon-ui/user-menu/user-menu";
+import { Alert } from "@teamofsilicons/silicon-ui/alert";
+import { Button } from "@teamofsilicons/silicon-ui/button";
+import { UserMenu, type UserMenuUser } from "@teamofsilicons/silicon-ui/user-menu";
 import { SkeletonBlock } from "@/components/foundation/feedback/skeleton-block";
 import { openCommandPalette, toggleCommandPalette, useCommandPaletteOpen, useRegisterCommands } from "@/lib/commands";
 import { navigationType, paths } from "@/lib/navigation";
@@ -178,6 +178,7 @@ export function DeveloperShell({ children }: { children: ReactNode }) {
             <UserMenu
               user={user}
               showTheme={false}
+              className={styles.accountMenu}
               onSignOut={menuSignOut}
               align="end"
               items={[

@@ -1,13 +1,13 @@
 "use client";
 
 /**
- * A page crashed while rendering: say so plainly, keep the digest for a report, and offer to try again. Plain elements
- * in Arc's button styles (no motion library): this boundary is part of every page's script, the public pages included.
+ * A page crashed while rendering: say so plainly, keep the digest for a report, and offer to try again. "Try again" is a
+ * plain <button> with this site's own style, not Silicon UI's Button, which brings the motion library: this boundary is
+ * part of every page's script, the public pages included.
  */
 import { useEffect } from "react";
 import { RotateCcw } from "lucide-react";
-import buttonStyles from "@/components/silicon-ui/button/button.module.css";
-import linkStyles from "@/components/foundation/button-link.module.css";
+import { ButtonLink } from "@teamofsilicons/silicon-ui/button-link";
 import styles from "./status-page.module.css";
 
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
@@ -24,8 +24,8 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
           <code>silicon-accounts report</code>.
         </p>
         <div className={styles.actions}>
-          <button type="button" data-sq="surface" className={`${buttonStyles.button} ${buttonStyles.secondary} ${buttonStyles.md}`} onClick={reset}>Try again</button>
-          <a href="/" data-sq="surface" className={`${buttonStyles.button} ${buttonStyles.ghost} ${buttonStyles.md} ${linkStyles.link}`}>Go to the home page</a>
+          <button type="button" data-sq="surface" className={styles.again} onClick={reset}>Try again</button>
+          <ButtonLink href="/" data-sq="surface" variant="ghost">Go to the home page</ButtonLink>
         </div>
         {error.digest ? <p className={styles.details}>Reference {error.digest}</p> : null}
       </div>

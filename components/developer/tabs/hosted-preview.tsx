@@ -18,12 +18,12 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion, type Variants } from "motion/react";
 import { KeyRound, Lock, Mail, Phone, Smartphone } from "lucide-react";
-import { Avatar } from "@/components/silicon-ui/avatar/avatar";
-import { Button } from "@/components/silicon-ui/button/button";
-import { Checkbox } from "@/components/silicon-ui/checkbox/checkbox";
-import { Input } from "@/components/silicon-ui/input/input";
-import { OtpInput } from "@/components/silicon-ui/otp-input/otp-input";
-import { motionTokens } from "@/components/silicon-ui/lib/motion-tokens";
+import { Avatar } from "@teamofsilicons/silicon-ui/avatar";
+import { Button } from "@teamofsilicons/silicon-ui/button";
+import { Checkbox } from "@teamofsilicons/silicon-ui/checkbox";
+import { Input } from "@teamofsilicons/silicon-ui/input";
+import { OtpInput } from "@teamofsilicons/silicon-ui/otp-input";
+import { motionTokens } from "@teamofsilicons/silicon-ui/motion-tokens";
 import { BrandAside, BrandPanel, BrandStage, BrandingScope, PoweredBy } from "@/components/foundation/branding/branding";
 import type { Branding, ContactField } from "@/lib/api/types";
 import { brandLogo, type PaintTheme } from "@/lib/branding/apply";

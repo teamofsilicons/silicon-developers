@@ -1,7 +1,7 @@
 'use client';
 import {useState} from 'react';
 import {useQueryClient} from '@tanstack/react-query';
-import {Button} from '@/components/silicon-ui/button/button';
+import {Button} from '@teamofsilicons/silicon-ui/button';
 import {contactsApi,useContacts} from './api';
 import {PersonField,PersonLabel,ContactEditor} from './person-field';
 import {mergePeople} from './ranking';

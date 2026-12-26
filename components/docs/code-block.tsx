@@ -11,7 +11,6 @@
  */
 import { ChevronDown, Copy, Check } from "lucide-react";
 import { highlight, languageLabel } from "@/lib/docs/highlight";
-import copyStyles from "@/components/silicon-ui/copy-button/copy-button.module.css";
 import styles from "./code-block.module.css";
 
 const LONG_LINES = 30;
@@ -21,10 +20,10 @@ function titleFrom(meta: string): string | null {
   return match ? (match[1] ?? match[2] ?? match[3] ?? "").trim() || null : null;
 }
 
-/** Arc's icon-only copy button, as markup: the island swaps data-state between idle and copied. */
+/** Silicon UI's icon-only copy button, as markup (its styles are in code-block.module.css): the island swaps data-state between idle and copied. */
 export function CopyCode({ label }: { label: string }) {
   return (
-    <button type="button" className={`${copyStyles.button} ${copyStyles.iconOnly} ${copyStyles.plain} ${styles.copy}`} data-copy="" data-js-only="" data-state="idle" aria-label={label} data-label={label}>
+    <button type="button" className={styles.copy} data-copy="" data-js-only="" data-state="idle" aria-label={label} data-label={label}>
       <span className={styles.copyIcon} aria-hidden="true">
         <Copy size={16} strokeWidth={1.75} data-icon="idle" />
         <Check size={16} strokeWidth={1.75} data-icon="copied" />

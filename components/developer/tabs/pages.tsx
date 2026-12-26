@@ -10,15 +10,15 @@
  */
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { History, RotateCcw, Upload } from "lucide-react";
-import { Badge } from "@/components/silicon-ui/badge/badge";
-import { Button } from "@/components/silicon-ui/button/button";
-import { ColorPicker } from "@/components/silicon-ui/color-picker/color-picker";
-import { Input } from "@/components/silicon-ui/input/input";
-import { Textarea } from "@/components/silicon-ui/textarea/textarea";
-import { RadioCards, type RadioCardOption } from "@/components/silicon-ui/radio-cards/radio-cards";
-import SegmentedControl from "@/components/silicon-ui/segmented-control/segmented-control";
-import { Select } from "@/components/silicon-ui/select/select";
-import { Switch } from "@/components/silicon-ui/switch/switch";
+import { Badge } from "@teamofsilicons/silicon-ui/badge";
+import { Button } from "@teamofsilicons/silicon-ui/button";
+import { ColorPicker } from "@teamofsilicons/silicon-ui/color-picker";
+import { Input } from "@teamofsilicons/silicon-ui/input";
+import { Textarea } from "@teamofsilicons/silicon-ui/textarea";
+import { RadioCards, type RadioCardOption } from "@teamofsilicons/silicon-ui/radio-cards";
+import SegmentedControl from "@teamofsilicons/silicon-ui/segmented-control";
+import { Select } from "@teamofsilicons/silicon-ui/select";
+import { Switch } from "@teamofsilicons/silicon-ui/switch";
 import { useTheme } from "@/components/foundation/theme/use-theme";
 import type { BrandFont, BrandLayout, Palette } from "@/lib/api/types";
 import { resolveBrandTheme, type PaintTheme } from "@/lib/branding/apply";

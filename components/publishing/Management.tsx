@@ -1,6 +1,6 @@
 "use client";
 import { OrganizationAuthors, organizationInviteTarget } from "@/components/organizations/organization-authors";
-import SegmentedControl from "@/components/silicon-ui/segmented-control/segmented-control";
+import SegmentedControl from "@teamofsilicons/silicon-ui/segmented-control";
 import {PersonField, SavedPerson} from "@/components/people/person-field";
 
 import { useState } from "react";

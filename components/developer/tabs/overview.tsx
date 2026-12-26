@@ -7,9 +7,9 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { ArrowRight, CircleAlert, Code, KeyRound, ListChecks, Palette, ShieldCheck, Upload, Users, Webhook, Workflow } from "lucide-react";
-import { Badge } from "@/components/silicon-ui/badge/badge";
-import { CopyButton } from "@/components/silicon-ui/copy-button/copy-button";
-import { MetricCard } from "@/components/silicon-ui/metric-card/metric-card";
+import { Badge } from "@teamofsilicons/silicon-ui/badge";
+import { CopyButton } from "@teamofsilicons/silicon-ui/copy-button";
+import { MetricCard } from "@teamofsilicons/silicon-ui/metric-card";
 import { ButtonLink } from "@/components/foundation/button-link";
 import { DescriptionItem, DescriptionList, Section, Surface } from "@/components/foundation/layout/layout";
 import { FIELD_LABELS, formatCount, formatDate, plural } from "@/lib/format";
