@@ -54,7 +54,7 @@ export function PageSkeleton() {
 
 const PAGE_CLASSES = { "nav-forward": "page-forward", "nav-back": "page-back", "nav-fade": "page-fade", default: "page-fade" };
 
-/** The accounts site (from /v1/meta), where a Carbon manages their own account. */
+/** The accounts site (from /meta), where a Carbon manages their own account. */
 export function accountsUrlOf(publicUrl: string | undefined): string {
   return publicUrl?.replace(/\/+$/, "") || ADDRESSES.accounts;
 }

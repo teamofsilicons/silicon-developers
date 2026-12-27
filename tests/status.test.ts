@@ -24,7 +24,7 @@ function fakeFetch(table: Record<string, Response | "hang" | "refuse">, calls: s
 
 const healthy = () => ({
   "https://backend.accounts.teamofsilicons.com/readyz": json(200, { database: "ok" }),
-  "https://backend.accounts.teamofsilicons.com/v1/meta": json(200, { name: "Silicon Accounts", version: "0.4.0" }),
+  "https://backend.accounts.teamofsilicons.com/meta": json(200, { name: "Silicon Accounts", version: "0.4.0" }),
   "https://backend.apps.teamofsilicons.com/health": json(200, { service: "silicon-apps", status: "ok", version: "0.1.2" }),
   [`${SELF}/openapi.json`]: json(200, { openapi: "3.1.0" }),
 });

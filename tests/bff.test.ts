@@ -23,7 +23,7 @@ test("a sealed value opens only for its purpose and secret", () => {
 test("return paths stay on this site and off the sign-in routes", () => {
   assert.equal(safeReturnPath("/apps/briefcase/flows?x=1#y"), "/apps/briefcase/flows?x=1#y");
   assert.equal(safeReturnPath("https://evil.example/x"), "/");
-  assert.equal(safeReturnPath("//evil.example/x"), "/");
+  assert.equal(safeReturnPath("/evil.example/x"), "/");
   assert.equal(safeReturnPath("/\\evil.example"), "/");
   assert.equal(safeReturnPath("/\t/evil.example/x"), "/");
   assert.equal(safeReturnPath("javascript:alert(1)"), "/");
@@ -34,17 +34,17 @@ test("return paths stay on this site and off the sign-in routes", () => {
 });
 
 test("the proxy forwards only the developer audience's routes", () => {
-  assert.deepEqual(proxyRoute("meta", "GET"), { path: "v1/meta", kind: "public" });
-  assert.deepEqual(proxyRoute("apps/briefcase/public", "GET"), { path: "v1/apps/briefcase/public", kind: "public" });
+  assert.deepEqual(proxyRoute("meta", "GET"), { path: "meta", kind: "public" });
+  assert.deepEqual(proxyRoute("apps/briefcase/public", "GET"), { path: "apps/briefcase/public", kind: "public" });
   assert.deepEqual(proxyRoute(".well-known/openid-configuration", "GET"), { path: ".well-known/openid-configuration", kind: "public" });
-  assert.deepEqual(proxyRoute("me", "GET"), { path: "v1/me", kind: "account" });
-  assert.deepEqual(proxyRoute("me/owned-apps", "GET"), { path: "v1/me/owned-apps", kind: "account" });
-  assert.deepEqual(proxyRoute("me/app-verifications", "GET"), { path: "v1/me/app-verifications", kind: "account" });
+  assert.deepEqual(proxyRoute("me", "GET"), { path: "me", kind: "account" });
+  assert.deepEqual(proxyRoute("me/owned-apps", "GET"), { path: "me/owned-apps", kind: "account" });
+  assert.deepEqual(proxyRoute("me/app-verifications", "GET"), { path: "me/app-verifications", kind: "account" });
   assert.equal(proxyRoute("me/app-verifications", "POST"), null);
   assert.equal(proxyRoute("me/app-verifications/other", "GET"), null);
-  assert.deepEqual(proxyRoute("apps/briefcase/proofs/example/history", "GET"), { path: "v1/apps/briefcase/proofs/example/history", kind: "account" });
-  assert.deepEqual(proxyRoute("apps/briefcase/signin-config", "PATCH"), { path: "v1/apps/briefcase/signin-config", kind: "account" });
-  assert.deepEqual(proxyRoute("apps/briefcase/proofs/app-verification", "POST"), { path: "v1/apps/briefcase/proofs/app-verification", kind: "account" });
+  assert.deepEqual(proxyRoute("apps/briefcase/proofs/example/history", "GET"), { path: "apps/briefcase/proofs/example/history", kind: "account" });
+  assert.deepEqual(proxyRoute("apps/briefcase/signin-config", "PATCH"), { path: "apps/briefcase/signin-config", kind: "account" });
+  assert.deepEqual(proxyRoute("apps/briefcase/proofs/app-verification", "POST"), { path: "apps/briefcase/proofs/app-verification", kind: "account" });
   assert.equal(proxyRoute("me", "PATCH"), null, "the account itself is never changed through the developer site");
   assert.equal(proxyRoute("me/apps", "GET"), null);
   assert.equal(proxyRoute("me/silicons", "GET"), null);
@@ -52,7 +52,7 @@ test("the proxy forwards only the developer audience's routes", () => {
   assert.equal(proxyRoute("apps/briefcase/../../me", "GET"), null);
   assert.equal(proxyRoute("apps/briefcase/%2e%2e/x", "GET"), null);
   assert.equal(proxyRoute("apps/briefcase/a%2fb", "GET"), null);
-  assert.equal(proxyRoute("apps/briefcase//users", "GET"), null);
+  assert.equal(proxyRoute("apps/briefcase/users", "GET"), null);
   assert.equal(proxyRoute("apps/BRIEFCASE", "GET"), null);
   assert.equal(proxyRoute(".well-known/other", "GET"), null);
   assert.equal(proxyRoute("apps/briefcase/public", "POST"), null);

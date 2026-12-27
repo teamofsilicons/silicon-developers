@@ -1,6 +1,7 @@
 /** Sealed-session author proxy. The browser never receives an Accounts token. */
 import {NextRequest, NextResponse} from "next/server";
 import {interfacesBackendUrl} from "@/lib/endpoints";
+import {recordRequest} from "@/lib/health-metrics";
 import {interfacesHeaders} from "@/lib/server/interfaces";
 import {interfacesProxyRoute} from "@/lib/server/interfaces-routes";
 import {actionForAppsRefusal, signInStateAtAccounts} from "@/lib/server/apps-refusal";
@@ -15,6 +16,7 @@ function signedOut(clear = false) {const response = json(401, errorBody("signed_
 /** Vercel ends a function after five minutes; a single host has no such limit. */
 const uploadTimeout = () => process.env.VERCEL ? 285_000 : 1_800_000;
 async function handle(request: NextRequest): Promise<NextResponse> {
+  recordRequest("/api/interfaces/[...path]");
   const raw = request.nextUrl.pathname.slice("/api/interfaces/".length);
   const path = interfacesProxyRoute(raw, request.method);
   if (!path) return json(404, errorBody("not_proxied", "This Interfaces route is not part of the developer site.", "Use the interface management pages."));
@@ -34,7 +36,7 @@ async function handle(request: NextRequest): Promise<NextResponse> {
   };
   const failure = await refresh();
   if (failure) return failure;
-  const upload = request.method === "POST" && /^v1\/interfaces\/[^/]+\/uploads$/.test(path);
+  const upload = request.method === "POST" && /^interfaces\/[^/]+\/uploads$/.test(path);
   const uploadCategory = request.nextUrl.searchParams.get("category");
   if (upload && uploadCategory !== "image" && uploadCategory !== "release") return finish(json(400, errorBody("invalid_category", "Choose an image or release upload.", "Use the interface management pages.")));
   const uploadLimit = uploadCategory === "image" ? 10 * 1024 ** 2 : 512 * 1024 ** 2;

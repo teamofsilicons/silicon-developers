@@ -97,7 +97,7 @@ These settings are optional and do not replace your app's privacy policy or othe
 
 Open your saved app details and follow the documentation link as an interface creator would. Confirm that it is reachable, the examples match your current API, and any uploaded use cases and license are the ones you intend to share. Exercise your API with an app-specific token and verify that wrong-audience, expired and revoked tokens do not grant access; check resource permissions separately. Then complete the remaining [publishing steps](publish.md). Saving interface metadata does not publish the app or certify that your API works.
 
-For API clients that manage this metadata directly, send `PATCH /v1/apps/{app_id}` to `https://backend.apps.teamofsilicons.com` using the Apps author token and a fresh `Idempotency-Key`:
+For API clients that manage this metadata directly, send `PATCH /apps/{app_id}` to `https://backend.apps.teamofsilicons.com` using the Apps author token and a fresh `Idempotency-Key`:
 
 ```json
 {

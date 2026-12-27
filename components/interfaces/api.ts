@@ -49,6 +49,6 @@ export async function request<T>(path:string, options:{method?:string;body?:unkn
 
 /** Private media is fetched by the sealed-session BFF rather than exposing a token in the page. */
 export function mediaUrl(id:string, url:string):string {
-  try {const path = new URL(url).pathname; const match = path.match(/^\/v1\/interfaces\/([A-Za-z0-9_-]+)\/uploads\/([A-Za-z0-9_-]+)$/); return match && match[1] === id ? `/api/interfaces/interfaces/${id}/uploads/${match[2]}` : url;}
+  try {const path = new URL(url).pathname; const match = path.match(/^\/interfaces\/([A-Za-z0-9_-]+)\/uploads\/([A-Za-z0-9_-]+)$/); return match && match[1] === id ? `/api/interfaces/interfaces/${id}/uploads/${match[2]}` : url;}
   catch {return url;}
 }

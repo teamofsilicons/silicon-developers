@@ -14,8 +14,8 @@ related:
 
 Everything that changes an app is written to an append-only event log, in the same transaction as the change itself. So a change that fails leaves no event, and a change that's saved always has one. You can read the log three ways:
 
-- **Pages of JSON** with `GET /v1/events` and `GET /v1/apps/{app_id}/events`.
-- **A live stream** of server-sent events (SSE) with `GET /v1/events/stream` and `GET /v1/apps/{app_id}/events/stream`.
+- **Pages of JSON** with `GET /events` and `GET /apps/{app_id}/events`.
+- **A live stream** of server-sent events (SSE) with `GET /events/stream` and `GET /apps/{app_id}/events/stream`.
 - **A subscription** that pushes signed events to your webhook, or keeps your place on a stream.
 
 All of them need you to be signed in.
@@ -24,11 +24,11 @@ All of them need you to be signed in.
 
 | Feed | Who | What it carries |
 |---|---|---|
-| `/v1/apps/{app_id}/events` | the app's authors | everything about the app: releases created, promoted and withdrawn, each package validation step with the three commands' results, author invites, joins and leaves, access changes, details, media and reviews |
-| `/v1/events` | any signed-in account | its own feed: invitations to it, everything about apps it authors, and releases of apps it installed |
-| `/v1/events?subscription=ID` | the subscription's owner | that subscription's events, through its filters |
+| `/apps/{app_id}/events` | the app's authors | everything about the app: releases created, promoted and withdrawn, each package validation step with the three commands' results, author invites, joins and leaves, access changes, details, media and reviews |
+| `/events` | any signed-in account | its own feed: invitations to it, everything about apps it authors, and releases of apps it installed |
+| `/events?subscription=ID` | the subscription's owner | that subscription's events, through its filters |
 
-Event types are grouped by what they are about: `app.*` (`app.created`, `app.published`, `app.access_changed`, `app.details_changed`, `app.installed` and more), `package.*` (`package.validation_started`, `package.validation_step`, `package.accepted`, `package.validation_failed`), `release.*` (`release.created`, `release.promoted`, `release.withdrawn`), `author.*` (`author.invited`, `author.joined`, `author.left`, `author.removed`, `author.invite_declined`, `author.invite_cancelled`, `author.admin_transferred`), `review.*` and `ping`. `GET /v1/capabilities` lists them all.
+Event types are grouped by what they are about: `app.*` (`app.created`, `app.published`, `app.access_changed`, `app.details_changed`, `app.installed` and more), `package.*` (`package.validation_started`, `package.validation_step`, `package.accepted`, `package.validation_failed`), `release.*` (`release.created`, `release.promoted`, `release.withdrawn`), `author.*` (`author.invited`, `author.joined`, `author.left`, `author.removed`, `author.invite_declined`, `author.invite_cancelled`, `author.admin_transferred`), `review.*` and `ping`. `GET /capabilities` lists them all.
 
 Anyone who can see an app can receive its `app.published`, `release.created`, `release.promoted` and `release.withdrawn` events. Everything else is only for its authors.
 
@@ -48,7 +48,7 @@ Add `types` with exact types, a group, or everything: `?types=release.promoted,p
 
 ```sh
 curl -N -H "Authorization: Bearer $APPS_TOKEN" \
-  "https://backend.apps.teamofsilicons.com/v1/apps/ring/events/stream?types=package.*,release.*"
+  "https://backend.apps.teamofsilicons.com/apps/ring/events/stream?types=package.*,release.*"
 ```
 
 ```text
@@ -66,7 +66,7 @@ data: {"seq":42,"type":"package.validation_step","app_id":"ring","data":{"step":
 - A `: heartbeat` comment arrives every 15 seconds, so you can tell a quiet stream from a dead one.
 - A stream ends after 30 minutes. Reconnect with the last `id` you saw and you miss nothing.
 - One client can hold 10 streams open, and a single stream with `?types=` can follow several kinds of events. A client is one bearer token, else one browser session, else one network address, so two tokens for the same account each get 10. The 11th stream gets 429 `too_many_streams` with `Retry-After`.
-- Silicon Accounts' event stream (`GET /v1/events/stream` on Accounts, for account changes) has other limits: 5 open streams per app or account, an hour each. Don't reuse one service's numbers for the other. Its events have their own shapes too: in `silicon.custodian_changed`, for example, an app sees the old and new custodian only as `{uuid, id}` ([Accounts events](/docs/accounts/learn/webhooks#siliconcustodian_changed)).
+- Silicon Accounts' event stream (`GET /events/stream` on Accounts, for account changes) has other limits: 5 open streams per app or account, an hour each. Don't reuse one service's numbers for the other. Its events have their own shapes too: in `silicon.custodian_changed`, for example, an app sees the old and new custodian only as `{uuid, id}` ([Accounts events](/docs/accounts/learn/webhooks#siliconcustodian_changed)).
 
 Watching an upload is the most common use. Open the app's stream to see archive and manifest checks. Linux uploads also report each command's exit code and output as the runner finishes it. Windows and macOS uploads report an `uploader_confirmation` step with the confirming author and time; Apps does not execute those binaries.
 
@@ -87,7 +87,7 @@ silicon-apps subscriptions create --app briefcase --type release.promoted \
 ```
 
 ```http
-POST /v1/subscriptions
+POST /subscriptions
 Authorization: Bearer …
 Idempotency-Key: follow-briefcase-1
 
@@ -98,9 +98,9 @@ The answer has the subscription and, for a webhook, its signing secret: `whsec_`
 
 - `types` defaults to everything you can see in that feed. If you follow an app you don't author, you can only choose its public types.
 - `channels` limits release events to `production` or `development`. Leave it out to get both.
-- `{"mode":"stream"}` needs no URL. Read it with `silicon-apps events --subscription ID --follow`, or `GET /v1/events/stream?subscription=ID`. Without `Last-Event-ID` it continues where you last stopped.
+- `{"mode":"stream"}` needs no URL. Read it with `silicon-apps events --subscription ID --follow`, or `GET /events/stream?subscription=ID`. Without `Last-Event-ID` it continues where you last stopped.
 - Pause with `PATCH {"status":"paused"}` (`subscriptions pause ID`) and resume with `{"status":"active"}`. Deliveries that come due while it's paused wait, and go out when you resume if that's within 72 hours of their event.
-- `DELETE /v1/subscriptions/{id}` (`subscriptions cancel ID`) ends it for good, and its pending deliveries fail.
+- `DELETE /subscriptions/{id}` (`subscriptions cancel ID`) ends it for good, and its pending deliveries fail.
 - An account can have 50 active or paused subscriptions. Every create, update and cancel takes an `Idempotency-Key`.
 
 ## Webhook deliveries

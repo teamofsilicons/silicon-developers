@@ -125,7 +125,7 @@ be the blueprint's credential:
 
 ```sh
 az rest --method POST \
-  --uri "https://graph.microsoft.com/v1.0/applications/BLUEPRINT_OBJECT_ID/federatedIdentityCredentials" \
+  --uri "https://graph.microsoft.com/.0/applications/BLUEPRINT_OBJECT_ID/federatedIdentityCredentials" \
   --headers 'Content-Type=application/json' 'OData-Version=4.0' \
   --body '{
     "name": "si-scout",

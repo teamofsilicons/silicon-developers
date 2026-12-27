@@ -7,18 +7,18 @@
  *   ANY  apps/{id}, apps/{id}/…                                                            (the app's owner routes)
  */
 const APP = "[a-z0-9_-]{2,40}";
-const PUBLIC_GET = [/^v1\/meta$/, new RegExp(`^v1/apps/${APP}/public$`), /^\.well-known\/(openid-configuration|jwks\.json)$/];
-const ACCOUNT_GET = [/^v1\/me$/, /^v1\/me\/owned-apps$/, /^v1\/me\/app-verifications$/];
-const OWNER = new RegExp(`^v1/apps/${APP}(/[A-Za-z0-9._~%:@-]+)*$`);
+const PUBLIC_GET = [/^meta$/, new RegExp(`^apps/${APP}/public$`), /^\.well-known\/(openid-configuration|jwks\.json)$/];
+const ACCOUNT_GET = [/^me$/, /^me\/owned-apps$/, /^me\/app-verifications$/];
+const OWNER = new RegExp(`^apps/${APP}(/[A-Za-z0-9._~%:@-]+)*$`);
 
 export type ProxyKind = "public" | "account";
 
 /**
- * The upstream path (`v1/apps/briefcase/users`) for the part of the address after `/api/accounts/` (still
+ * The upstream path (`apps/briefcase/users`) for the part of the address after `/api/accounts/` (still
  * percent-encoded), and whether it carries the account's token; null when the BFF does not forward it.
  */
 export function proxyRoute(rest: string, method: string): { path: string; kind: ProxyKind } | null {
-  const path = rest.startsWith(".well-known/") ? rest : `v1/${rest}`;
+  const path = rest;
   const segments = path.split("/");
   if (segments.some(segment => segment === "" || segment === "." || segment === ".." || /%2e/i.test(segment) || /%2f/i.test(segment) || /%5c/i.test(segment))) return null;
   const verb = method.toUpperCase();
@@ -26,6 +26,6 @@ export function proxyRoute(rest: string, method: string): { path: string; kind: 
     if (PUBLIC_GET.some(pattern => pattern.test(path))) return { path, kind: "public" };
     if (ACCOUNT_GET.some(pattern => pattern.test(path))) return { path, kind: "account" };
   }
-  if (OWNER.test(path) && !/^v1\/apps\/[^/]+\/public$/.test(path)) return { path, kind: "account" };
+  if (OWNER.test(path) && !/^apps\/[^/]+\/public$/.test(path)) return { path, kind: "account" };
   return null;
 }

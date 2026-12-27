@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Looking up other apps by app id (GET /v1/apps/{app_id}/public, shared with the rest of the site through the query
+ * Looking up other apps by app id (GET /apps/{app_id}/public, shared with the rest of the site through the query
  * cache): their name and logo for proof audiences, and whether they exist and are active. Apps the Carbon already
  * knows (owned, or signed into) render at once without a request.
  */

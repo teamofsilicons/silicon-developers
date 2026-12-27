@@ -1,5 +1,5 @@
 /**
- * /api/accounts/* → {SILICON_ACCOUNTS_BACKEND_URL}/v1/*: the BFF proxy. The browser calls this origin with its sealed session
+ * /api/accounts/* → {SILICON_ACCOUNTS_BACKEND_URL}//*: the BFF proxy. The browser calls this origin with its sealed session
  * cookie; this handler unseals it, refreshes the access token when it is about to expire (or the API says it just did),
  * and calls the API with `Authorization: Bearer`. Tokens never reach the browser, and nothing but the API's answer
  * (status, JSON body, Retry-After, X-Request-Id) comes back.
@@ -12,6 +12,7 @@
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { accountsBackendUrl } from "@/lib/endpoints";
+import { recordRequest } from "@/lib/health-metrics";
 import { accountsHeaders } from "@/lib/server/accounts";
 import { readRequestBody } from "@/lib/server/request-body";
 import { proxyRoute } from "@/lib/server/routes";
@@ -73,6 +74,7 @@ async function relay(upstream: Response, session: StoredSession | null, rotated:
 }
 
 async function handle(request: NextRequest): Promise<NextResponse> {
+  recordRequest("/api/accounts/[...path]");
   const method = request.method.toUpperCase();
   const raw = request.nextUrl.pathname.startsWith(PREFIX) ? request.nextUrl.pathname.slice(PREFIX.length) : "";
   const target = proxyRoute(raw, method);

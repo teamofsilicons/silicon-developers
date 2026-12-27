@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Every change to an app's sign-in setup, newest first (GET /v1/apps/{app_id}/signin-config/history): who changed what,
+ * Every change to an app's sign-in setup, newest first (GET /apps/{app_id}/signin-config/history): who changed what,
  * when, from what to what. Secrets show only that they changed. "Undo in draft" puts the earlier values of one version
  * back into the editor's draft for review; nothing is saved until Save changes.
  */

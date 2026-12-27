@@ -10,7 +10,7 @@
  * This site's server calls backends only, never another site; it links people to pages. ADDRESSES are production's.
  * The functions give the ones this running site uses: a setting when there is one, read when a request comes in (never
  * while building), else production's (or, under `next dev`, the local stack's). Settings exist only on the server, so
- * call the functions there; client code gets the other sites' addresses from GET /v1/meta and falls back to ADDRESSES.
+ * call the functions there; client code gets the other sites' addresses from GET /meta and falls back to ADDRESSES.
  */
 export const ADDRESSES = {
   /** This site: canonical links, Open Graph, the agent files. */

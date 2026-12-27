@@ -24,8 +24,8 @@ const pageQuery = (query: PageQuery | undefined) => ({ limit: query?.limit, curs
 /* ------------------------------------------------- discovery ------------------------------------------------- */
 
 export const meta = {
-  /** `GET /v1/meta`: name, version, environment, public and Silicon Apps URLs, configured providers. */
-  get: (signal?: AbortSignal) => request<Meta>("/v1/meta", { signal }),
+  /** `GET /meta`: name, version, environment, public and Silicon Apps URLs, configured providers. */
+  get: (signal?: AbortSignal) => request<Meta>("/meta", { signal }),
   /** `GET /.well-known/openid-configuration`. */
   oidcDiscovery: () => request<OidcDiscovery>("/.well-known/openid-configuration"),
 };
@@ -33,46 +33,46 @@ export const meta = {
 /* --------------------------------------------- my account --------------------------------------------- */
 
 export const me = {
-  /** `GET /v1/me`: the full own view (Carbon or Silicon). */
-  get: (signal?: AbortSignal) => request<Me>("/v1/me", { signal }),
+  /** `GET /me`: the full own view (Carbon or Silicon). */
+  get: (signal?: AbortSignal) => request<Me>("/me", { signal }),
 
-  appProofs: (query?: ManagedAppProofsQuery) => request<Page<ManagedAppProof>>("/v1/me/app-verifications", {
+  appProofs: (query?: ManagedAppProofsQuery) => request<Page<ManagedAppProof>>("/me/app-verifications", {
     query: { ...pageQuery(query), app_id: query?.app_id, status: query?.status },
   }),
 
   /** Apps this Carbon owns (developer area). */
-  ownedApps: (query?: PageQuery) => request<Page<OwnedApp>>("/v1/me/owned-apps", { query: pageQuery(query) }),
+  ownedApps: (query?: PageQuery) => request<Page<OwnedApp>>("/me/owned-apps", { query: pageQuery(query) }),
 };
 
 /* --------------------------------------------------- apps --------------------------------------------------- */
 
 export const apps = {
-  /** `GET /v1/apps/{app_id}/public` (CORS *). */
-  public: (appId: string, signal?: AbortSignal) => request<AppPublic>(`/v1/apps/${seg(appId)}/public`, { signal }),
-  /** `GET /v1/apps/{app_id}`: config with secrets masked, webhook, stats. 403 not_app_owner / app_mismatch. */
-  get: (appId: string) => request<AppDetail>(`/v1/apps/${seg(appId)}`),
+  /** `GET /apps/{app_id}/public` (CORS *). */
+  public: (appId: string, signal?: AbortSignal) => request<AppPublic>(`/apps/${seg(appId)}/public`, { signal }),
+  /** `GET /apps/{app_id}`: config with secrets masked, webhook, stats. 403 not_app_owner / app_mismatch. */
+  get: (appId: string) => request<AppDetail>(`/apps/${seg(appId)}`),
   accountVerification: {
-    get: (appId: string) => request<AccountVerificationRequestState>(`/v1/apps/${seg(appId)}/account-verification-request`),
-    submit: (appId: string, reason: string, options?: CallOptions) => request<AccountVerificationRequestResult>(`/v1/apps/${seg(appId)}/account-verification-request`, { method: "POST", body: { reason }, idempotencyKey: options?.idempotencyKey }),
+    get: (appId: string) => request<AccountVerificationRequestState>(`/apps/${seg(appId)}/account-verification-request`),
+    submit: (appId: string, reason: string, options?: CallOptions) => request<AccountVerificationRequestResult>(`/apps/${seg(appId)}/account-verification-request`, { method: "POST", body: { reason }, idempotencyKey: options?.idempotencyKey }),
   },
-  /** `PATCH /v1/apps/{app_id}/signin-config`: deep merge; 422 with details.fields; 409 config_version_conflict. */
+  /** `PATCH /apps/{app_id}/signin-config`: deep merge; 422 with details.fields; 409 config_version_conflict. */
   updateSigninConfig: (appId: string, patch: SigninConfigPatch, options?: CallOptions) =>
-    request<AppDetail>(`/v1/apps/${seg(appId)}/signin-config`, { method: "PATCH", body: patch, idempotencyKey: options?.idempotencyKey, signal: options?.signal }),
+    request<AppDetail>(`/apps/${seg(appId)}/signin-config`, { method: "PATCH", body: patch, idempotencyKey: options?.idempotencyKey, signal: options?.signal }),
   configHistory: (appId: string, query?: PageQuery) =>
-    request<Page<ConfigHistoryItem>>(`/v1/apps/${seg(appId)}/signin-config/history`, { query: pageQuery(query) }),
+    request<Page<ConfigHistoryItem>>(`/apps/${seg(appId)}/signin-config/history`, { query: pageQuery(query) }),
 
   users: (appId: string, query?: AppUsersQuery) =>
-    request<Page<AppUser>>(`/v1/apps/${seg(appId)}/users`, { query: { ...pageQuery(query), q: query?.q, status: query?.status, kind: query?.kind, source: query?.source } }),
+    request<Page<AppUser>>(`/apps/${seg(appId)}/users`, { query: { ...pageQuery(query), q: query?.q, status: query?.status, kind: query?.kind, source: query?.source } }),
   /** One member with its last 20 sign-ins. 404 user_not_found. */
-  user: (appId: string, uuid: string) => request<AppUserDetail>(`/v1/apps/${seg(appId)}/users/${seg(uuid)}`),
+  user: (appId: string, uuid: string) => request<AppUserDetail>(`/apps/${seg(appId)}/users/${seg(uuid)}`),
 
   imports: {
     /** Starts an import from JSON rows (202). 422 unknown_columns unless options.ignore_unknown_columns. */
     startRows: async (appId: string, rows: ImportRow[], options: ImportOptions = {}, call?: CallOptions) =>
-      (await request<{ job: ImportJob }>(`/v1/apps/${seg(appId)}/imports`, { method: "POST", body: { rows, options }, idempotencyKey: call?.idempotencyKey, signal: call?.signal })).job,
+      (await request<{ job: ImportJob }>(`/apps/${seg(appId)}/imports`, { method: "POST", body: { rows, options }, idempotencyKey: call?.idempotencyKey, signal: call?.signal })).job,
     /** Starts an import from CSV text or a file (202); options travel as query parameters. */
     startCsv: async (appId: string, csv: string | Blob, options: ImportOptions = {}, call?: CallOptions) =>
-      (await request<{ job: ImportJob }>(`/v1/apps/${seg(appId)}/imports`, {
+      (await request<{ job: ImportJob }>(`/apps/${seg(appId)}/imports`, {
         method: "POST",
         raw: csv,
         contentType: "text/csv",
@@ -80,11 +80,11 @@ export const apps = {
         idempotencyKey: call?.idempotencyKey,
         signal: call?.signal,
       })).job,
-    list: (appId: string, query?: PageQuery) => request<Page<ImportJob>>(`/v1/apps/${seg(appId)}/imports`, { query: pageQuery(query) }),
-    get: async (appId: string, jobId: string) => (await request<{ job: ImportJob }>(`/v1/apps/${seg(appId)}/imports/${seg(jobId)}`)).job,
+    list: (appId: string, query?: PageQuery) => request<Page<ImportJob>>(`/apps/${seg(appId)}/imports`, { query: pageQuery(query) }),
+    get: async (appId: string, jobId: string) => (await request<{ job: ImportJob }>(`/apps/${seg(appId)}/imports/${seg(jobId)}`)).job,
     /** Row results, filterable by outcome and by message level and code. */
     rows: (appId: string, jobId: string, query?: ImportRowsQuery) =>
-      request<Page<ImportRowResult>>(`/v1/apps/${seg(appId)}/imports/${seg(jobId)}/rows`, { query: { ...pageQuery(query), outcome: query?.outcome, level: query?.level, code: query?.code } }),
+      request<Page<ImportRowResult>>(`/apps/${seg(appId)}/imports/${seg(jobId)}/rows`, { query: { ...pageQuery(query), outcome: query?.outcome, level: query?.level, code: query?.code } }),
   },
 
   webhook: {
@@ -94,32 +94,32 @@ export const apps = {
      * after the webhook was removed. `rotateSecret` replaces it.
      */
     set: (appId: string, url: string, options?: CallOptions) =>
-      request<{ url: string; secret: string | null; events: string[] | null }>(`/v1/apps/${seg(appId)}/webhook`, { method: "PUT", body: { url }, idempotencyKey: options?.idempotencyKey, signal: options?.signal }),
+      request<{ url: string; secret: string | null; events: string[] | null }>(`/apps/${seg(appId)}/webhook`, { method: "PUT", body: { url }, idempotencyKey: options?.idempotencyKey, signal: options?.signal }),
     /** 204; pending deliveries become failed. */
-    remove: (appId: string) => request<null>(`/v1/apps/${seg(appId)}/webhook`, { method: "DELETE" }),
+    remove: (appId: string) => request<null>(`/apps/${seg(appId)}/webhook`, { method: "DELETE" }),
     rotateSecret: (appId: string, options?: CallOptions) =>
-      request<{ secret: string }>(`/v1/apps/${seg(appId)}/webhook/rotate-secret`, { method: "POST", body: {}, idempotencyKey: options?.idempotencyKey, signal: options?.signal }),
+      request<{ secret: string }>(`/apps/${seg(appId)}/webhook/rotate-secret`, { method: "POST", body: {}, idempotencyKey: options?.idempotencyKey, signal: options?.signal }),
     /** Enqueues a `ping` event (202). */
     test: (appId: string, options?: CallOptions) =>
-      request<WebhookTestQueued>(`/v1/apps/${seg(appId)}/webhook/test`, { method: "POST", body: {}, idempotencyKey: options?.idempotencyKey, signal: options?.signal }),
+      request<WebhookTestQueued>(`/apps/${seg(appId)}/webhook/test`, { method: "POST", body: {}, idempotencyKey: options?.idempotencyKey, signal: options?.signal }),
     deliveries: (appId: string, query?: DeliveriesQuery) =>
-      request<Page<WebhookDelivery>>(`/v1/apps/${seg(appId)}/webhook/deliveries`, { query: { ...pageQuery(query), status: query?.status } }),
+      request<Page<WebhookDelivery>>(`/apps/${seg(appId)}/webhook/deliveries`, { query: { ...pageQuery(query), status: query?.status } }),
     /** One delivery with its attempts and payload (redacted when the app lost access to the account). */
-    delivery: (appId: string, deliveryId: string) => request<WebhookDeliveryDetail>(`/v1/apps/${seg(appId)}/webhook/deliveries/${seg(deliveryId)}`),
+    delivery: (appId: string, deliveryId: string) => request<WebhookDeliveryDetail>(`/apps/${seg(appId)}/webhook/deliveries/${seg(deliveryId)}`),
     /** Re-queues up to 100 deliveries to the current URL with the current secret; skips accounts that lost access (200 with `skipped`). */
     replay: (appId: string, body: ReplayRequest, options?: CallOptions) =>
-      request<ReplayResult>(`/v1/apps/${seg(appId)}/webhook/replay`, { method: "POST", body, idempotencyKey: options?.idempotencyKey, signal: options?.signal }),
+      request<ReplayResult>(`/apps/${seg(appId)}/webhook/replay`, { method: "POST", body, idempotencyKey: options?.idempotencyKey, signal: options?.signal }),
   },
 
   proofs: {
     /** Proofs issued by the app. */
     list: (appId: string, query?: AppProofsQuery) =>
-      request<Page<AppProof>>(`/v1/apps/${seg(appId)}/proofs`, { query: { ...pageQuery(query), kind: query?.kind, status: query?.status } }),
-    history: (appId: string, proofId: string, query?: PageQuery) => request<Page<AppProofHistoryEvent>>(`/v1/apps/${seg(appId)}/proofs/${seg(proofId)}/history`, { query: pageQuery(query) }),
+      request<Page<AppProof>>(`/apps/${seg(appId)}/proofs`, { query: { ...pageQuery(query), kind: query?.kind, status: query?.status } }),
+    history: (appId: string, proofId: string, query?: PageQuery) => request<Page<AppProofHistoryEvent>>(`/apps/${seg(appId)}/proofs/${seg(proofId)}/history`, { query: pageQuery(query) }),
     /** The App verification page stand-in: issue an app-to-app proof for `audiences` (201; tokens shown once). The owner's session is enough. */
     createAppVerification: (appId: string, body: AppVerificationRequest, options?: CallOptions) =>
-      request<IssuedProof>(`/v1/apps/${seg(appId)}/proofs/app-verification`, { method: "POST", body, idempotencyKey: options?.idempotencyKey, signal: options?.signal }),
-    revoke: (appId: string, proofId: string) => request<null>(`/v1/apps/${seg(appId)}/proofs/${seg(proofId)}`, { method: "DELETE" }),
+      request<IssuedProof>(`/apps/${seg(appId)}/proofs/app-verification`, { method: "POST", body, idempotencyKey: options?.idempotencyKey, signal: options?.signal }),
+    revoke: (appId: string, proofId: string) => request<null>(`/apps/${seg(appId)}/proofs/${seg(proofId)}`, { method: "DELETE" }),
   },
 };
 

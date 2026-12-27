@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * What every tab of an app's developer page shares: the loaded app (GET /v1/apps/{app_id}), the service meta, the
+ * What every tab of an app's developer page shares: the loaded app (GET /apps/{app_id}), the service meta, the
  * shared sign-in setup editor, and small pieces of state that must survive switching tabs (the import being followed).
  * Provided by the app's layout (components/developer/app/app-scope.tsx), which stays mounted while tabs change.
  * `publicUrl` is the accounts site (the hosted pages, the SDK, the OIDC issuer), never this site.
@@ -40,7 +40,7 @@ export function useDeveloperApp(): DeveloperApp {
   return value;
 }
 
-/** The browser-facing origin of Silicon Accounts (the accounts site and OIDC issuer), from /v1/meta. */
+/** The browser-facing origin of Silicon Accounts (the accounts site and OIDC issuer), from /meta. */
 export function publicUrlOf(meta: Meta | undefined): string {
   return meta?.public_url?.replace(/\/+$/, "") || ADDRESSES.accounts;
 }

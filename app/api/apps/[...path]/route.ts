@@ -1,11 +1,12 @@
 /**
- * /api/apps/* → {SILICON_APPS_BACKEND_URL}/v1/*: the sealed developer-session proxy for the explicitly allowed publishing routes
+ * /api/apps/* → {SILICON_APPS_BACKEND_URL}//*: the sealed developer-session proxy for the explicitly allowed publishing routes
  * (lib/server/apps-routes.ts), with the same server-held `aud=developer` token as /api/accounts/*. A 401 from Silicon
  * Apps never signs the browser out on its own: Silicon Accounts decides whether the sign-in ended
  * (lib/server/apps-refusal.ts); a refusal by Apps alone is 502 `apps_rejected_sign_in`.
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { appsBackendUrl, developersUrl } from "@/lib/endpoints";
+import { recordRequest } from "@/lib/health-metrics";
 import { proxyRoute } from "@/lib/server/apps-routes";
 import { actionForAppsRefusal, appsRefusalBody, isLoopbackOrigin, signInStateAtAccounts } from "@/lib/server/apps-refusal";
 import { readRequestBody } from "@/lib/server/request-body";
@@ -68,6 +69,7 @@ async function relay(upstream: Response, session: StoredSession | null, rotated:
 }
 
 async function handle(request: NextRequest): Promise<NextResponse> {
+  recordRequest("/api/apps/[...path]");
   const method = request.method.toUpperCase();
   const raw = request.nextUrl.pathname.startsWith(PREFIX) ? request.nextUrl.pathname.slice(PREFIX.length) : "";
   const target = proxyRoute(raw, method, request.nextUrl.searchParams);

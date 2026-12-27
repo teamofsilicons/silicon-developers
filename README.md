@@ -122,13 +122,13 @@ server:
 | Path | What it does |
 | --- | --- |
 | `/auth/sign-in?return_to=/apps/x` | Starts a sign-in: a fresh `state` and PKCE verifier are sealed into a 10-minute httpOnly cookie (`sa_dev_signin`, up to three at once for three tabs), and the browser goes to the hosted sign-in on the accounts site as the first-party app `developer`: `{accounts site}/authorize?app_id=developer&redirect_uri={this site}/auth/callback&state&code_challenge&code_challenge_method=S256` (`prompt=login\|select_account` passes through). |
-| `/auth/callback` | The state must be one this browser started; the code is exchanged server side (`POST /v1/oauth/token`, `client_id=developer`, no secret, the PKCE verifier), and the tokens are sealed into the session cookie. Failures land on `/sign-in?error=<code>` with fixed words per code (the address's `error_description` is never shown). |
-| `/auth/sign-out` (POST) | Revokes the refresh token (`/v1/oauth/revoke`, `client_id=developer`) and clears the cookie. The account site's own sign-in is untouched. |
+| `/auth/callback` | The state must be one this browser started; the code is exchanged server side (`POST /oauth/token`, `client_id=developer`, no secret, the PKCE verifier), and the tokens are sealed into the session cookie. Failures land on `/sign-in?error=<code>` with fixed words per code (the address's `error_description` is never shown). |
+| `/auth/sign-out` (POST) | Revokes the refresh token (`/oauth/revoke`, `client_id=developer`) and clears the cookie. The account site's own sign-in is untouched. |
 | `/auth/session` | `{"signed_in": bool}` from the durable session state. The pages ask it before `/api/accounts/me`, so a signed-out visit never logs a 401. |
-| `/api/accounts/*` | The proxy: `{SILICON_ACCOUNTS_BACKEND_URL}/v1/*` with `Authorization: Bearer <access token>`. Public reads (`meta`, `apps/{id}/public`, `.well-known/openid-configuration`, `.well-known/jwks.json`) go without a token. Account reads: `me`, `me/owned-apps`, `me/app-verifications`. Everything under `apps/{app_id}/…` (the owner routes). Anything else answers 404 `not_proxied`. |
-| `/api/apps/*` | Restricted publishing proxy to `{SILICON_APPS_BACKEND_URL}/v1/*`, using the same server-held `aud=developer` access token. Own-app listing requires `mine=true`. Store reviews, install receipts, package resolution, reports and platform registration are not proxied. Media paths use this proxy too, preserving private visibility checks. A 401 from Silicon Apps is never relayed as signed out on its own (see "Silicon Apps refusing the token" below). |
-| `/api/interfaces/*` | The author and invitation routes of Silicon Interfaces, `{SILICON_INTERFACES_BACKEND_URL}/v1/*` (`lib/server/interfaces-routes.ts`). |
-| `/api/organizations/*` | The signed-in account's organizations and their publishing rules, `{SILICON_ORGANIZATIONS_BACKEND_URL}/v1/integrations/developer/*` (`lib/server/organization-routes.ts`). |
+| `/api/accounts/*` | The proxy: `{SILICON_ACCOUNTS_BACKEND_URL}//*` with `Authorization: Bearer <access token>`. Public reads (`meta`, `apps/{id}/public`, `.well-known/openid-configuration`, `.well-known/jwks.json`) go without a token. Account reads: `me`, `me/owned-apps`, `me/app-verifications`. Everything under `apps/{app_id}/…` (the owner routes). Anything else answers 404 `not_proxied`. |
+| `/api/apps/*` | Restricted publishing proxy to `{SILICON_APPS_BACKEND_URL}//*`, using the same server-held `aud=developer` access token. Own-app listing requires `mine=true`. Store reviews, install receipts, package resolution, reports and platform registration are not proxied. Media paths use this proxy too, preserving private visibility checks. A 401 from Silicon Apps is never relayed as signed out on its own (see "Silicon Apps refusing the token" below). |
+| `/api/interfaces/*` | The author and invitation routes of Silicon Interfaces, `{SILICON_INTERFACES_BACKEND_URL}//*` (`lib/server/interfaces-routes.ts`). |
+| `/api/organizations/*` | The signed-in account's organizations and their publishing rules, `{SILICON_ORGANIZATIONS_BACKEND_URL}/integrations/developer/*` (`lib/server/organization-routes.ts`). |
 | `/api/contacts/*` | The address book of Silicon Contacts, `{SILICON_CONTACTS_BACKEND_URL}`; no messages (`lib/server/contacts-routes.ts`). |
 | `/api/uploads` (POST) | Gives the browser an address for one large file (see "Large uploads"). |
 | `/api/ready` | Whether the session store and the upload bucket work. |
@@ -157,7 +157,7 @@ Keep `DEVELOPER_SESSION_SECRET` stable: it seals both cookies and durable record
 **Signed out**: the browser's API client treats a 401 as a sign of "signed out" only for `signed_out`, `token_revoked`,
 `account_deleted`, `unauthenticated` and `invalid_token` (`lib/query/client.ts`); other 401s, such as
 `token_wrong_audience` from an endpoint that refuses the developer platform's token, show where they happen. Such a 401
-never sends anyone away on its own word: the page asks again who is signed in (`/auth/session`, then `/v1/me`,
+never sends anyone away on its own word: the page asks again who is signed in (`/auth/session`, then `/me`,
 `markSignedOut` in `lib/query/session.ts`), and only when that says signed out does the shell send the visitor to
 `/sign-in?return_to=…`. The sign-in page sends a visitor back only when the same question says signed in, so the two
 can never pass a Carbon back and forth.
@@ -165,7 +165,7 @@ can never pass a Carbon back and forth.
 **Silicon Apps refusing the token** (`lib/server/apps-refusal.ts`): Silicon Apps checks the developer token on its own
 (its JWKS, the issuer it trusts, a live check at Silicon Accounts), so it can refuse a token Silicon Accounts still
 accepts: an Apps API set up for another Accounts service (a local stack whose Apps upstream belongs to another stack),
-a key it has not fetched yet. On a 401 from Apps the proxy asks Silicon Accounts (`GET /v1/session` with the same
+a key it has not fetched yet. On a 401 from Apps the proxy asks Silicon Accounts (`GET /session` with the same
 token): ended there, the cookie is cleared and the browser hears 401 `signed_out`; expired there, one refresh and one
 retry; fine there, the browser hears 502 `apps_rejected_sign_in` (Apps' own code and words in `details`), and the apps
 workspace says "Publishing details could not be loaded" with the reason while the apps from Silicon Accounts stay. No
@@ -173,7 +173,7 @@ refresh token is spent on a refusal. Before this, an Apps 401 `invalid_token` re
 /sign-in, the sign-in page found the session fine and went back to /apps, and the two looped.
 
 The Accounts server checks the developer audience itself: a token with `aud=developer` acts for its account only on
-`GET /v1/me`, `GET /v1/session`, `GET /v1/me/owned-apps`, `GET /v1/me/app-verifications` and the app management routes under `/v1/apps/{app_id}/…`.
+`GET /me`, `GET /session`, `GET /me/owned-apps`, `GET /me/app-verifications` and the app management routes under `/apps/{app_id}/…`.
 
 **Pages' headers** (`proxy.ts`, pages only; the route handlers set their own): a nonce CSP (`script-src 'self'
 'nonce-…' 'strict-dynamic'`, `connect-src 'self' <accounts site> <accounts backend>` for the Embed tab's live SDK, `img-src 'self' https:
@@ -276,7 +276,7 @@ checking pages with curl or a browser without the hosted sign-in.
 
 The copied parts started as `web/`'s and are now this app's own: change them here, with the same rules (squircles,
 tokens, Carbons/Silicons vocabulary, errors in the server's words). `lib/api/http.ts` maps the API's paths onto the BFF
-(`/v1/x` → `/api/accounts/x`), so `lib/api/endpoints.ts` keeps the API's own paths.
+(`/x` → `/api/accounts/x`), so `lib/api/endpoints.ts` keeps the API's own paths.
 
 ### Unified documentation
 
@@ -337,7 +337,7 @@ See `lib/docs/README.md` for the Markdown authoring format. Accounts' former doc
   address (the first `X-Forwarded-For` entry, which Vercel sets), in this process's memory; every answer carries
   `RateLimit-*` headers and a refused one is 429 with `Retry-After`.
 - **Status** (`lib/status.ts`): `/status` (server-rendered, no script of its own) and `/status.json` say whether Silicon
-  Accounts (`/readyz` and `/v1/meta` on its backend), Silicon Apps (`/health` on
+  Accounts (`/readyz` and `/meta` on its backend), Silicon Apps (`/health` on
   its backend) and this site (`/openapi.json` at `SILICON_DEVELOPERS_URL`) are up, with response
   time, version (this site's is `package.json`'s) and check time. Each check is a GET from this server with a 3 second
   limit; one round is kept for 30 seconds in this process (on `globalThis`, shared by the page and the JSON route). No
@@ -382,8 +382,8 @@ Interfaces are managed at `/interfaces`: creation and one-time secret display, i
   the Image background drops an image URL the server would refuse (`backgroundStyleEdits`), so a hidden field never
   blocks saving.
 - **App verification** (`tabs/app_verification.tsx`, keeping `/apps/{id}/app-verification` compatible): create a verification for one receiving app (`{receiving_app}`). Its verification and refresh tokens are shown once, kept only in component state, and never stored in the query cache or browser storage. The per-app list labels the wire kinds `app_verification` and `user_verification` as App verification and User verification.
-- **Account verification requests** (Sign-in tab, `parts/account-verification-request.tsx`): a reason-only form requests manual review to use an app's own sign-in domain, such as `login.yourapp.com`. GET/POST `/v1/apps/{id}/account-verification-request` use the existing protected Accounts BFF and server-held first-party session; Accounts checks the caller manages the context app. Reasons are trimmed and limited to 5,000 Unicode characters. Failed submissions keep the draft and the same idempotency key for a retry. One pending request belongs to the signed-in account across its apps, so another context shows the original reason and app instead of creating a second request. The receipt shows the retained status and submission date, with an estimated response of up to 48 hours. A submission queues the server's fixed team notifications; the UI does not claim email delivery, approval, or domain provisioning. This action is independent of saving sign-in configuration.
-- **Central App verification** (`/app-verification`, `components/developer/verification/`): retained app verifications across apps the signed-in developer currently manages, with issuing-app and status filters and global cursor pagination. Each record opens separately paginated issuance, refresh and revocation history. `GET /v1/me/app-verifications` and `GET /v1/apps/{id}/proofs/{proof_id}/history` use the sealed session through the BFF. Existing app-owner/accepted-author authorization is enforced by Accounts; this grants no broader authority. Active describes the verification refresh lifetime, separate from the latest access token expiry. Expired credentials are removed, but history remains; historical token expiry is marked recorded, derived from historical metadata, or unavailable. Raw tokens and hashes are never returned by these read endpoints. Revocation uses the existing per-app DELETE and refreshes both lists and history.
+- **Account verification requests** (Sign-in tab, `parts/account-verification-request.tsx`): a reason-only form requests manual review to use an app's own sign-in domain, such as `login.yourapp.com`. GET/POST `/apps/{id}/account-verification-request` use the existing protected Accounts BFF and server-held first-party session; Accounts checks the caller manages the context app. Reasons are trimmed and limited to 5,000 Unicode characters. Failed submissions keep the draft and the same idempotency key for a retry. One pending request belongs to the signed-in account across its apps, so another context shows the original reason and app instead of creating a second request. The receipt shows the retained status and submission date, with an estimated response of up to 48 hours. A submission queues the server's fixed team notifications; the UI does not claim email delivery, approval, or domain provisioning. This action is independent of saving sign-in configuration.
+- **Central App verification** (`/app-verification`, `components/developer/verification/`): retained app verifications across apps the signed-in developer currently manages, with issuing-app and status filters and global cursor pagination. Each record opens separately paginated issuance, refresh and revocation history. `GET /me/app-verifications` and `GET /apps/{id}/proofs/{proof_id}/history` use the sealed session through the BFF. Existing app-owner/accepted-author authorization is enforced by Accounts; this grants no broader authority. Active describes the verification refresh lifetime, separate from the latest access token expiry. Expired credentials are removed, but history remains; historical token expiry is marked recorded, derived from historical metadata, or unavailable. Raw tokens and hashes are never returned by these read endpoints. Revocation uses the existing per-app DELETE and refreshes both lists and history.
 - **Embed** (`tabs/embed.tsx`): the hosted link (with `intent` and `method`), the iframe, the SDK (one button per method
   or Sign in and Sign up), direct buttons for the app's own site, the server calls, OIDC discovery, and a live preview
   that runs the accounts site's real `/sdk/v1.js`. Apps never pass a Carbon's email or phone.
