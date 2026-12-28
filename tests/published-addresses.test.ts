@@ -35,7 +35,7 @@ function spelledOut(text: string): string {
 const RULES: [string, RegExp][] = [
   ["an API path on the pages address; the API is at the backend address", /(?<!backend\.)\baccounts\.teamofsilicons\.com\/(?:v1\b|api\/|openapi\.json|oauth\/(?!callback\/))/g],
   ["a provider callback with /v1; register the pages address without it", /(?<!backend\.accounts\.teamofsilicons\.com)\/v1\/oauth\/callback\/(?:google|apple)\b/g],
-  ["an API path without /v1 on the backend address", /\bbackend\.accounts\.teamofsilicons\.com\/(?!v1\b|\.well-known\/|openapi\.json|healthz\b|readyz\b|health\b)[\w{$]/g],
+  ["an API path without /v1 on the backend address", /(?<!\/backends\/)\bbackend\.accounts\.teamofsilicons\.com\/(?!v1\b|\.well-known\/|openapi\.json|healthz\b|readyz\b|health\b)[\w{$]/g],
 ];
 
 function problems(name: string, source: string): string[] {
@@ -81,5 +81,6 @@ test("the address check finds every form a wrong address was published in, and p
     `${PAGES}/authorize ${PAGES}/device ${PAGES}/embed/v1/buttons ${PAGES}/sdk/v1.js ${PAGES}/.well-known/openid-configuration`,
     `${PAGES}/oauth/callback/google, then ${BACKEND}/v1/oauth/callback/google`,
     "`GET`, `POST /v1/oauth/callback/{provider}`",
+    "{home}/.accounts/backends/backend.accounts.teamofsilicons.com/session.json", // the CLI's file for that address
   ]) assert.deepEqual(problems("sample", right), [], right);
 });
