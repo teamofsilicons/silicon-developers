@@ -4,7 +4,7 @@ import {mock} from "./fixtures";
 test("Interface sign-in settings save detailed pages and preview the draft",async({page})=>{
   await mock(page,true);
   let saved:Record<string,unknown>|undefined;
-  const item={interface_id:"potato",name:"Potato",logo_url:"http://localhost:8670/interfaces/potato/uploads/abc-123",kind:"unverified",app_ids:["write"],app_descriptions:{},redirect_uris:[],allowed_origins:[],branding:{},signin_config:{},description:"",website_url:null,cover_url:null,images:[],platforms:[],links:[],published:false,revision:1,creators:[],releases:[]};
+  const item={interface_id:"potato",name:"Potato",logo_url:"http://localhost:8670/v1/interfaces/potato/uploads/abc-123",kind:"unverified",app_ids:["write"],app_descriptions:{},redirect_uris:[],allowed_origins:[],branding:{},signin_config:{},description:"",website_url:null,cover_url:null,images:[],platforms:[],links:[],published:false,revision:1,creators:[],releases:[]};
   await page.route("**/api/interfaces/**",async route=>{
     const request=route.request();const path=new URL(request.url()).pathname;
     if(path==="/api/interfaces/me")return route.fulfill({json:{eligibility:{verified:false,trusted:false},invites:[]}});

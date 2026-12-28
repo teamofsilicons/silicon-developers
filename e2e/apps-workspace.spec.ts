@@ -15,7 +15,7 @@ function trackVisits(page: Page): string[] {
 test("a 401 from Silicon Apps never sends a signed-in Carbon to the sign-in page and back", async ({ page }) => {
   await mock(page, true);
   // An Apps API that does not trust this developer token answers 401 invalid_token. Whatever reaches the browser, it
-  // asks who is signed in (/auth/session, /me) before it leaves, and both say signed in.
+  // asks who is signed in (/auth/session, /v1/me) before it leaves, and both say signed in.
   await page.route("**/api/apps/apps?mine=true*", route => route.fulfill({ status: 401, json: { error: { code: "invalid_token", message: "The access token was not issued by http://127.0.0.1:1." } } }));
   const visits = trackVisits(page);
   await page.goto("/apps");

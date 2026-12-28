@@ -252,7 +252,7 @@ curl -u ${appId}:$APP_SECRET \\
   -d grant_type=authorization_code \\
   -d code=sac_… \\
   --data-urlencode redirect_uri=${redirectUri}${pkce ? ` \\\n  -d code_verifier=$VERIFIER` : ""} \\
-  ${base}/oauth/token
+  ${base}/v1/oauth/token
 
 # → { "access_token": "eyJ…", "expires_in": 1800, "refresh_token": "sar_…",
 #     "membership_id": "${appId}:a8K", "account": { "uuid": "a8K", "id": "c:saket", … } }
@@ -260,20 +260,20 @@ curl -u ${appId}:$APP_SECRET \\
   const refreshSnippet = `# Access tokens last 30 minutes; refresh tokens 900 days and rotate on every use.
 curl -u ${appId}:$APP_SECRET \\
   -d grant_type=refresh_token -d refresh_token=sar_… \\
-  ${base}/oauth/token
+  ${base}/v1/oauth/token
 
 # Who is this? (the details the account shares with ${appId})
-curl -H "Authorization: Bearer $ACCESS_TOKEN" ${base}/userinfo
+curl -H "Authorization: Bearer $ACCESS_TOKEN" ${base}/v1/userinfo
 
 # Sign the account out of ${appId}
-curl -u ${appId}:$APP_SECRET -d token=sar_… ${base}/oauth/revoke`;
+curl -u ${appId}:$APP_SECRET -d token=sar_… ${base}/v1/oauth/revoke`;
   const siliconSnippet = `# Silicons never see a sign-in page. The Silicon gets a short-lived token for ${appId}:
 silicon-accounts login --app ${appId} -q          # prints slt_… (valid 2 minutes, once)
 
 # …and ${appId}'s server exchanges it for the Silicon's tokens:
 curl -u ${appId}:$APP_SECRET \\
   -d grant_type=urn:silicon:params:oauth:grant-type:slt -d slt=slt_… \\
-  ${base}/oauth/token`;
+  ${base}/v1/oauth/token`;
 
   const code = (filename: string, language: string, source: string, maxLines?: number) => (
     <div className={styles.wrapCode}><CodeBlock filename={filename} language={language} code={source} maxLines={maxLines} /></div>
@@ -431,7 +431,7 @@ curl -u ${appId}:$APP_SECRET \\
             <TabsTrigger value="refresh">Refresh and sign out</TabsTrigger>
             <TabsTrigger value="silicons">Silicons</TabsTrigger>
           </TabsList>
-          <TabsContent value="exchange"><div className={styles.way}>{code("POST /oauth/token", "bash", exchangeSnippet)}</div></TabsContent>
+          <TabsContent value="exchange"><div className={styles.way}>{code("POST /v1/oauth/token", "bash", exchangeSnippet)}</div></TabsContent>
           <TabsContent value="refresh"><div className={styles.way}>{code("Refresh, userinfo and sign-out", "bash", refreshSnippet)}</div></TabsContent>
           <TabsContent value="silicons">
             <div className={styles.way}>

@@ -126,7 +126,7 @@ export function openApi() {
           tags: ["Status"],
           operationId: "getStatus",
           summary: "Whether every service is up",
-          description: `Silicon Accounts (GET /readyz and /meta), Silicon Apps (GET /health) and this site (GET /openapi.json at its public address), checked from our server with a ${STATUS_TIMEOUT_MS / 1000} second limit each. One round of checks is kept for ${STATUS_CACHE_SECONDS} seconds and shared by every request; Cache-Control says how much of that is left. Always 200 when this site answers: a service that is down is in the body, not the status code. No SLA and no incident history are published yet.`,
+          description: `Silicon Accounts (GET /readyz and /v1/meta), Silicon Apps (GET /health) and this site (GET /openapi.json at its public address), checked from our server with a ${STATUS_TIMEOUT_MS / 1000} second limit each. One round of checks is kept for ${STATUS_CACHE_SECONDS} seconds and shared by every request; Cache-Control says how much of that is left. Always 200 when this site answers: a service that is down is in the body, not the status code. No SLA and no incident history are published yet.`,
           responses: {
             "200": { description: "The latest round of checks.", content: json(ref("StatusReport")) },
           },

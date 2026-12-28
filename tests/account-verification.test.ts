@@ -12,6 +12,6 @@ test("account verification reasons match trimmed Unicode character limits", () =
 });
 
 test("account verification uses existing protected app BFF routes", () => {
-  for (const method of ["GET", "POST"]) assert.deepEqual(proxyRoute("apps/my-app/account-verification-request", method), { path: "apps/my-app/account-verification-request", kind: "account" });
+  for (const method of ["GET", "POST"]) assert.deepEqual(proxyRoute("apps/my-app/account-verification-request", method), { path: "v1/apps/my-app/account-verification-request", kind: "account" });
   assert.equal(proxyRoute("apps/my-app/../account-verification-request", "POST"), null);
 });

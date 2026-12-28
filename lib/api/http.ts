@@ -3,8 +3,8 @@
  * hint), Idempotency-Key support, headers set once for every request (the telemetry opt-out) and a 401 hook so the
  * shell can send people to sign in.
  *
- * On the developer site the endpoints keep the API's own paths (`/apps/briefcase`), and this wrapper sends them to
- * the site's BFF instead: `/x` → `/api/accounts/x`, `/.well-known/x` → `/api/accounts/.well-known/x`. The BFF
+ * On the developer site the endpoints keep the API's own paths (`/v1/apps/briefcase`), and this wrapper sends them to
+ * the site's BFF instead: `/v1/x` → `/api/accounts/x`, `/.well-known/v1/x` → `/api/accounts/.well-known/v1/x`. The BFF
  * (app/api/accounts/[...path]/route.ts) adds the Carbon's token from the sealed session cookie; the browser never holds
  * one.
  *
@@ -98,7 +98,7 @@ async function readBody(response: Response): Promise<unknown> {
 
 /** Where an API path is served on this site: the BFF under /api/accounts. */
 export function bffPath(path: string): string {
-  if (path.startsWith("/")) return `/api/accounts${path}`;
+  if (path.startsWith("/v1/")) return `/api/accounts/${path.slice(4)}`;
   if (path.startsWith("/.well-known/")) return `/api/accounts${path}`;
   return path;
 }

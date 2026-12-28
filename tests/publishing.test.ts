@@ -7,15 +7,15 @@ import { APP_TABS, appTabFrom } from "../lib/app-tabs";
 test("publishing proxy forwards only authoring with own-app catalog and immutable resource paths", () => {
   const own = new URLSearchParams("mine=true&limit=100");
   for (const [path, verb] of [["apps", "POST"], ["apps/my_app", "PATCH"], ["apps/my_app/access", "PUT"], ["apps/my_app/packages/linux-x86_64", "POST"], ["apps/my_app/media/a1b2", "GET"], ["apps/my_app/authors/uuid-1", "DELETE"], ["apps/my_app/releases/release-1/promote", "POST"], ["invites/invite-1/accept", "POST"]]) {
-    assert.deepEqual(proxyRoute(path, verb), {path});
+    assert.deepEqual(proxyRoute(path, verb), {path: `v1/${path}`});
   }
-  assert.deepEqual(proxyRoute("apps", "GET", own), {path: "apps"});
+  assert.deepEqual(proxyRoute("apps", "GET", own), {path: "v1/apps"});
   for (const [path, verb] of [["apps", "GET"], ["apps/my_app/review", "PUT"], ["apps/my_app/install", "POST"], ["apps/my_app/resolve", "GET"], ["reports", "POST"], ["platforms", "POST"], ["auth/login", "GET"], ["apps/my_app/../secret", "POST"], ["apps/my_app/%2e%2e", "GET"], ["apps/my_app/authors/a%2fb", "DELETE"], ["apps/my_app/admin/extra", "POST"], ["apps/my_app/packages/x64", "GET"]]) assert.equal(proxyRoute(path, verb), null, `${verb} ${path}`);
 });
 
 test("authors may configure MCP and request checks but cannot use reviewer routes", () => {
-  assert.deepEqual(proxyRoute("apps/my_app/mcp", "PUT"), { path: "apps/my_app/mcp" });
-  assert.deepEqual(proxyRoute("apps/dm/friendliness", "POST"), { path: "apps/dm/friendliness" });
+  assert.deepEqual(proxyRoute("apps/my_app/mcp", "PUT"), { path: "v1/apps/my_app/mcp" });
+  assert.deepEqual(proxyRoute("apps/dm/friendliness", "POST"), { path: "v1/apps/dm/friendliness" });
   assert.equal(proxyRoute("apps/my_app/friendliness", "PUT"), null);
   assert.equal(proxyRoute("friendliness", "GET"), null);
   assert.equal(proxyRoute("friendliness/my_app", "PUT"), null);
@@ -23,7 +23,7 @@ test("authors may configure MCP and request checks but cannot use reviewer route
 
 test("historical 1–2 character app ids reach their publishing paths; malformed ids still do not", () => {
   for (const [path, verb] of [["apps/dm", "GET"], ["apps/dm", "PATCH"], ["apps/dm/access", "PUT"], ["apps/dm/readiness", "GET"], ["apps/dm/packages/linux-x86_64", "POST"], ["apps/dm/releases/release-1/promote", "POST"], ["apps/availability/dm", "GET"], ["apps/x/history", "GET"]]) {
-    assert.deepEqual(proxyRoute(path, verb), {path}, `${verb} ${path}`);
+    assert.deepEqual(proxyRoute(path, verb), {path: `v1/${path}`}, `${verb} ${path}`);
   }
   for (const [path, verb] of [["apps/DM", "GET"], ["apps/d.m", "GET"], ["apps/" + "a".repeat(31), "GET"], ["apps/access", "PUT"], ["apps/dm/review", "PUT"]]) {
     assert.equal(proxyRoute(path, verb), null, `${verb} ${path}`);
@@ -43,10 +43,10 @@ test("the same underscore app ID reaches Accounts settings and all native publis
 
 test("private Apps media remains on the authenticated developer BFF origin", async () => {
   const {publishingMediaUrl} = await import("../lib/apps-media");
-  assert.equal(publishingMediaUrl("/apps/my_app/media/digest"), "/api/apps/apps/my_app/media/digest");
+  assert.equal(publishingMediaUrl("/v1/apps/my_app/media/digest"), "/api/apps/apps/my_app/media/digest");
   // Saved media links name whichever address the Apps backend had then.
   for (const origin of ["https://backend.apps.teamofsilicons.com", "https://apps.teamofsilicons.com", "https://apps.example.com"]) {
-    assert.equal(publishingMediaUrl(`${origin}/apps/my_app/media/digest`), "/api/apps/apps/my_app/media/digest");
+    assert.equal(publishingMediaUrl(`${origin}/v1/apps/my_app/media/digest`), "/api/apps/apps/my_app/media/digest");
   }
   assert.equal(publishingMediaUrl("https://images.example/logo.png"), "https://images.example/logo.png");
 });

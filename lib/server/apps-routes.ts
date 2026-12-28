@@ -31,5 +31,5 @@ export function proxyRoute(rest: string, method: string, query = new URLSearchPa
   const verb = method.toUpperCase();
   // The developer portal lists only the signed-in account's apps, never the store catalog.
   if (rest === "apps" && (verb === "GET" || verb === "HEAD") && query.get("mine") !== "true") return null;
-  return routes.some(([methods, pattern]) => methods.split(" ").includes(verb) && pattern.test(rest)) ? {path: rest} : null;
+  return routes.some(([methods, pattern]) => methods.split(" ").includes(verb) && pattern.test(rest)) ? {path: `v1/${rest}`} : null;
 }
