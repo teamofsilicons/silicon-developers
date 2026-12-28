@@ -4,7 +4,8 @@
  * What every tab of an app's developer page shares: the loaded app (GET /v1/apps/{app_id}), the service meta, the
  * shared sign-in setup editor, and small pieces of state that must survive switching tabs (the import being followed).
  * Provided by the app's layout (components/developer/app/app-scope.tsx), which stays mounted while tabs change.
- * `publicUrl` is the accounts site (the hosted pages, the SDK, the OIDC issuer), never this site.
+ * `publicUrl` is the accounts site (the hosted pages, the SDK, the OIDC issuer), never this site; `backendUrl` is the
+ * API that software calls.
  */
 import { createContext, useContext } from "react";
 import type { AppDetail, Meta } from "@/lib/api/types";
@@ -18,6 +19,8 @@ export interface DeveloperApp {
   meta: Meta | undefined;
   /** Browser-facing origin of Silicon Accounts (the OIDC issuer), without a trailing slash. */
   publicUrl: string;
+  /** The Accounts API (`{backendUrl}/v1/…`), without a trailing slash: what the code samples call. */
+  backendUrl: string;
   /** Where apps are created ("New app"). */
   siliconAppsUrl: string;
   editor: ConfigEditor;
@@ -43,6 +46,11 @@ export function useDeveloperApp(): DeveloperApp {
 /** The browser-facing origin of Silicon Accounts (the accounts site and OIDC issuer), from /v1/meta. */
 export function publicUrlOf(meta: Meta | undefined): string {
   return meta?.public_url?.replace(/\/+$/, "") || ADDRESSES.accounts;
+}
+
+/** The address of the Accounts API, from /v1/meta. */
+export function backendUrlOf(meta: Meta | undefined): string {
+  return meta?.backend_url?.replace(/\/+$/, "") || ADDRESSES.accountsBackend;
 }
 
 /** Where apps are created. */

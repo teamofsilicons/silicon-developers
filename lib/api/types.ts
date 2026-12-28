@@ -320,8 +320,10 @@ export interface Meta {
   name: string;
   version: string;
   environment: "development" | "test" | "production";
-  /** Browser-facing origin of the site and API (the OIDC issuer). */
+  /** The account site, for people (the OIDC issuer). */
   public_url: string;
+  /** The API's own address, for software. */
+  backend_url?: string | null;
   /** Where apps are created ("Make a new app" opens it). */
   silicon_apps_url: string;
   /** Whether managed ("one click") Google and Apple credentials are configured. */
