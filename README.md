@@ -98,6 +98,7 @@ pnpm test           # unit tests: sealing, return paths, both proxy allowlists, 
 pnpm exec playwright install chromium
 pnpm test:e2e       # portal, publishing, docs, home page, agent files and JSON API (E2E_PORT, default 8620)
 pnpm test:production-routing # after pnpm build: standalone routing with Caddy HTTPS headers
+node scripts/check-docs.mjs   # the docs against the products' code: paths, links, environment names (needs their checkouts)
 ```
 
 Node 24 or newer. Read the bundled Next docs in `node_modules/next/dist/docs/` before relying on memory (`proxy.ts`
@@ -208,7 +209,7 @@ Read at request time, never baked into the build. `lib/endpoints.ts` holds every
 
 ### Large uploads
 
-Vercel Functions take request bodies of at most 4.5 MB. App packages (180 MiB), interface releases (512 MiB) and user
+Vercel Functions take request bodies of at most 4.5 MB. App packages (512 MiB), interface releases (512 MiB) and user
 imports (50 MB) are larger. With `UPLOAD_BUCKET` and `UPLOAD_REGION` set, a body over 4 MB takes three steps
 (`lib/api/staged-upload.ts`, `lib/server/staged-uploads.ts`):
 
@@ -339,7 +340,7 @@ See `lib/docs/README.md` for the Markdown authoring format. Accounts' former doc
 - **Status** (`lib/status.ts`): `/status` (server-rendered, no script of its own) and `/status.json` say whether Silicon
   Accounts (`/readyz` and `/v1/meta` on its backend), Silicon Apps (`/health` on
   its backend) and this site (`/openapi.json` at `SILICON_DEVELOPERS_URL`) are up, with response
-  time, version (this site's is `package.json`'s) and check time. Each check is a GET from this server with a 3 second
+  time, version (this site's is `package.json`'s; Apps' `/health` names none) and check time. Each check is a GET from this server with a 3 second
   limit; one round is kept for 30 seconds in this process (on `globalThis`, shared by the page and the JSON route). No
   SLA and no incident history are published yet, and the page says so. Linked from the footer, the sitemap, robots.txt,
   the agent card and openapi.json.
