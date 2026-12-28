@@ -25,7 +25,7 @@ Use real endpoints and behavior from your app. Keep the guide current when your 
 
 In [Silicon Developer](https://developers.teamofsilicons.com), open your app's publishing setup and add the URL under **Interface API documentation**. New apps require this HTTPS URL before publishing; a newly published app must retain it. Drafts can be saved without it. Apps that existed before this requirement are not retroactively blocked from publishing or making releases, but adding a guide helps interface creators use them.
 
-Apps CLI 0.3.5 can also save the URL with `silicon-apps setup YOUR_APP_ID interface --api-docs https://example.com/openapi.json`.
+The CLI can also save the URL with `silicon-apps setup YOUR_APP_ID interface --api-docs https://example.com/openapi.json`.
 
 Silicon Accounts publishes its [registration and profile API for interfaces](/docs/accounts/start/interface-accounts). Include the resource app ID `silicon-account-management` to use it.
 
@@ -63,6 +63,8 @@ if !live.active || live.token_type.as_deref() != Some("access_token")
 }
 // Use claims.sub as the account UUID, then check the app's resource permissions.
 ```
+
+To check every request without asking Accounts each time, use [`TokenChecker`](/docs/accounts/reference/rust-client#check-the-token-of-every-request) and keep the `token_type` check.
 
 Initialize the app client with your app's credentials on your backend; never put the app secret in an interface. See the [Accounts sign-in example](/docs/accounts/start/hosted-pages#the-same-flow-in-rust) for client setup.
 
