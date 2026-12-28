@@ -104,10 +104,11 @@ export APP_SECRET=sa_app_briefcase_AMVzlxdzf7qyZky8KlQdEekYO2kKkq7QhPhqWvWK   # 
 | Production | `https://backend.accounts.teamofsilicons.com` | `https://accounts.teamofsilicons.com` |
 | Local stack (`scripts/dev.sh`) | `http://localhost:8589` | `http://localhost:8590` |
 
-Your app, your server and the CLI call the API address: `//*`, `/openapi.json`, and the probes
+Your app, your server and the CLI call the API address: `/v1/*`, `/openapi.json`, and the probes
 `/healthz` and `/readyz`. Send people to the pages address: `/authorize`, `/device` and the account
-site. The two never swap: the API address serves no pages, and the pages address doesn't answer
-`//*`, except where Google and Apple send a browser back (`/oauth/callback/google` and `/apple`).
+site. The two never swap: the API address serves no pages, and browser API calls use the pages address under
+`/api/v1/*`. Google and Apple return to the same public alias at `/oauth/callback/google` and `/apple`,
+which the site forwards to the backend route.
 
 The token issuer (`iss`) is the pages address, and stays so. `/.well-known/*` answers the same on
 both, because OpenID Connect libraries look for the discovery document at the issuer; that document
