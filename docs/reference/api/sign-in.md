@@ -409,20 +409,22 @@ credentials in bring-your-own mode, and ours otherwise. Errors: 404 `unknown_pro
 
 ```json
 {
-  "authorize_url": "https://accounts.google.com/o/oauth2/v2/auth?client_id=…&redirect_uri=https%3A%2F%2Faccounts.teamofsilicons.com%2Fv1%2Foauth%2Fcallback%2Fgoogle&response_type=code&state=…&nonce=…&scope=openid+email+profile&code_challenge=…&code_challenge_method=S256&prompt=select_account"
+  "authorize_url": "https://accounts.google.com/o/oauth2/v2/auth?client_id=…&redirect_uri=https%3A%2F%2Faccounts.teamofsilicons.com%2Foauth%2Fcallback%2Fgoogle&response_type=code&state=…&nonce=…&scope=openid+email+profile&code_challenge=…&code_challenge_method=S256&prompt=select_account"
 }
 ```
 
 ### `GET` / `POST /v1/oauth/callback/{provider}`
 
-Where Google and Apple send the browser back. When you bring your own credentials, register
-`https://accounts.teamofsilicons.com/v1/oauth/callback/google` or `/apple` with the provider.
+Finishes a Google or Apple sign-in. The providers send the browser back to the pages address,
+`https://accounts.teamofsilicons.com/oauth/callback/google` or `/apple`, which redirects it here with
+the provider's answer intact. When you bring your own credentials, register that pages address, without
+`/v1`, with the provider.
 
 The callback verifies the provider's answer (state, PKCE, the `id_token` against the provider's
 keys, issuer, audience, expiry, nonce, a verified email) and answers **302** to
 `{PUBLIC_URL}/authorize/flow/{flow_id}`. The next `GET /v1/flows/{id}` claims the outcome.
-Apple's `form_post` is a cross-site POST without cookies, so we answer it with **303** to
-`GET /v1/oauth/callback/apple?ticket=…`, a same-site request that carries the binding cookie.
+Apple's `form_post` is a cross-site POST without cookies, so we answer it with **303** to the same
+callback with `?ticket=…`, a same-site GET that carries the binding cookie.
 
 Only the browser that started the sign-in can deliver the answer. An answer from any other
 browser is discarded (403 `flow_not_bound` page). A malformed `state` is a 400 `invalid_state`
@@ -446,7 +448,7 @@ site (that one is the default). **201** and `Set-Cookie: sa_flow=…`:
 
 ```json
 {
-  "authorize_url": "https://accounts.google.com/o/oauth2/v2/auth?client_id=…&redirect_uri=…%2Fv1%2Foauth%2Fcallback%2Fgoogle&…",
+  "authorize_url": "https://accounts.google.com/o/oauth2/v2/auth?client_id=…&redirect_uri=…%2Foauth%2Fcallback%2Fgoogle&…",
   "flow_id": "26WRqCpcIxQtq8MHx89CRA",
   "provider": "google",
   "expires_at": "2026-10-07T03:43:19.382Z"

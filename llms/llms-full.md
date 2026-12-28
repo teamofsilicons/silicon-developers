@@ -3210,7 +3210,7 @@ A Carbon sees every page the first time they sign in to your app, and again when
 
 With `managed`, sign-in uses our Google and Apple setup, and their consent screens show Silicon Accounts. With `byo`, you bring your own Google OAuth client or Apple Services ID, their screens show your app's name and logo, and their quotas and reviews are yours.
 
-Either way, Google or Apple sends the Carbon back to us (`/v1/oauth/callback/google` or `/apple`), we finish the sign-in and send the browser on to your app. Account creation, linking and the details pages work the same in both modes. Even a direct "Continue with Google" button first opens our Opening page in your app's style, so the Carbon can see which app is asking before they reach Google.
+Either way, Google or Apple sends the Carbon back to us (`https://accounts.teamofsilicons.com/oauth/callback/google` or `/apple`), we finish the sign-in and send the browser on to your app. Account creation, linking and the details pages work the same in both modes. Even a direct "Continue with Google" button first opens our Opening page in your app's style, so the Carbon can see which app is asking before they reach Google.
 
 - What we check - the provider's `id_token` against the provider's keys: signature, issuer, audience, expiry, the nonce we sent, and `email_verified`. With a Google `hosted_domain`, the Workspace domain must match. Google gets PKCE too; Apple answers with a form post.
 - Only the browser that started can finish - we accept the provider's answer only from the browser holding the flow's cookie. Apple posts cross-site, which carries no cookie, so we park its answer and send the browser (303) to an address on our own site that does carry it. An answer from any other browser is thrown away and can't be replayed. Without this, a real Google link forwarded to someone else would sign the sender in as that Carbon.
@@ -3309,8 +3309,8 @@ You don't have to set anything up at Google or Apple. You have two choices:
 
 | Provider | Register at the provider | Then send us |
 | --- | --- | --- |
-| Google | An OAuth client of type "Web application" with the authorized redirect URI `https://accounts.teamofsilicons.com/v1/oauth/callback/google` | `{"google": {"mode": "byo", "client_id": "…apps.googleusercontent.com", "client_secret": "GOCSPX-…"}}` |
-| Apple | A Services ID with Sign in with Apple, domain `accounts.teamofsilicons.com`, return URL `https://accounts.teamofsilicons.com/v1/oauth/callback/apple`, and a Sign in with Apple key (`.p8`) | `{"apple": {"mode": "byo", "services_id": "com.example.signin", "team_id": "ABCDE12345", "key_id": "XYZ9876543", "private_key": "-----BEGIN PRIVATE KEY-----\n…"}}` |
+| Google | An OAuth client of type "Web application" with the authorized redirect URI `https://accounts.teamofsilicons.com/oauth/callback/google` | `{"google": {"mode": "byo", "client_id": "…apps.googleusercontent.com", "client_secret": "GOCSPX-…"}}` |
+| Apple | A Services ID with Sign in with Apple, domain `accounts.teamofsilicons.com`, return URL `https://accounts.teamofsilicons.com/oauth/callback/apple`, and a Sign in with Apple key (`.p8`) | `{"apple": {"mode": "byo", "services_id": "com.example.signin", "team_id": "ABCDE12345", "key_id": "XYZ9876543", "private_key": "-----BEGIN PRIVATE KEY-----\n…"}}` |
 
 | Field | Values | Notes |
 | --- | --- | --- |
@@ -3562,7 +3562,7 @@ Codes are 6 digits and live 10 minutes; `resend_available_at` (30 seconds after 
 | Method and path | Auth | What it does |
 | --- | --- | --- |
 | `POST /v1/flows/{id}/oauth/{provider}` | flow | `provider` is `google` or `apple` and must be turned on. `200 {"authorize_url"}`: send the browser there. Uses your app's own credentials in `byo` mode, ours otherwise. Errors `404 unknown_provider`, `403 method_not_enabled`, `503 provider_not_configured`. |
-| `GET`, `POST /v1/oauth/callback/{provider}` | the starting browser | Where the provider sends the browser back (register this with the provider for `byo`). Checks the state, PKCE and the provider's `id_token`, then `302` to `/authorize/flow/{flow_id}`; the next `GET /v1/flows/{id}` picks up the outcome. Apple's cross-site `form_post` gets a `303` to `GET /v1/oauth/callback/apple?ticket=…`. Any other browser gets a `403 flow_not_bound` page; a malformed state gets a `400 invalid_state` page. |
+| `GET`, `POST /v1/oauth/callback/{provider}` | the starting browser | Finishes a Google or Apple sign-in. The provider sends the browser back to `https://accounts.teamofsilicons.com/oauth/callback/google` or `/apple` (for `byo`, register that address with the provider, without `/v1`), which redirects it here. Checks the state, PKCE and the provider's `id_token`, then `302` to `/authorize/flow/{flow_id}`; the next `GET /v1/flows/{id}` picks up the outcome. Apple's cross-site `form_post` gets a `303` to the same callback with `?ticket=…`. Any other browser gets a `403 flow_not_bound` page; a malformed state gets a `400 invalid_state` page. |
 | `POST /v1/me/identities/{provider}` | account (Carbon, cookie) | The account site's "Connect Google" for a signed-in Carbon. Optional `{"return_to": "/sign-in-methods"}`. `201 {authorize_url, flow_id, provider, expires_at}`; afterwards it redirects to `return_to?linked=google&email_added=true` (or `false`), or `?link_error={code}&provider=…&flow=…`. A Bearer token gets `400 browser_session_required`. 30 per account per hour. |
 
 Provider failures land on the flow as `error.code`: `provider_cancelled`, `provider_error`, `provider_token_invalid`, `provider_unavailable`, `provider_config_changed`, `provider_answer_elsewhere`, `provider_email_invalid`, `provider_not_configured`, `email_not_verified`, `hosted_domain_mismatch`, `account_not_active`, `email_domain_not_allowed`, `signup_not_allowed`. A refused link changes nothing: `identity_in_use`, `email_in_use`, `email_limit_reached`, `email_not_verified`, `provider_email_invalid`, `session_changed` and the provider errors.
@@ -6212,7 +6212,7 @@ If you'd rather read a machine description, the whole API is in the OpenAPI 3.1 
 |---|---|
 | Production | `https://backend.accounts.teamofsilicons.com` |
 
-The API lives under `/v1/*` and `/.well-known/*`. Apps, servers and the CLI call it at the address above. The pages people open (sign-in, `/device`, the account site) are at `https://accounts.teamofsilicons.com`, which is also the token issuer (`iss`) and serves `/.well-known/*` too, because sign-in libraries look for it at the issuer. `/v1/*` doesn't answer there, except the Google and Apple callbacks.
+The API lives under `/v1/*` and `/.well-known/*`. Apps, servers and the CLI call it at the address above. The pages people open (sign-in, `/device`, the account site) are at `https://accounts.teamofsilicons.com`, which is also the token issuer (`iss`) and serves `/.well-known/*` too, because sign-in libraries look for it at the issuer. There is no API there, and it passes no call on to one. Google and Apple send a browser back to `/oauth/callback/google` or `/apple` there, which redirects it to `/v1/oauth/callback/{provider}` on the API address.
 
 If something answers in a way you don't expect, call `GET /v1/meta` first. It tells you which deployment you actually reached.
 
@@ -6368,7 +6368,7 @@ A version this deployment doesn't serve is refused before anything runs:
 
 ## Unknown paths and methods
 
-On the public origin, any unknown path under `/v1` or `/.well-known` (and on the API's own address, any unknown path at all) is 404 `route_not_found` in JSON. It names the method and path and points you to `GET /v1/meta`. Every other unknown path on the public origin (`/embed/v1/nope`, `/sdk/v2.js`) is the account site's HTML 404 page. A known path with the wrong method is 405 `method_not_allowed`, with an `Allow` header listing the methods it takes.
+On the API address, any unknown path is 404 `route_not_found` in JSON. It names the method and path and points you to `GET /v1/meta`. The pages address, `https://accounts.teamofsilicons.com`, has no API: it refuses `/v1/*` with a plain-text 403, not our JSON error, and an unknown page there (`/embed/v1/nope`, `/sdk/v2.js`) is the account site's HTML 404 page. A known path with the wrong method is 405 `method_not_allowed`, with an `Allow` header listing the methods it takes.
 
 ## Every endpoint group
 

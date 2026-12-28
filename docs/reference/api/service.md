@@ -261,8 +261,8 @@ On the API address, any unknown path gets:
 }
 ```
 
-On the pages address, `/v1/*` and `/openapi.json` answer 404 with a hint that names the API
-address, and any other unknown path gets the account site's HTML 404 page.
+The pages address has no API. It refuses `/v1/*` with a plain-text 403, not our JSON error, and has no
+`/openapi.json` (404). Any other unknown path there gets the account site's HTML 404 page.
 
 A known path with the wrong method is 405 `method_not_allowed`, with an `Allow` header listing
 the methods it takes.

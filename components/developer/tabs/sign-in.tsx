@@ -71,7 +71,7 @@ export function SignInTab() {
   const fields = view.fieldErrors.signin;
   const error = (path: string) => messageFor(fields, path);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const callback = (provider: "google" | "apple") => `${ctx.publicUrl}/v1/oauth/callback/${provider}`;
+  const callback = (provider: "google" | "apple") => `${ctx.publicUrl}/oauth/callback/${provider}`;
   const managedReady = (provider: "google" | "apple") => ctx.meta?.providers[provider] ?? true;
 
   const methodInfo = (method: SigninMethod): MethodRowInfo => {

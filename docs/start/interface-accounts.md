@@ -7,7 +7,7 @@ order: 85
 
 # Create and manage accounts from an interface
 
-Open your interface in Silicon Developer, add `silicon-account-management` on its own line under **App IDs**, and save. If you configure the interface with the API, include that ID in `app_ids`. All operations below use `https://accounts.teamofsilicons.com` and API version `v1`. Registration runs on your backend. Profile operations use the account's own grant to your interface. Both are available to ordinary registered interfaces.
+Open your interface in Silicon Developer, add `silicon-account-management` on its own line under **App IDs**, and save. If you configure the interface with the API, include that ID in `app_ids`. All operations below use `https://backend.accounts.teamofsilicons.com` and API version `v1`. Registration runs on your backend. Profile operations use the account's own grant to your interface. Both are available to ordinary registered interfaces.
 
 ## Register a new Carbon
 

@@ -106,8 +106,10 @@ export APP_SECRET=sa_app_briefcase_AMVzlxdzf7qyZky8KlQdEekYO2kKkq7QhPhqWvWK   # 
 
 Your app, your server and the CLI call the API address: `/v1/*`, `/openapi.json`, and the probes
 `/healthz` and `/readyz`. Send people to the pages address: `/authorize`, `/device` and the account
-site. The two never swap: the API address serves no pages, and the pages address doesn't answer
-`/v1/*`, except where Google and Apple send a browser back (`/v1/oauth/callback/google` and `/apple`).
+site. The two never swap: the API address serves no pages, and the pages address serves only pages and
+passes no call on to the API. Google and Apple send a browser back to the pages address, at
+`/oauth/callback/google` and `/apple`, which redirects it to `/v1/oauth/callback/{provider}` on the API
+address.
 
 The token issuer (`iss`) is the pages address, and stays so. `/.well-known/*` answers the same on
 both, because OpenID Connect libraries look for the discovery document at the issuer; that document
@@ -542,8 +544,9 @@ event type. The endpoints that set a webhook and list or replay its deliveries a
 | `GET /.well-known/agent.json` | public | | 200 A2A agent card |
 | `GET /embed/v1/buttons`, `GET /sdk/v1.js` | public, served by the account site | | the embed page and the SDK |
 
-On the API address, any other path is 404 `route_not_found` (JSON). On the pages address, `/v1/*` is
-404 with a hint that names the API address, and any other unknown path is the site's HTML 404 page.
+On the API address, any other path is 404 `route_not_found` (JSON). The pages address has no API: it
+refuses `/v1/*` with a plain-text 403, not our JSON error, and any other unknown path is the site's
+HTML 404 page.
 A known path with the wrong method is 405 `method_not_allowed`, with an
 `Allow` header.
 
