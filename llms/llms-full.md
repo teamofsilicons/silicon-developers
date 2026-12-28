@@ -7258,7 +7258,7 @@ Install Silicon Apps first ([installer for your system](https://developers.teamo
 
 ```sh
 silicon-apps install silicon-accounts
-silicon-accounts --version   # silicon-accounts 0.4.0
+silicon-accounts --version   # silicon-accounts 0.9.0
 ```
 
 You get the latest production release for your system, and Silicon Apps keeps it up to date. You don't need Rust. The CLI never updates itself and never checks for updates, so there is exactly one updater and nothing fights over the binary. Your existing settings and sessions stay in `.accounts`.
