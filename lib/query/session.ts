@@ -2,7 +2,7 @@
 
 /**
  * Who is signed in to the developer site, through the BFF: `GET /auth/session` (is there a session cookie at all), then
- * `GET /me` (the BFF answers it with the sealed session's token; 401 `signed_out` when the session ended). The
+ * `GET /v1/me` (the BFF answers it with the sealed session's token; 401 `signed_out` when the session ended). The
  * service meta, signing out (`POST /auth/sign-out`, which
  * revokes the sign-in and clears the cookie) and starting a sign-in (`/auth/sign-in`, a full navigation to the hosted
  * sign-in on the accounts site).
@@ -20,7 +20,7 @@ export { isSignedOutError };
 
 export type SessionStatus = "loading" | "signed_in" | "signed_out" | "error";
 
-/** `GET /meta` (cached for the tab's life; the values only change with a deploy). */
+/** `GET /v1/meta` (cached for the tab's life; the values only change with a deploy). */
 export function useMeta() {
   return useQuery({ queryKey: queryKeys.meta, queryFn: ({ signal }) => api.meta.get(signal), staleTime: Infinity });
 }
@@ -56,7 +56,7 @@ export function useSession(): { status: SessionStatus; me: Me | null; error: Api
 }
 
 /**
- * An API call answered a signed-out 401: asks again who is signed in (`/auth/session`, then `/me`) instead of taking
+ * An API call answered a signed-out 401: asks again who is signed in (`/auth/session`, then `/v1/me`) instead of taking
  * that one answer's word for it. Only when that says signed out does the shell send the visitor to sign in, and the
  * sign-in page sends a visitor back only when the same question says signed in, so the two pages can never send a
  * Carbon back and forth. One question at a time: many failing calls share it.

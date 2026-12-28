@@ -77,8 +77,8 @@ async function stub(answers: { apps: () => Response; session: () => Response; to
     const url = String(input instanceof Request ? input.url : input);
     calls.push(url.replace(/\?.*$/, ""));
     if (url.startsWith("https://apps.test/")) return answers.apps();
-    if (url === "https://accounts.test/session") return answers.session();
-    if (url === "https://accounts.test/oauth/token" && answers.token) return answers.token();
+    if (url === "https://accounts.test/v1/session") return answers.session();
+    if (url === "https://accounts.test/v1/oauth/token" && answers.token) return answers.token();
     throw new Error(`unexpected call to ${url}`);
   }) as typeof fetch;
   return calls;
@@ -95,7 +95,7 @@ test("Apps refuses while Silicon Accounts accepts: 502 apps_rejected_sign_in, th
   assert.equal(body.error.code, "apps_rejected_sign_in");
   assert.equal(body.error.details.upstream_code, "invalid_token");
   assert.equal(response.headers.get("set-cookie"), null, "the session cookie is neither cleared nor rewritten");
-  assert.deepEqual(calls, ["https://apps.test/apps", "https://accounts.test/session"]);
+  assert.deepEqual(calls, ["https://apps.test/v1/apps", "https://accounts.test/v1/session"]);
 });
 
 test("Apps refuses and Silicon Accounts says the sign-in ended: 401 signed_out and the cookie cleared", async () => {
@@ -119,7 +119,7 @@ test("Apps refuses and the token expired at Silicon Accounts too: one refresh, o
   const response = await GET(request());
   assert.equal(response.status, 200);
   assert.match(response.headers.get("set-cookie") ?? "", /__Host-sa_dev_session=v1\./, "the rotated session is written back");
-  assert.deepEqual(calls, ["https://apps.test/apps", "https://accounts.test/session", "https://accounts.test/oauth/token", "https://apps.test/apps"]);
+  assert.deepEqual(calls, ["https://apps.test/v1/apps", "https://accounts.test/v1/session", "https://accounts.test/v1/oauth/token", "https://apps.test/v1/apps"]);
 });
 
 test("Apps refuses again after the refresh: 502, never a loop of refreshes", async () => {
@@ -131,6 +131,6 @@ test("Apps refuses again after the refresh: 502, never a loop of refreshes", asy
   const { GET } = await import("../app/api/apps/[...path]/route");
   const response = await GET(request());
   assert.equal(response.status, 502);
-  assert.equal(calls.filter(call => call.endsWith("/oauth/token")).length, 1);
+  assert.equal(calls.filter(call => call.endsWith("/v1/oauth/token")).length, 1);
   assert.match(response.headers.get("set-cookie") ?? "", /__Host-sa_dev_session=v1\./, "the refreshed session is kept");
 });

@@ -307,7 +307,7 @@ test("media uploads and alt text persist, custom logos render, and alt text is n
 }) => {
   const changes = await mock(page, true);
   await page.route("**/api/apps/apps/test-app/media", (route) =>
-    reply(route, { url: "/apps/test-app/media/logo", kind: "image" }),
+    reply(route, { url: "/v1/apps/test-app/media/logo", kind: "image" }),
   );
   await page.route("**/api/apps/apps/test-app/media/*", (route) =>
     route.fulfill({ contentType: "image/png", body: pixel }),
@@ -318,19 +318,19 @@ test("media uploads and alt text persist, custom logos render, and alt text is n
     .first()
     .setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: pixel });
   await expect(page.getByLabel("Logo URL", { exact: true })).toHaveValue(
-    "/apps/test-app/media/logo",
+    "/v1/apps/test-app/media/logo",
   );
   await page
     .getByLabel("Logo alt text")
     .fill("A machine-readable logo description");
   await page
     .getByLabel("Banner URL", { exact: true })
-    .fill("/apps/test-app/media/banner");
+    .fill("/v1/apps/test-app/media/banner");
   await page
     .getByLabel("Banner alt text")
     .fill("A machine-readable banner description");
   await page.getByRole("button", { name: "Add URL", exact: true }).click();
-  await page.getByLabel("Media URL").fill("/apps/test-app/media/carousel");
+  await page.getByLabel("Media URL").fill("/v1/apps/test-app/media/carousel");
   await page
     .getByLabel("Alt text for Silicons")
     .fill("A machine-readable carousel description");

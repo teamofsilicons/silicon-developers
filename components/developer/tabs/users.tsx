@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Users: the app's user base (GET /apps/{app_id}/users), every Carbon and Silicon that signed in or was imported,
+ * Users: the app's user base (GET /v1/apps/{app_id}/users), every Carbon and Silicon that signed in or was imported,
  * with the details they share with the app. Search and filters run on the server; sorting runs on the rows loaded.
  * A row opens a drawer with the membership's details and its last 20 sign-ins.
  */

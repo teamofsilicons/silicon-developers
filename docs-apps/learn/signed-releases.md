@@ -36,7 +36,7 @@ install_script_sha256=none
 
 A promoted production release gets its own signature, because its channel, version and release ID are different, even though the package bytes are the same.
 
-`GET /apps/{app_id}/resolve` returns the signature and the signed fields:
+`GET /v1/apps/{app_id}/resolve` returns the signature and the signed fields:
 
 ```json
 {

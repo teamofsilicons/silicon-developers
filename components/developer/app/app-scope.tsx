@@ -3,7 +3,7 @@
 /**
  * /apps/[appId]/…: one app's pages, in tabs (Overview, Sign-in, Details, Flows, Pages, Users, Import, Webhooks, App verification,
  * Embed). This is the app's layout: it stays mounted while the tab changes, so the app is read once
- * (GET /apps/{app_id}, through the BFF) and shared with every tab together with one draft of its sign-in setup;
+ * (GET /v1/apps/{app_id}, through the BFF) and shared with every tab together with one draft of its sign-in setup;
  * switching tabs never loses an edit.
  *
  * Tabs switch in the browser. The tab shown is the one the address names, and a switch only pushes the new address

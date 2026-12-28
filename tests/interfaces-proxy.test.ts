@@ -15,7 +15,7 @@ function request(path:string,method="GET",body?:BodyInit,extra:Record<string,str
 }
 test("Interfaces image uploads stream to the API with a server-held token",async()=>{
   const bytes=new Uint8Array(2*1024*1024).fill(11);
-  globalThis.fetch=(async(input,init)=>{assert.equal(String(input),"https://interfaces.test/interfaces/potato/uploads?category=image");assert.equal(new Headers(init?.headers).get("authorization"),"Bearer author-access");assert.equal(new Headers(init?.headers).get("x-filename"),"image.png");assert.ok(init?.body instanceof ReadableStream);assert.deepEqual(new Uint8Array(await new Response(init.body).arrayBuffer()),bytes);return Response.json({upload:{id:"x"}});}) as typeof fetch;
+  globalThis.fetch=(async(input,init)=>{assert.equal(String(input),"https://interfaces.test/v1/interfaces/potato/uploads?category=image");assert.equal(new Headers(init?.headers).get("authorization"),"Bearer author-access");assert.equal(new Headers(init?.headers).get("x-filename"),"image.png");assert.ok(init?.body instanceof ReadableStream);assert.deepEqual(new Uint8Array(await new Response(init.body).arrayBuffer()),bytes);return Response.json({upload:{id:"x"}});}) as typeof fetch;
   const {POST}=await import("../app/api/interfaces/[...path]/route");
   const response=await POST(request("interfaces/potato/uploads?category=image","POST",bytes,{"x-filename":"image.png","idempotency-key":"test"}));
   assert.equal(response.status,200);assert.equal(response.headers.get("set-cookie"),null);

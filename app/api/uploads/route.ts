@@ -5,7 +5,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { clearSession, clientHeaders, errorBody, readSession, refreshSession, sameOriginProblem, writeSession } from "@/lib/server/session";
 import { STAGED_UPLOAD_MAXIMUM, createStagedUpload } from "@/lib/server/staged-uploads";
-import { recordRequest } from "@/lib/health-metrics";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +16,6 @@ function json(status: number, body: unknown): NextResponse {
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
-  recordRequest("/api/uploads");
   const problem = sameOriginProblem(request);
   if (problem) return json(403, errorBody("cross_site_request", problem, "Use the developer site's own pages."));
   const session = readSession(request);

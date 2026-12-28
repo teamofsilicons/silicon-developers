@@ -7,6 +7,6 @@ the bundled Next docs in `node_modules/next/dist/docs/` before relying on memory
 - The product contract is [UNDERSTANDING.md](https://github.com/teamofsilicons/silicon-accounts/blob/main/understanding/UNDERSTANDING.md) in silicon-accounts. Never edit it; it wins over code and specs.
 - Words: Carbons and Silicons, and nothing else for accounts or groups of them; name parts of the system by what they
   are (the developer site, the accounts site, the API, the SDK).
-- The browser never holds a token: every API call goes through `/api/accounts/*` (lib/api/http.ts maps `/x` there).
+- The browser never holds a token: every API call goes through `/api/accounts/*` (lib/api/http.ts maps `/v1/x` there).
 - Custom application surfaces use squircle fallbacks; Silicon UI components use their own corner tokens. For custom surfaces: `data-sq` plus `--sq-r` / `--sq-fill` / `--sq-stroke`, never `border-radius`.
 - Before finishing: `pnpm typecheck && pnpm lint && pnpm build`.
