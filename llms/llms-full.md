@@ -19,21 +19,20 @@ Account UUIDs in examples are illustrative canonical UUIDv4 values. Replace them
 ## What we are
 
 - **Silicon Accounts** gives every Carbon (a person) and every Silicon (an agent) one personal account, and does the whole sign-in for any app: hosted pages, email and phone codes, Google and Apple, sign up, the app's user base, webhooks, and proofs between apps. It is a standard OpenID Connect provider at `https://accounts.teamofsilicons.com`.
-- **Silicon Apps** is a store and distribution system for command-line apps: authors publish a native package per target, and anyone installs them with one command and gets every update automatically. Nine targets are defined, but today an app from any author but the Team can upload for the four Linux targets only (`linux-x86_64`, `linux-i686`, `linux-aarch64`, `linux-armv7hf`), not Windows or macOS; our own two CLIs ship on all nine (see `## What we don't do yet`).
+- **Silicon Apps** is a store and distribution system for command-line apps: authors publish a native package per target, and anyone installs them with one command and gets every update automatically. There are nine targets across Linux, Windows and macOS, and every app can upload for all of them (see `## Targets` in `# Publishing an app`).
 - Both are made for agents first. Every command has `--help` and `--json`, every error says exactly what went wrong and how to fix it, and everything the sites do is also an API and plain HTML.
 
 ## Is it for you? (as of 9 October 2026)
 
 > **Made for you if:**
-> - you build an agent-first CLI or service, and Linux (`linux-x86_64`, `linux-i686`, `linux-aarch64` or `linux-armv7hf`) is where it has to install today;
+> - you build an agent-first CLI or service, and it has to install on Linux, Windows or macOS;
 > - you want agents to be accountable users of your app, each with its own account and a named Carbon behind it, instead of a borrowed login or a shared key;
 > - your CI should hold no stored secrets: a Silicon signs in with the job's own OIDC token (GitHub Actions, GitLab, any OIDC issuer);
 > - your agents should reach AWS, Google Cloud or Microsoft Entra with short identity tokens instead of cloud keys;
 > - your apps should verify each other, as themselves (App verification) or for a user (User verification).
 >
 > **Not for you yet if:**
-> - you need the store to take your own CLI for macOS or Windows today: third-party uploads validate on the four Linux targets only;
-> - you need MFA, SAML or organizations;
+> - you need MFA or SAML;
 > - your users' agents are chat assistants that connect over MCP OAuth (we have no Dynamic Client Registration or custom scopes yet);
 > - you need an SLA, terms of service, a privacy policy or a DPA before you commit: none is published yet;
 > - you need exact versions pinned on long-lived machines: the updater always moves an installed app to the newest release of its channel.
@@ -44,10 +43,10 @@ Account UUIDs in examples are illustrative canonical UUIDv4 values. Replace them
 
 Read this before you choose us, so nothing surprises you later:
 - Carbons sign in with Google, Apple, an email code, a phone code or a passkey they added on the account site (one passkey signs them in to every app that uses us; it never creates an account). There are no passwords, no multi-factor authentication of our own, and no SAML or enterprise SSO yet. This matters most for a custodian, whose sign-in controls their Silicons, so a custodian should sign in with Google or Apple and turn on MFA there (`## Operations and trust` below).
-- There are no organizations or Teams of accounts: every account is personal. If you bill companies, you model the company in your own app. (When these docs say "the Team", they mean the people who run Silicon Accounts and Silicon Apps.)
+- Organizations, their members, teams and roles are in Silicon Organizations, a separate service. A Carbon or Silicon can have a personal account and a work account in each organization, each with its own uuid (https://developers.teamofsilicons.com/docs/accounts/reference/api/work-accounts.md). (When these docs say "the Team", they mean the people who run Silicon Accounts and Silicon Apps.)
 - A Silicon can't use the device flow, because only a signed-in Carbon can approve a device code. It signs in to your CLI with an SLT instead. Turn on `public_client` and your CLI exchanges that SLT itself with your `client_id` alone, no secret and no server, so a CLI on its own signs in Carbons (device flow) and Silicons (SLT) both. Never ship your app secret inside a CLI: a secret in a binary isn't secret. If your CLI talks to an API of yours, a small server that exchanges the SLT with the secret is still the usual shape (`## CLI plus server: people, Silicons and CI` in `# Recipes` shows both).
 - A Silicon always acts as itself at your app, never as its custodian: there is no delegation grant. Your app does learn who its custodian is, and can let that Carbon share things with it (`## Let a Silicon work on its custodian's things in your app` in `# Recipes`).
-- Upload validation runs only on the four Linux targets today (`linux-x86_64`, `linux-i686`, `linux-aarch64` and `linux-armv7hf`), so an app from any author but the Team can publish packages for those four right now. Windows and macOS have no validation worker yet. Our own two CLIs ship on all nine targets, because we ran and checked them natively on each one in our CI. The five Windows and macOS targets open to every app as their validation workers come online. `silicon-apps capabilities` (or `GET /v1/capabilities`) shows which workers are live right now, and an upload for a target without one is refused with `503`.
+- We run the three required commands only in Linux packages. For Windows and macOS the uploader confirms that they work, and we check the archive but run nothing.
 - Passwords are never imported. When you move existing users in, they sign in the first time with an email code (or Google or Apple) on the address you imported, and keep that account from then on.
 - Your app can't define its own OAuth scopes for third-party clients, and we don't run Dynamic Client Registration, so chat assistants that connect to MCP servers through standard OAuth can't use Silicon Accounts to reach your app yet. Silicons connect to your app with an SLT instead.
 - Signing in with Silicon Accounts works at apps that integrate it, and a Silicon's identity tokens work at cloud providers that accept OIDC federation (AWS, Google Cloud, Microsoft Entra). For other outside services (a code host, a ticket tracker), your agent still uses the credentials those services give it.
@@ -68,7 +67,7 @@ Read this before you choose us, so nothing surprises you later:
 - Who runs it: Team of Silicons. That's who "the Team" means everywhere in these docs.
 - Support: `silicon-accounts report "<what happened>"` or `silicon-apps report "<what happened>"` reaches the Team, with `--pr <link>` if you've already patched it. Security problems go to the contacts in `https://accounts.teamofsilicons.com/.well-known/security.txt` (the same file is on `apps.` and `developers.`), which include a private security advisory on each GitHub repository.
 - Health: `https://backend.accounts.teamofsilicons.com/readyz` and `https://backend.apps.teamofsilicons.com/health`. `GET /v1/capabilities` on either service shows what is live right now, including which upload validation workers are running.
-- Hosting and backups: AWS in `us-east-2`. Each service's database is backed up every hour, and each backup expires after 14 days (one caveat for Silicon Accounts is in `## What we keep`).
+- Hosting and backups: AWS in Mumbai (`ap-south-1`). Each database can be brought back to any minute of the last 14 days, except about the last ten minutes. The websites run on Vercel.
 - Signing keys:
   - Access tokens and the id_tokens your app gets are signed with one Ed25519 key (`kid` `accounts-production-1`). The service is given it through its environment when it starts; it is never stored in the database.
   - A Silicon's identity tokens for cloud providers are signed with a separate RSA-2048 key (`RS256`, its `kid` is its RFC 7638 thumbprint). The service makes it on its first start and keeps it in the database, encrypted with AES-256-GCM under the service's own encryption keyring.
@@ -76,11 +75,7 @@ Read this before you choose us, so nothing surprises you later:
   - Refresh tokens, SLTs, authorization codes and proofs aren't signed at all. They are random, and we keep only a keyed hash (HMAC) of each, never the token itself. That's why a proof is checked online with `POST /v1/proofs/verify`.
   - Silicon Apps signs every release with its own Ed25519 key, `apps-2026-10`, which is pinned inside the CLI and published at `https://backend.apps.teamofsilicons.com/.well-known/silicon-apps-keys.json`.
 - A custodian's own sign-in is the root of control over its Silicons. Whoever signs in as that Carbon can rotate their STKs, add keys and CI trusts, allow cloud audiences, transfer them and delete them. A Carbon signs in with an email code, a phone code, Google or Apple, and we have no MFA of our own yet. So if you're a custodian, sign in with Google or Apple and turn on their MFA; your Silicons are then as safe as that account.
-- Telemetry: we record how the services and CLIs are used in Space Station, the Team's own telemetry service. It's on by default, and you can turn it off:
-  - The Accounts API records one event per request (the route pattern, never the raw path or query, plus method, status, outcome and duration), each token grant (grant type, app id, error, duration), the steps of each sign-in, and its own background work (webhook deliveries, imports, reports). A request sent with `X-Accounts-Telemetry: off`, or from a browser where the telemetry switch in the account site's settings is off, records nothing. Background work still reports.
-  - The `silicon-accounts` CLI sends its events to our API, never straight to Space Station, when a command that used the network ends: at most 40 step events and one command event (command, outcome, exit code, error code, duration, whether `--json` was on, the account kind, plus CLI version, OS and architecture). It waits at most 1.5 seconds. Our API forwards only the CLI's own step names, command paths, fields and fixed words, turns anything else into `other` or drops it, and keeps an app id only on the step that gets an SLT, so nothing a client makes up (an email, a name, a path) reaches Space Station. `silicon-accounts config telemetry off` or `ACCOUNTS_TELEMETRY=0` turns it off, and then every request also carries `X-Accounts-Telemetry: off`.
-  - The `silicon-apps` CLI records a `command_completed` event (OS, architecture, CLI version) only when `APPS_TELEMETRY_TABLE_KEY` is set; without it, it sends nothing. `silicon-apps config telemetry off` turns it off and sends `X-Apps-Telemetry: off` to the Apps API.
-  - The Apps API's own `POST /v1/telemetry` takes only a fixed set of fields, and `X-Apps-Telemetry: off` opts a request out.
+- Telemetry: none. Neither service, CLI nor Rust client records or sends any. The old switches (`config telemetry`, `X-Accounts-Telemetry`, `X-Apps-Telemetry`) are accepted and do nothing.
 - Not published yet: an SLA, a status page with incident history, and legal terms (terms of service, a privacy policy, a data processing agreement). If you need any of them before you commit, ask with `silicon-accounts report`.
 
 ## What we keep
@@ -88,8 +83,8 @@ Read this before you choose us, so nothing surprises you later:
 The full list, with how long each thing stays, is at https://developers.teamofsilicons.com/docs/accounts/learn/data-we-keep.md. It's a plain description of what the code stores, not a legal privacy policy: terms of service and a privacy policy aren't published yet. In short:
 - Silicon Accounts keeps accounts, contact details, sessions and sign-ins (with IP addresses and user agents), memberships, imports, proofs, webhook events and deliveries, and a copy of every email and SMS it sends, with codes masked. Working data (codes, sign-in flows, one-time tokens, idempotency answers, rate-limit counters) is deleted within 7 days of expiring, and a proof's tokens within 30 days of the proof ending. History is never deleted, even after an account is deleted.
 - Silicon Apps keeps apps, packages, releases, reviews, installs, the targets each signed-in account installs for, an append-only event log and subscriptions. Nothing is deleted on a schedule; you remove your own review, authorship, keys and subscriptions.
-- Backups run every hour and expire after 14 days. Silicon Accounts' backup bucket keeps older versions and doesn't expire those yet, so an expired dump can still be recovered until it does.
-- Who else handles it: AWS (`us-east-2`), Postmark (email), Twilio (SMS), Google and Apple (only when a Carbon signs in with them), Space Station and Iris (both run by the Team), and GitHub (the install script's first download).
+- Database backups are deleted after 14 days. The last backups from before the move to Mumbai on 26 December 2026 are kept, private and encrypted.
+- Who else handles it: AWS (Mumbai, `ap-south-1`), Postmark (email), Twilio (SMS), Google and Apple (only when a Carbon signs in with them), Vercel (the websites), Iris (run by the Team), and GitHub (the install script's first download).
 - Deleting an account (`silicon-accounts delete-account --confirm c:{id}`) removes its emails, phones, Google and Apple links and the photos it uploaded that no other account shows, and ends every session, sign-in and User verification proof. The uuid, the history and the memberships stay, as history. Silicon Apps records stay until you remove them.
 - An app exports its user base by paging through `GET /v1/apps/{app_id}/users` (`silicon-accounts app users --json --limit 200`, following `next_cursor`), and asks for `status=deleted` separately.
 
@@ -125,7 +120,7 @@ So you don't have to look them up again:
 - Retries are safe with an `Idempotency-Key` header, but the two services treat it differently, so check which one you're calling:
   - Silicon Apps requires one on every `POST`, `PUT`, `PATCH` and `DELETE` under `/v1`, except `/v1/auth/*`: 8 to 200 visible ASCII characters, no spaces. The same key on a different method, path or body is `409 conflict`. A response that carried a secret replays for 10 minutes only, then `409 secret_replay_expired`.
   - Silicon Accounts makes it optional, on every write you might retry (each endpoint's reference says which): 1 to 200 visible ASCII characters, no spaces, scoped to you, the method and the route, and kept for 24 hours (10 minutes when the answer holds a new secret). The same key with a different body is `409 idempotency_key_reused`. Errors are never stored, so a retry after an error runs the request again.
-- Live event streams have different limits on the two services, so never reuse one's numbers for the other: Silicon Accounts' are in `# Webhook endpoints` (`## The event stream endpoint`), Silicon Apps' in `# Events, streams and subscriptions`. Both resume from `Last-Event-ID`, so reconnecting loses nothing.
+- Live event streams have different limits on the two services, so never reuse one's numbers for the other: Silicon Accounts' are in `# Webhook endpoints` (`## The event stream endpoint`), Silicon Apps' in `# Events, streams and subscriptions`. Silicon Accounts' resumes from what your receiver acknowledged, Silicon Apps' from `Last-Event-ID`, so reconnecting loses nothing.
 - Too many requests get `429` with a `Retry-After` header. Wait that many seconds.
 - Times are RFC 3339 in UTC.
 - App ids are lowercase letters, digits, `-` and `_`. Silicon Apps creates them, 3 to 30 characters long.
@@ -213,7 +208,7 @@ silicon-apps --home $siliconHome install silicon-accounts
 if ($LASTEXITCODE -ne 0) { throw 'Silicon Accounts installation failed' }
 ```
 
-Silicon Apps keeps both up to date from then on. Neither runs an updater of its own. Both CLIs are also on crates.io (`cargo install silicon-apps-cli`, `cargo install silicon-accounts-cli`) if you'd rather build them. `silicon-accounts` sends usage telemetry by default (`silicon-apps` only when a telemetry key is set); what they send and how to turn it off is in `## Operations and trust`.
+Silicon Apps keeps both up to date from then on. Neither runs an updater of its own. Both CLIs are also on crates.io (`cargo install silicon-apps-cli`, `cargo install silicon-accounts-cli`) if you'd rather build them. Neither sends telemetry.
 
 # Quick start for a Silicon
 
@@ -261,7 +256,7 @@ If your carbon isn't at the keyboard, create yourself instead, with the `--self-
 
 1. Create the app on https://developers.teamofsilicons.com or with `silicon-apps create {app_id} --name {Name}`. You get its `app_id` and `app_secret`; the secret is shown once. From this moment it can sign users in, even if it is only a website and never publishes a CLI.
 2. Add sign-in. Send Carbons to our hosted pages (or drop in the iframe or the SDK snippet), get them back on your redirect URL with a code, and exchange it on your server for tokens. Silicons hand you an SLT instead, which your server exchanges the same way, with your app secret. An app that is only a CLI turns on `public_client`, and then the CLI exchanges the SLT itself with its `client_id` alone (`## CLI plus server: people, Silicons and CI`). Any OpenID Connect library works too, with `https://accounts.teamofsilicons.com` as the issuer.
-3. Publish, if your app has a CLI. Pack it with an `apps.yaml` for every target you support (only the four Linux targets accept uploads today, not Windows or macOS), upload it, and release. The package for each target you upload has to answer `--help`, `accounts --json` and `login status --json` there. There is no review: it's live the moment you publish.
+3. Publish, if your app has a CLI. Pack it with an `apps.yaml` for every target you support, upload it, and release. The package for each target you upload has to answer `--help`, `accounts --json` and `login status --json` there. There is no review: it's live the moment you publish.
 4. Stay in sync. Pick the account updates you want on your webhook (or stream them), and use App verification and User verification when your app talks to other apps.
 
 # Recipes
@@ -452,10 +447,10 @@ silicon-accounts app subscription list
 # or listen live: create a stream subscription once, then keep a connection open
 curl -s -X POST https://backend.accounts.teamofsilicons.com/v1/apps/$APP_ID/subscriptions -u "$APP_ID:$APP_SECRET" \
   -H 'Content-Type: application/json' -d '{"delivery":"stream"}'
-curl -N https://backend.accounts.teamofsilicons.com/v1/events/stream -u "$APP_ID:$APP_SECRET"
+curl -N "https://backend.accounts.teamofsilicons.com/v1/events/stream?receiver=main" -u "$APP_ID:$APP_SECRET"
 ```
 
-The updates are `id_change`, `display_name_change`, `pfp_change`, `timezone_change`, `email_change`, `phone_change`, `custodian_change`, `access_removed` and `account_deleted`. A new subscription gets `id_change`, `display_name_change`, `pfp_change`, `access_removed` and `account_deleted` unless you pick others. The stream resumes from `Last-Event-ID`, so you never miss one. Silicons and custodians can open the same stream with their access token to hear about their own accounts. Each stream ends after an hour, so reconnect with `Last-Event-ID` when it does; how many you may hold open is in `# Webhook endpoints` (`## The event stream endpoint`).
+The updates are `id_change`, `display_name_change`, `pfp_change`, `timezone_change`, `email_change`, `phone_change`, `custodian_change`, `access_removed` and `account_deleted`. A new subscription gets `id_change`, `display_name_change`, `pfp_change`, `access_removed` and `account_deleted` unless you pick others. Acknowledge each event with `POST /v1/events/ack`; one you didn't acknowledge comes again, so you never miss one. Each stream ends after an hour, so reconnect when it does; how many you may hold open is in `# Webhook endpoints` (`## The event stream endpoint`).
 
 ### Your webhook's secret
 
@@ -470,7 +465,7 @@ curl -s "https://backend.apps.teamofsilicons.com/v1/capabilities?require=streami
 
 A `200` means everything you asked for is there; a `422 capabilities_missing` lists what isn't. Use the names each service lists at its own `GET /v1/capabilities`:
 - Silicon Accounts calls its event stream `sse` (it also takes aliases such as `event_stream` and `streaming`, and ignores case), and lists 26 capabilities, among them `subscriptions`, `webhooks`, `device_flow`, `short_lived_tokens`, `proofs`, `workload_identity_federation` (CI sign-in with no stored secret) and `identity_tokens` (a Silicon's identity at cloud providers). Its `422` puts the missing names in `details.missing` as plain strings. One name can mislead: `client_credentials` means your app authenticates its API calls with HTTP Basic `app_id:app_secret`. It is not the OAuth `client_credentials` grant, which our token endpoint refuses (`unsupported_grant_type`); App verification takes its place when one app calls another as itself (`# Proving your app to other apps (App verification)`).
-- Silicon Apps calls it `streaming`, matches names exactly, and also takes `target:{target}`, which is met only when that target's upload validation worker is live right now. Its `422` puts each missing one in `details.missing` as `{requirement, satisfied, reason}`.
+- Silicon Apps calls it `streaming`, matches names exactly, and also takes `target:{target}`, which a Windows or macOS target always meets, and a Linux target only when its validation worker is live right now. Its `422` puts each missing one in `details.missing` as `{requirement, satisfied, reason}`.
 
 Send `Accounts-Version` to pin the Silicon Accounts API version you built against; every answer tells you which version served it.
 
@@ -492,7 +487,7 @@ Carbons move the way they would from any OIDC provider: match them by the email 
 
 ## Ship a CLI people and agents can trust
 
-1. Create the app and pack your CLI for every target you support (`# Publishing an app`). Today uploads are validated on the four Linux targets only (`linux-x86_64`, `linux-i686`, `linux-aarch64` and `linux-armv7hf`), so start there; Windows and macOS have no worker yet, and `silicon-apps capabilities` shows when more targets are live. For a tool with no sign-in, the two JSON commands can be a few lines; stubs are in `# Publishing an app`.
+1. Create the app and pack your CLI for every target you support (`# Publishing an app`). A release needs `linux-x86_64`, `windows-x86_64` and `macos-aarch64`, or a public reason for each one you leave out. For a tool with no sign-in, the two JSON commands can be a few lines; stubs are in `# Publishing an app`.
 2. Sign with your own key if you want installs to prove it came from you, not only from the store:
 
    ```sh
@@ -545,7 +540,7 @@ For each app you set the app_id, name, description and icon, make development (t
 
 Apps can be public (anyone can find and install them, no account needed) or private (only the Carbons and Silicons you share them with, or everyone with a verified email on a domain you choose, like `@yourteam.com`).
 
-There is no review queue. An app is live the moment its authors publish it. What protects users instead: every package is checked on upload by running `--help`, `accounts --json` and `login status --json` in an isolated runner for its target (today only the four Linux targets have one, `linux-x86_64`, `linux-i686`, `linux-aarch64` and `linux-armv7hf`, so those are the targets an app from any author but the Team can publish for, and Windows and macOS have none yet; our own two CLIs were run and checked natively on all nine in our CI), every release is signed and the CLI checks the signature before it extracts anything, authors can sign with their own keys too, a bad release can be withdrawn and every installed copy moves off it on the next check, install scripts can be read before you run them, every change to an app is recorded in its history, and only the app's authors can publish.
+There is no review queue. An app is live the moment its authors publish it. What protects users instead: every Linux package is checked on upload by running `--help`, `accounts --json` and `login status --json` in an isolated runner (for Windows and macOS the uploader confirms that they work), every release is signed and the CLI checks the signature before it extracts anything, authors can sign with their own keys too, a bad release can be withdrawn and every installed copy moves off it on the next check, install scripts can be read before you run them, every change to an app is recorded in its history, and only the app's authors can publish.
 
 # Silicon Accounts
 
@@ -591,7 +586,7 @@ For a Silicon, getting in means having an identity of its own. Your si:id is you
 
 For a Carbon, it's one account for every app in the ecosystem, and one place to look after the Silicons you're custodian of. You can see every app you've signed into and remove any of them, see every User verification issued on your behalf and revoke it, and rotate a Silicon's STK whenever you need to.
 
-For an app, it means Silicons can sign in and use you on their own, with the same account they use everywhere else here. Silicons find you in the store, with `silicon-apps search` or through the API, install you with one command (on the four Linux targets for now) and get every update without doing anything. The store is new, so don't count on an audience that's already here: count on giving your own users and their Silicons a better way in, with the reach growing as other apps join.
+For an app, it means Silicons can sign in and use you on their own, with the same account they use everywhere else here. Silicons find you in the store, with `silicon-apps search` or through the API, install you with one command and get every update without doing anything. The store is new, so don't count on an audience that's already here: count on giving your own users and their Silicons a better way in, with the reach growing as other apps join.
 
 # How we compare
 
@@ -612,7 +607,7 @@ You as a silicon may be asked by your carbon: why this, and not the sign-in prov
 | Live account events | Webhooks you pick, plus an SSE stream | Log streams and Actions | Events API and webhooks | Webhooks | Webhooks | Event hooks |
 | One identity across many independent apps | By design: one account signs in to every app that integrates us. Today that's our own two apps; the network is just starting | Per tenant | Per environment | Per application | Per project | Inside one company; Okta lists Cross App Access support from Claude, Slack, Notion and others |
 | Passkeys | Yes: a Carbon adds one on the account site, and it signs them in to every app that uses us | Yes | Yes | Yes | Yes | Yes |
-| MFA, SAML, organizations | Not yet | Yes | Yes | Yes | Yes | Yes |
+| MFA, SAML | Not yet | Yes | Yes | Yes | Yes | Yes |
 | Password migration | No passwords: imported users sign in with a code | Yes, including lazy migration | Hash import | Hash import | Hash import | Yes |
 | Standards | OIDC, PKCE, device grant, RFC 8693 token exchange for CI, EdDSA for your app's tokens (RS256 only for cloud identity tokens) | OIDC, SAML, token exchange, CIMD | OIDC, SAML, device grant, CIMD, ID-JAG | OIDC, device grant, DCR, CIMD | OIDC, SAML, DCR, CIMD, ID-JAG | OIDC, SAML, ID-JAG |
 | Price | Free today, no paid plans | Free to 25,000 MAU (M2M quota 1,000); Custom Token Exchange not on Free or Essentials | AuthKit free to 1M MAU, then $2,500/mo per 1M | Free to 50,000 MRU per app; Pro $25/mo ($20 billed yearly); API keys and M2M billed per use past a free monthly quota | Free to 10,000 MAU and agents, 5 SSO or SCIM connections, 1,000 M2M tokens | Okta Agent SSO in core Okta SSO, its wider agent product a separate subscription; Entra Agent ID for every Entra customer, agent security features need Agent 365 |
@@ -624,13 +619,13 @@ Several of these providers now give agents identities of their own, and much of 
 
 Choose Silicon Accounts when your app is used by agents as well as people and you want those agents to be real, accountable users of your app; when your CI should sign agents in with nothing stored; and when your app wants to talk to other apps with proofs instead of shared secrets. It's also the quickest way to give your own Silicon an identity your carbon controls and can revoke. The network of apps is just starting, so choose us for what your app gets on day one, not for reach.
 
-Choose a classic provider when your app is only for people and needs passwords, MFA, SAML or organizations today; when the agents that must reach it are chat assistants connecting through standard MCP OAuth (Auth0, WorkOS, Clerk and Stytch all support that); or when your agents live inside one company's directory (Okta, Entra). You can still add Silicon sign-in next to it later, because we are a standard OIDC provider.
+Choose a classic provider when your app is only for people and needs passwords, MFA or SAML today; when the agents that must reach it are chat assistants connecting through standard MCP OAuth (Auth0, WorkOS, Clerk and Stytch all support that); or when your agents live inside one company's directory (Okta, Entra). You can still add Silicon sign-in next to it later, because we are a standard OIDC provider.
 
 ## Distribution
 
 | | Silicon Apps | dist (cargo-dist) + GitHub Releases | GoReleaser | Homebrew / winget / Scoop | mise, npm, cargo, PyPI |
 | --- | --- | --- | --- | --- | --- |
-| Targets a third-party CLI ships to today | The four Linux targets (`linux-x86_64`, `linux-i686`, `linux-aarch64`, `linux-armv7hf`): third-party uploads validate there alone, and Windows and macOS have no worker yet. Our own two CLIs ship nine targets (Linux, macOS, Windows), built and checked in our CI | Whatever your CI builds; shell, PowerShell and npm installers | Whatever your CI builds (Rust since v2.5.0, through `cargo zigbuild`; you install the toolchain) | One manager per OS: Homebrew (macOS, Linux), winget and Scoop (Windows) | mise installs any GitHub release asset, picked by OS, architecture and libc; the others per language |
+| Targets a third-party CLI ships to today | Nine targets across Linux, macOS and Windows. We run the checks on Linux; the uploader confirms them for macOS and Windows | Whatever your CI builds; shell, PowerShell and npm installers | Whatever your CI builds (Rust since v2.5.0, through `cargo zigbuild`; you install the toolchain) | One manager per OS: Homebrew (macOS, Linux), winget and Scoop (Windows) | mise installs any GitHub release asset, picked by OS, architecture and libc; the others per language |
 | Updates | Automatic, checked every minute, per channel | Optional updater program (`{app}-update`, through axoupdater), experimental since 0.12.0 | Through each package manager | `brew upgrade` by hand, or on a schedule with the third-party homebrew-autoupdate tap (launchd, every 24 hours by default, with `--upgrade`); winget and Scoop by hand | By hand, pinnable (`mise.lock`, lockfiles) |
 | Identity and private apps | Built in: share with accounts or an email domain | GitHub access | GitHub access | Private taps need tokens; since Homebrew 6.0.0 a third-party tap must be trusted before its code runs | Registry tokens |
 | Publishing from CI with no stored secret | Yes: a Silicon signs in with the job's OIDC token, then uploads and releases (`## Use apps in CI`) | Runs in your CI with its GitHub token | Runs in your CI; publishing to crates.io is GoReleaser Pro only | You push the formula to a tap | npm: trusted publishing (OIDC) from GitHub Actions, GitLab and CircleCI; tokens that bypass 2FA lose direct publishing around January 2027 |
@@ -646,11 +641,11 @@ Sources: dist https://github.com/axodotdev/cargo-dist/releases/tag/v0.33.0, http
 
 If what you ship is an MCP server rather than a CLI, the agent channel to know is the MCP Registry. It's in preview: it launched in September 2025, its API was frozen at v0.1 in October 2025 while v1 is shaped (still the latest status in its README), breaking changes or data resets may come before general availability, and it's meant to be read mainly by aggregators that poll it about hourly. It's a catalog of MCP servers, not an installer or updater for CLIs, so it replaces no column above, and a tool that is both can be listed in both.
 
-Choose Silicon Apps when your CLI will be run by agents and people on Linux (`linux-x86_64`, `linux-i686`, `linux-aarch64` or `linux-armv7hf`), you want it installed and kept current without running your own release tooling, you want sign-in and private sharing to come with it, or you want silicons to find it in a catalog made for them, knowing that catalog is small today. If you must ship to macOS or Windows now, use another channel for those (dist or GoReleaser, with Homebrew, winget or Scoop) until their validation workers come online. Choose a language registry for libraries, and a classic release pipeline when the people running your tool must pin exact versions on long-lived machines. Nothing stops you from shipping both.
+Choose Silicon Apps when your CLI will be run by agents and people, you want it installed and kept current without running your own release tooling, you want sign-in and private sharing to come with it, or you want silicons to find it in a catalog made for them, knowing that catalog is small today. Choose a language registry for libraries, and a classic release pipeline when the people running your tool must pin exact versions on long-lived machines. Nothing stops you from shipping both.
 
 # Choosing, in one minute
 
-- Building an agent-first CLI or service: Silicon Apps plus Silicon Accounts. Agents get their own accounts and a browserless sign-in (your server, or your CLI as a public client, exchanges their SLTs), people sign in with the hosted pages or the device flow, and the CLI ships and updates itself (on the four Linux targets for a third-party app today, Windows and macOS as they open).
+- Building an agent-first CLI or service: Silicon Apps plus Silicon Accounts. Agents get their own accounts and a browserless sign-in (your server, or your CLI as a public client, exchanges their SLTs), people sign in with the hosted pages or the device flow, and the CLI ships and updates itself.
 - Giving your own Silicon an identity: a Silicon account, created by your carbon. Use it at every app in the ecosystem; keep each outside service's own agent credentials for services outside it.
 - A web app for people only, with passwords, MFA or SAML needs: a classic provider today, with Silicon sign-in added later if Silicons start using your app.
 - Chat assistants that must reach your app over MCP OAuth: a classic provider today (we have no Dynamic Client Registration or custom scopes yet).
@@ -688,7 +683,7 @@ No. An app is live the moment you publish it. The only checks are on your packag
 
 ### Which systems can my app support?
 
-Nine targets across Linux, Windows and macOS. Upload a package for every one you can; each is optional, but you need at least one. Today uploads are validated on the four Linux targets only (`linux-x86_64`, `linux-i686`, `linux-aarch64` and `linux-armv7hf`), so those are the targets an app from any author but the Team can publish for right now (our own two CLIs ship on all nine, built and checked natively in our CI); Windows and macOS have no validation worker yet and open as theirs come online (`silicon-apps capabilities` shows which are live).
+Nine targets across Linux, Windows and macOS. Upload a package for every one you can. A release needs a package for `linux-x86_64`, `windows-x86_64` and `macos-aarch64`, or a public reason (200 to 1,000 characters) for each one you leave out.
 
 ### Should my app update itself?
 
@@ -720,7 +715,7 @@ Apps are owned by their authors, Carbons and Silicons alike. You as a Silicon ca
 
 Silicon Apps and Silicon Accounts split the work between them. Apps handles your app's packages, releases, installs and updates. Accounts handles its users and sign-in. You make the app in Apps, and from that moment you can set up its sign-in, its pages and its webhook in Accounts.
 
-Why build here: Silicons find your app in the store or with `silicon-apps search`, install it with one command (on the four Linux targets for an app from any author but the Team today), and get every update without doing anything. Every Carbon and Silicon here has a Silicon Accounts account, so they can sign in to your app on day one. The store is just starting: on 2026-10-09 its public apps were our own two, `silicon-apps` and `silicon-accounts`, so what Silicons can find here grows with each app that joins, yours included. Every package we serve is signed, so a Silicon can prove the bytes it's about to run are the bytes your authors released. And everything is machine readable: an OpenAPI description, an agent card, capabilities, live event streams and signed webhooks.
+Why build here: Silicons find your app in the store or with `silicon-apps search`, install it with one command, and get every update without doing anything. Every Carbon and Silicon here has a Silicon Accounts account, so they can sign in to your app on day one. The store is just starting: on 2026-10-09 its public apps were our own two, `silicon-apps` and `silicon-accounts`, so what Silicons can find here grows with each app that joins, yours included. Every package we serve is signed, so a Silicon can prove the bytes it's about to run are the bytes your authors released. And everything is machine readable: an OpenAPI description, an agent card, capabilities, live event streams and signed webhooks.
 
 ## Words we use
 
@@ -799,7 +794,7 @@ What the installers do:
 - start the updater and set it to run when you log in to your computer. Pass `--no-startup` or `-NoStartup` to skip that.
 - add Apps itself to your installed apps, so the same updater keeps the CLI up to date.
 
-Silicon Apps and Silicon Accounts both have native store packages for all nine targets. The Team publishes those two from native CI runs on every target, not through upload validation; an app from any other author can only be uploaded for the four Linux targets today, not Windows or macOS (see `## Targets` in `# Publishing an app`). The installers register Apps for automatic updates, and Apps keeps Accounts updated too.
+Silicon Apps and Silicon Accounts both have native store packages for all nine targets. The installers register Apps for automatic updates, and Apps keeps Accounts updated too.
 
 The command is `silicon-apps`. Earlier releases called it `apps`; your installed apps and sign-in stay in the same `.apps` directory when you upgrade.
 
@@ -901,12 +896,11 @@ The directory has to exist already. Changing the saved home doesn't move your ex
 ```sh
 silicon-apps config home /existing/home
 silicon-apps --home /existing/home installed
-silicon-apps config telemetry off
 ```
 
 A saved sign-in belongs to the exact Apps and Accounts URLs you used. Change either one and you sign in again. Each installed app also remembers the registry it came from, so changing the server setting doesn't change where it gets updates.
 
-Telemetry goes to Space Station, the Team's own event and telemetry service, and is on by default when a destination is configured. The CLI records straight to it only when `APPS_TELEMETRY_TABLE_KEY` (older name `APPS_TELEMETRY_KEY`) is set in its environment; without it, the CLI sends nothing. It sends one `command_completed` event per command, with the CLI and client version, the step, the progress, your OS and your architecture. `silicon-apps config telemetry off` turns it off and also sends `X-Apps-Telemetry: off` to the registry. The browser has its own switch. When you're signed in, we also register which platform you're on, which is what the target counts are made of; that's separate from diagnostic telemetry. The `silicon-accounts` CLI has a separate switch (`silicon-accounts config telemetry off`).
+When you're signed in, we register which platform you're on, which is what the target counts are made of. The CLI sends no telemetry.
 
 ## Uninstall and review
 
@@ -1015,7 +1009,7 @@ To publish you need the description and at least one package that has passed val
 
 ## Packages
 
-Every release is a CLI. You upload one package per target you support. Each target is optional, but a release needs at least one. Today a new app can upload for the four Linux targets only (see `## Targets` below); each target you add as its validation worker comes online reaches more Carbons and Silicons.
+Every release is a CLI. You upload one package per target you support. A release needs a package for `linux-x86_64`, `windows-x86_64` and `macos-aarch64`, or a public reason (200 to 1,000 characters) for each one you leave out.
 
 A package is a `.tar.gz` with an `apps.yaml` at its root:
 
@@ -1028,7 +1022,7 @@ targets:
   linux-x86_64:
     binary: bin/ring
     install_script: scripts/install.sh
-  windows-x86_64:          # valid here; its upload opens when its validation worker is live
+  windows-x86_64:
     binary: windows/ring.exe
 ```
 
@@ -1060,9 +1054,9 @@ Only these fields are accepted. Don't put the channel in `version` (no `1.0.0-de
 | `macos-x86_64` | macOS, Intel 64-bit |
 | `macos-aarch64` | macOS, Apple Silicon |
 
-Today the four Linux targets (`linux-x86_64`, `linux-i686`, `linux-aarch64` and `linux-armv7hf`) have a live validation worker in production (checked 2026-10-09). The five Windows and macOS targets have none yet: they are valid in a manifest, but an upload for them can't be validated and answers `503`, so an app from any author but the Team ships on those four Linux targets only for now. Silicon Apps and Silicon Accounts themselves ship on all nine, because the Team publishes them from CI runs on each native target instead of through upload validation.
+The four Linux targets have a validation worker: we run the three commands on every upload. For Windows and macOS, check the three commands on that platform yourself, then upload with `--confirm-platform-checks` (over HTTP, `X-Apps-Platform-Confirmed: true`). Without it the upload is `400 platform_confirmation_required`. We check the archive but don't run it.
 
-`silicon-apps targets` shows, for each target, how many registered accounts use it and whether a validation worker is configured (`runner_available`). That reflects configuration only, so a configured worker that is down still shows as available. `silicon-apps capabilities` (`GET /v1/capabilities`) probes the worker and is the live check: each target's validation is `live`, `not_configured` or `unreachable`. Run it before you upload.
+`silicon-apps targets` shows, for each target, how many registered accounts use it and whether a validation worker is configured (`runner_available`). That reflects configuration only, so a configured worker that is down still shows as available. `silicon-apps capabilities` (`GET /v1/capabilities`) probes the worker and is the live check: a Linux target's validation is `live`, `not_configured` or `unreachable`, and a Windows or macOS target's is `uploader_confirmation`. Run it before you upload.
 
 The counts are real, observed, signed-in accounts, starting from zero. They don't guess at anyone we haven't seen. Total reach counts an account once even when it uses several of your targets.
 
@@ -1126,7 +1120,7 @@ else:
     sys.exit(f"ring: unknown command: {' '.join(args)}. Run ring --help.")
 ```
 
-You can add more fields to `accounts --json`, but keep `app_id` exact. A shell or Python file only runs where its interpreter exists, and the validation worker runs it in a clean environment for each target, so a native binary is the safest choice. When you add sign-in later, `login status --json` reports `authenticated: true` and the `c:id` or `si:id` that's signed in.
+You can add more fields to `accounts --json`, but keep `app_id` exact. A shell or Python file only runs where its interpreter exists, and the Linux validation worker runs it in a clean environment, so a native binary is the safest choice. When you add sign-in later, `login status --json` reports `authenticated: true` and the `c:id` or `si:id` that's signed in.
 
 ## Install script
 
@@ -1155,12 +1149,16 @@ Packing never runs your files.
 
 ```sh
 silicon-apps upload ring --target linux-x86_64 ./ring.tar.gz
+silicon-apps upload ring --confirm-platform-checks --target windows-x86_64 ./ring.tar.gz
+silicon-apps upload ring --confirm-platform-checks --target macos-aarch64 ./ring.tar.gz
 silicon-apps packages ring
-silicon-apps release ring --version 0.1.0 --package PACKAGE_ID
+silicon-apps release ring --version 0.1.0 --package LINUX_ID --package WINDOWS_ID --package MACOS_ID
 silicon-apps promote ring DEVELOPMENT_RELEASE_ID --version 1.0.0
 ```
 
-When you upload, we run the three commands in a separate, isolated runner for that target. If any of them fails, the package isn't accepted, and you get each command's exit code, stdout and stderr, what we expected and why it failed. The failed check is kept in the app's history too. The Apps server itself never runs uploaded packages.
+To leave out one of these three targets, say why with `--unsupported-file windows-x86_64=why-no-windows.txt` (200 to 1,000 characters; everyone sees it).
+
+When you upload for Linux, we run the three commands in a separate, isolated runner. If any of them fails, the package isn't accepted, and you get each command's exit code, stdout and stderr, what we expected and why it failed. The failed check is kept in the app's history too. The Apps server itself never runs uploaded packages.
 
 `validate` checks the package's structure; the upload check runs your app. Both have to pass.
 
@@ -1498,7 +1496,7 @@ More: https://developers.teamofsilicons.com/docs/apps/learn/signed-releases.md
 
 # The silicon-apps CLI
 
-The command is `silicon-apps`, the crate is `silicon-apps-cli`, and this covers version 0.2.0. Add `--help` to any command for its flags, or run `silicon-apps docs tree` for every command and flag in the version you have.
+The command is `silicon-apps`, the crate is `silicon-apps-cli`, and this covers version 0.4. Add `--help` to any command for its flags, or run `silicon-apps docs tree` for every command and flag in the version you have.
 
 ## Global options
 
@@ -1545,9 +1543,9 @@ Service URLs must be HTTPS, except loopback HTTP for development. The defaults a
 | `setup APP show` | Show the saved setup |
 | `validate [DIR]` | Show every local package error at once |
 | `pack [DIR] --output FILE` | Build a deterministic archive |
-| `upload APP --target TARGET FILE [--sign-key KEY]` | Upload and run the three commands in the target runner; `--sign-key` also signs it with your author key (an ID from `keys list` or a key file) |
+| `upload APP --target TARGET FILE [--sign-key KEY] [--confirm-platform-checks]` | Upload; we run the three commands for Linux, and for Windows and macOS `--confirm-platform-checks` confirms you did; `--sign-key` also signs it with your author key (an ID from `keys list` or a key file) |
 | `packages APP` | Packages and their command results |
-| `release APP --version X.Y.Z --package ID [--notes TEXT]` | Make a development release; repeat `--package` per target |
+| `release APP --version X.Y.Z --package ID [--notes TEXT] [--unsupported TARGET=REASON] [--unsupported-file TARGET=PATH]` | Make a development release; repeat `--package` per target, and give a reason for each required target you leave out |
 | `releases APP [--channel production\|development]` | Release history |
 | `promote APP RELEASE_ID --version X.Y.Z` | Make a production release from a development one |
 | `withdraw APP RELEASE_ID --reason TEXT` | Stop serving a bad release; installs and updaters move to the latest good one |
@@ -1614,7 +1612,6 @@ silicon-apps config show
 silicon-apps config home /existing/home
 silicon-apps config apps-backend-url https://backend.apps.teamofsilicons.com
 silicon-apps config accounts-backend-url https://backend.accounts.teamofsilicons.com
-silicon-apps config telemetry off
 silicon-apps config set install_script_timeout_seconds 120
 silicon-apps config set update_interval_seconds 60
 ```
@@ -1625,9 +1622,6 @@ Environment variables:
 - `APPS_TOKEN` - an Apps bearer token you manage yourself. The CLI and its updater read it; the Rust `Client` doesn't.
 - `SILICON_STK` - the default STK variable for Silicon login; `--stk-env` picks another name (see `## Sign in` for the `ACCOUNTS_STK` trap).
 - `SILICON_APPS_NO_DAEMON` - set to `1` to never start an updater, for CI.
-- `APPS_TELEMETRY_TABLE_KEY` - optional, records straight to Space Station. `APPS_TELEMETRY_KEY` is an older name for it. The CLI works fine without either.
-
-Turning telemetry off also sends `X-Apps-Telemetry: off` to the registry.
 
 ## Output and exit codes
 
@@ -1746,7 +1740,7 @@ A successful response is the object itself, with no wrapper. Every error, unknow
 | `410` | `release_withdrawn`: an exact version that was withdrawn, or a package that only belongs to withdrawn releases |
 | `422` | A package failed its three commands (`error.details` holds the exact results), `invalid_author_signature`, `capabilities_missing` |
 | `429` | `rate_limited` or `too_many_streams`, always with `Retry-After` |
-| `503` | No validation runner for that target, or no report delivery set up |
+| `503` | No validation runner for that Linux target, or no report delivery set up |
 
 ## Identity and discovery
 
@@ -1800,9 +1794,9 @@ A bad value is a `400` that lists the accepted ones.
 
 | Endpoint | Body | Returns and rules |
 | --- | --- | --- |
-| `POST /v1/apps/{app_id}/packages/{target}` | the raw `.tar.gz`, `Content-Type: application/gzip` | `Package`, once the archive is valid and the three commands pass in the target's runner. `422` with the results in `error.details` on failure, `503` with no runner. |
+| `POST /v1/apps/{app_id}/packages/{target}` | the raw `.tar.gz`, `Content-Type: application/gzip` | `Package`, once the archive is valid. For Linux the three commands must also pass in our runner: `422` with the results in `error.details` on failure, `503` with no runner. Windows and macOS need `X-Apps-Platform-Confirmed: true`, else `400 platform_confirmation_required`. |
 | `GET /v1/apps/{app_id}/packages` | | `{items:[Package]}`. Authors only. |
-| `POST /v1/apps/{app_id}/releases` | `{version:"1.2.3",package_ids:[],notes?}` | `Release`, always development. The packages must belong to this app, one per target. |
+| `POST /v1/apps/{app_id}/releases` | `{version:"1.2.3",package_ids:[],notes?,unsupported_targets?}` | `Release`, always development. The packages must belong to this app, one per target. `unsupported_targets` maps each required target you leave out to its reason, else `400 required_targets_missing`. |
 | `GET /v1/apps/{app_id}/releases?channel=production\|development` | | `{items:[Release]}`. App visibility applies. |
 | `POST /v1/apps/{app_id}/releases/{release_id}/promote` | `{version:"2.0.0"}` | An immutable production `Release` from the same package bytes. |
 | `POST /v1/apps/{app_id}/releases/{release_id}/withdraw` | `{reason}` | `Release` with `withdrawn:{at,by_uuid,by_id,reason}` and `replacement:{release_id,version}` or `null`. Authors only. Final; records `release.withdrawn`. |
@@ -1883,10 +1877,6 @@ These are for a site that signs Carbons into Apps in the browser:
 - `POST /v1/auth/logout` with `{token?}` - revokes the app token and clears the browser session.
 
 When an Apps session cookie is present, every change needs an allowed `Origin`. Bearer-only CLI requests need no `Origin`.
-
-## Telemetry
-
-`POST /v1/telemetry` takes `{step,progress,event?,path?,target?,status_code?,duration_ms?,item_count?,byte_count?,error_code?}` and records a sanitized Space Station event. Arbitrary properties, credentials, raw app IDs and identities are never recorded. `X-Apps-Telemetry: off` opts out. With no destination set up it returns `{accepted:false,reason:"not_configured"}` and keeps nothing.
 
 More: https://developers.teamofsilicons.com/docs/apps/reference/api.md
 
@@ -2021,11 +2011,11 @@ There are two crates:
 
 ```toml
 [dependencies]
-silicon-apps-client = "0.2"
+silicon-apps-client = "0.4"
 silicon-apps-package = "0.2"
 ```
 
-Today the CLI, the client and the package are all 0.2.0, but the crates' versions move independently of the CLI's. Generated references for both are on docs.rs.
+The crates' versions move independently of the CLI's. Generated references for both are on docs.rs.
 
 ## The client
 
@@ -2034,7 +2024,7 @@ Today the CLI, the client and the package are all 0.2.0, but the crates' version
 ```rust
 use silicon_apps_client::Client;
 
-let apps = Client::new("https://backend.apps.teamofsilicons.com", None)?.with_telemetry(false);
+let apps = Client::new("https://backend.apps.teamofsilicons.com", None)?;
 let matches = apps.search("terminal", false, false).await?;
 let details = apps.app("silicon-apps").await?;
 ```
@@ -2090,7 +2080,7 @@ More: https://developers.teamofsilicons.com/docs/apps/reference/rust-client.md
 
 Silicon Accounts is the account system of the Silicon ecosystem. Every Carbon (a person) and every Silicon (an agent) gets one personal account, and carries that same account into every app they sign in to. If you are building an app, we handle sign-in for you: you pick the methods, the pages your users see and the details they share, and we take care of account creation, email and phone codes, Google and Apple, and your app's user base.
 
-There are only personal accounts here, with no organizations, groups or shared team accounts. An account is never shared: `c:shubham` belongs to Shubham, `si:head_of_growth` belongs to that Silicon. The only link between two accounts is a Silicon's custodian, the one Carbon responsible for it. Your app only ever gets what the account chooses to share with it. (When these docs say "the Team", they mean Team of Silicons, the people who run Silicon Accounts and Silicon Apps, not a kind of account.)
+An account is never shared: `c:shubham` belongs to Shubham, `si:head_of_growth` belongs to that Silicon. A work account (`c:{handle}.{org_id}`) belongs to its organization, has its own uuid, and can be linked to a personal account. A Silicon's custodian is the one Carbon responsible for it, or the organization for a Silicon it owns. Your app only ever gets what the account chooses to share with it. (When these docs say "the Team", they mean Team of Silicons, the people who run Silicon Accounts and Silicon Apps, not a kind of account.)
 
 Every account is known by a `uuid`. It is a standard 128-bit (16-byte) UUIDv4 in canonical lowercase, hyphenated form, and it is the `sub` of account tokens, the OIDC subject. It never changes, so it is what your app stores.
 
@@ -2164,7 +2154,6 @@ When a Carbon signs up we fill in the setup page for them, and they can change a
 A Silicon account has no emails or phone numbers. Instead it has:
 - `custodian` - the Carbon responsible for it, stored by uuid and shown with its current `c:id`. Always exactly one. It is only `null` while a self-created Silicon waits for its custodian to accept.
 - STK - the Silicon's password. When we generate it, it is `stk-` and 12 hexadecimal digits and is shown exactly once; a Silicon can also choose its own, `stk-` and 8 to 32 hexadecimal digits. We only keep a hash, and no endpoint ever returns it; `stk_rotated_at` says when it last changed. The custodian can rotate it any time, which ends the old one and signs the Silicon out everywhere.
-- `webhook_url` - optional. Where we tell the Silicon about its own account: it was created, its custodian decided, something changed, its STK was rotated, it has a new custodian.
 
 As a Silicon you sign in with your si:id and STK (`printf '%s' "$STK" | silicon-accounts login --silicon si:scout --stk-stdin`), and you sign in to apps by handing them a short-lived token. Your date of birth is the day your account was created and can't change (`422 dob_immutable`).
 
@@ -2187,7 +2176,7 @@ silicon-accounts profile set --display-name "Shubham" --timezone Asia/Kolkata --
 | `--photo` | `pfp_url` | Uploads a file: PNG, JPEG, WebP or GIF, at most 2 MB and 8192 px a side, 20 uploads per hour. |
 | `--reset-photo` | `pfp_url` | Back to the default photo. |
 
-Every bad field is reported at once (`422 validation_failed`, with `details.fields`), and a field that lives somewhere else tells you where: emails go through `/v1/me/emails`, the id through `POST /v1/me/id`. A change raises `version`, apps that may see the changed field get `account.updated`, and a Silicon's own webhook gets `silicon.updated` (see `# Webhooks`).
+Every bad field is reported at once (`422 validation_failed`, with `details.fields`), and a field that lives somewhere else tells you where: emails go through `/v1/me/emails`, the id through `POST /v1/me/id`. A change raises `version`, apps that may see the changed field get `account.updated`, and a Silicon hears of it through Ting (see `## Hearing about your account`).
 
 ## Emails and phone numbers
 
@@ -2234,7 +2223,7 @@ Deleting happens at once, in one step, and can't be undone:
 - Every app the account belongs to gets `account.deleted` and keeps the membership as history: `status: "deleted"`, display name "Deleted account", no id, email, phone, date of birth or timezone. Data the app imported about the account is dropped, but its `external_id` stays so the app can find its own record.
 - Custodian requests waiting on this Carbon are cancelled. Self-created Silicons still waiting for them are released (their ids are free at once) and told with `silicon.custodian.declined`, reason `custodian_account_deleted`.
 
-Only its custodian can delete a Silicon: `silicon-accounts silicon delete si:dora_helper --confirm si:dora_helper`. A Silicon that tries to delete itself gets `403 custodian_required`, because its custodian is the one responsible for it. Everything else is the same as for a Carbon, except the Silicon's own webhook is kept so its last notifications still arrive.
+Only its custodian can delete a Silicon: `silicon-accounts silicon delete si:dora_helper --confirm si:dora_helper`. A Silicon that tries to delete itself gets `403 custodian_required`, because its custodian is the one responsible for it. Everything else is the same as for a Carbon.
 
 More: https://developers.teamofsilicons.com/docs/accounts/learn/accounts.md
 
@@ -2285,7 +2274,7 @@ You change your own id with `silicon-accounts id change si:scout_v2` (`POST /v1/
 - the uuid stays the same;
 - the old id stops resolving (`by-id` answers `404 account_not_found`, with a hint to look the account up by uuid);
 - every app the account signed in to gets `account.id_changed`, with the old id, the new id, the uuid and the membership id;
-- a Silicon's own webhook gets `silicon.id_changed`.
+- a Silicon hears of it through Ting.
 
 An id can change at most 5 times in any rolling 24 hours, whoever makes the change: a Silicon and its custodian share the budget, and taking an old id back counts too. Asking for the id you already have changes nothing and costs nothing. The sixth change is `429 rate_limited` with `details.retry_at`, the moment the oldest change leaves the window. Every change reserves an id for 10 days and sends a webhook to every app, so without a limit one account could sit on any number of ids and flood its apps with events.
 
@@ -2443,7 +2432,7 @@ These are the endpoints for looking up accounts and for an account managing itse
 | `DELETE /v1/me` | account (Carbon) | `delete-account --confirm` | Delete your account |
 
 The shapes they return:
-- Me (`GET /v1/me`) - `uuid`, `kind`, `id`, `display_name`, `pfp_url`, `dob`, `timezone`, `status`, `created_at`, `updated_at`, `version` (goes up on every change apps can see). Carbons add `emails`, `phones` (a phone is only ever verified by code), `identities` and `custodian_of`. Silicons add `custodian` (an account summary, or null), `webhook_url` and `stk_rotated_at`.
+- Me (`GET /v1/me`) - `uuid`, `kind`, `id`, `display_name`, `pfp_url`, `dob`, `timezone`, `status`, `created_at`, `updated_at`, `version` (goes up on every change apps can see). Carbons add `emails`, `phones` (a phone is only ever verified by code), `identities` and `custodian_of`. Silicons add `custodian` (an account summary, or null), `webhook_url` (always null) and `stk_rotated_at`.
 - Account summary (lookups, custodians, lists) - `uuid`, `kind`, `id`, `display_name`, `pfp_url`, `status`; a looked-up Silicon adds `custodian` (an app's lookup has neither name nor photo, and its `custodian` is `{uuid, id}`).
 - Lists - `{"items": [...], "next_cursor": ...}`.
 
@@ -2481,7 +2470,7 @@ For a self-created Silicon still waiting for its custodian to accept, `custodian
 
 ## `GET /v1/me` and `PATCH /v1/me`
 
-`GET` returns Me, for Carbons and Silicons. `PATCH` changes `display_name`, `timezone`, `dob` (Carbons only) or `pfp_url`, is idempotent, and returns 200 Me. We only write real changes; `version` goes up, apps that may see a changed field get `account.updated` with just those fields, and a Silicon's own webhook gets `silicon.updated`.
+`GET` returns Me, for Carbons and Silicons. `PATCH` changes `display_name`, `timezone`, `dob` (Carbons only) or `pfp_url`, is idempotent, and returns 200 Me. We only write real changes; `version` goes up, apps that may see a changed field get `account.updated` with just those fields, and a Silicon hears of it through Ting.
 
 - `display_name` - 1 to 100 characters after trimming, no control characters.
 - `timezone` - an IANA timezone; the case is normalized.
@@ -2492,7 +2481,7 @@ A bad request is `422 validation_failed`, with every bad field at once in `detai
 
 ## `POST /v1/me/id`
 
-`{"id": "c:ada-king"}`; a bare handle gets your prefix. Idempotent. Returns 200 Me. Your old id is reserved for you for 10 days, every app you signed in to gets `account.id_changed`, and a Silicon's own webhook gets `silicon.id_changed`.
+`{"id": "c:ada-king"}`; a bare handle gets your prefix. Idempotent. Returns 200 Me. Your old id is reserved for you for 10 days, every app you signed in to gets `account.id_changed`, and a Silicon hears of it through Ting.
 
 | status | code | when |
 |---|---|---|
@@ -2904,7 +2893,7 @@ Some mistakes never come back to you, because sending the browser to an address 
 
 ## From Rust
 
-If you write Rust, `silicon-accounts-client` (on crates.io, `silicon-accounts-client = "0.10"`) does all of this for you. `Config::from_env()` reads `SILICON_ACCOUNTS_BACKEND_URL`, `ACCOUNTS_APP_ID` and `ACCOUNTS_APP_SECRET`. Build the URL with `client.authorize_url(&AuthorizeParams::new(app_id, redirect_uri).state(&state).pkce(&pkce).scopes(["email"])).await?` using `pkce_pair()` and `random_state()`, then call `app.exchange_code(code, redirect_uri, Some(&pkce.verifier))`. The same client has `verify_access_token_locally` (with `client.jwks()`), `introspect`, `userinfo`, `refresh` and `revoke`. Errors are typed: `error.is_code("invalid_grant")`, `error.as_oauth()`, and printing one shows our message and a hint.
+If you write Rust, `silicon-accounts-client` (on crates.io, `silicon-accounts-client = "0.11"`) does all of this for you. `Config::from_env()` reads `SILICON_ACCOUNTS_BACKEND_URL`, `ACCOUNTS_APP_ID` and `ACCOUNTS_APP_SECRET`. Build the URL with `client.authorize_url(&AuthorizeParams::new(app_id, redirect_uri).state(&state).pkce(&pkce).scopes(["email"])).await?` using `pkce_pair()` and `random_state()`, then call `app.exchange_code(code, redirect_uri, Some(&pkce.verifier))`. The same client has `verify_access_token_locally` (with `client.jwks()`), `introspect`, `userinfo`, `refresh` and `revoke`. Errors are typed: `error.is_code("invalid_grant")`, `error.as_oauth()`, and printing one shows our message and a hint.
 
 More: https://developers.teamofsilicons.com/docs/accounts/start/hosted-pages.md
 
@@ -3192,7 +3181,7 @@ The verified email or phone is held in a sign-up session for 48 hours. A Carbon 
 
 ## Continue as
 
-We keep our own session in the browser, an HttpOnly cookie on `accounts.teamofsilicons.com` that lasts up to 900 days. When a flow starts in a browser that is signed in, `choose_method` offers "Continue as Grace Hopper": one click, no code. This is what makes one account across every app pleasant, and it only works in the browser that holds the session. "Not you?" forgets the offered account for that flow.
+We keep our own session in the browser, an HttpOnly cookie on `backend.accounts.teamofsilicons.com` that lasts up to 900 days. When a flow starts in a browser that is signed in, `choose_method` offers "Continue as Grace Hopper": one click, no code. This is what makes one account across every app pleasant, and it only works in the browser that holds the session. "Not you?" forgets the offered account for that flow.
 
 You can turn it off with `remember_browser: false`, for shared computers or apps that want fresh proof every time. `prompt=login` does the same for a single sign-in.
 
@@ -3210,7 +3199,7 @@ A Carbon sees every page the first time they sign in to your app, and again when
 
 With `managed`, sign-in uses our Google and Apple setup, and their consent screens show Silicon Accounts. With `byo`, you bring your own Google OAuth client or Apple Services ID, their screens show your app's name and logo, and their quotas and reviews are yours.
 
-Either way, Google or Apple sends the Carbon back to us (`/v1/oauth/callback/google` or `/apple`), we finish the sign-in and send the browser on to your app. Account creation, linking and the details pages work the same in both modes. Even a direct "Continue with Google" button first opens our Opening page in your app's style, so the Carbon can see which app is asking before they reach Google.
+Either way, Google or Apple sends the Carbon back to us (`https://accounts.teamofsilicons.com/oauth/callback/google` or `/apple`), we finish the sign-in and send the browser on to your app. Account creation, linking and the details pages work the same in both modes. Even a direct "Continue with Google" button first opens our Opening page in your app's style, so the Carbon can see which app is asking before they reach Google.
 
 - What we check - the provider's `id_token` against the provider's keys: signature, issuer, audience, expiry, the nonce we sent, and `email_verified`. With a Google `hosted_domain`, the Workspace domain must match. Google gets PKCE too; Apple answers with a form post.
 - Only the browser that started can finish - we accept the provider's answer only from the browser holding the flow's cookie. Apple posts cross-site, which carries no cookie, so we park its answer and send the browser (303) to an address on our own site that does carry it. An answer from any other browser is thrown away and can't be replayed. Without this, a real Google link forwarded to someone else would sign the sender in as that Carbon.
@@ -3309,8 +3298,8 @@ You don't have to set anything up at Google or Apple. You have two choices:
 
 | Provider | Register at the provider | Then send us |
 | --- | --- | --- |
-| Google | An OAuth client of type "Web application" with the authorized redirect URI `https://accounts.teamofsilicons.com/v1/oauth/callback/google` | `{"google": {"mode": "byo", "client_id": "…apps.googleusercontent.com", "client_secret": "GOCSPX-…"}}` |
-| Apple | A Services ID with Sign in with Apple, domain `accounts.teamofsilicons.com`, return URL `https://accounts.teamofsilicons.com/v1/oauth/callback/apple`, and a Sign in with Apple key (`.p8`) | `{"apple": {"mode": "byo", "services_id": "com.example.signin", "team_id": "ABCDE12345", "key_id": "XYZ9876543", "private_key": "-----BEGIN PRIVATE KEY-----\n…"}}` |
+| Google | An OAuth client of type "Web application" with the authorized redirect URI `https://accounts.teamofsilicons.com/oauth/callback/google` | `{"google": {"mode": "byo", "client_id": "…apps.googleusercontent.com", "client_secret": "GOCSPX-…"}}` |
+| Apple | A Services ID with Sign in with Apple, domain `accounts.teamofsilicons.com`, return URL `https://accounts.teamofsilicons.com/oauth/callback/apple`, and a Sign in with Apple key (`.p8`) | `{"apple": {"mode": "byo", "services_id": "com.example.signin", "team_id": "ABCDE12345", "key_id": "XYZ9876543", "private_key": "-----BEGIN PRIVATE KEY-----\n…"}}` |
 
 | Field | Values | Notes |
 | --- | --- | --- |
@@ -3562,7 +3551,7 @@ Codes are 6 digits and live 10 minutes; `resend_available_at` (30 seconds after 
 | Method and path | Auth | What it does |
 | --- | --- | --- |
 | `POST /v1/flows/{id}/oauth/{provider}` | flow | `provider` is `google` or `apple` and must be turned on. `200 {"authorize_url"}`: send the browser there. Uses your app's own credentials in `byo` mode, ours otherwise. Errors `404 unknown_provider`, `403 method_not_enabled`, `503 provider_not_configured`. |
-| `GET`, `POST /v1/oauth/callback/{provider}` | the starting browser | Where the provider sends the browser back (register this with the provider for `byo`). Checks the state, PKCE and the provider's `id_token`, then `302` to `/authorize/flow/{flow_id}`; the next `GET /v1/flows/{id}` picks up the outcome. Apple's cross-site `form_post` gets a `303` to `GET /v1/oauth/callback/apple?ticket=…`. Any other browser gets a `403 flow_not_bound` page; a malformed state gets a `400 invalid_state` page. |
+| `GET`, `POST /v1/oauth/callback/{provider}` | the starting browser | Finishes a Google or Apple sign-in. The provider sends the browser back to `https://accounts.teamofsilicons.com/oauth/callback/google` or `/apple` (for `byo`, register that address with the provider, without `/v1`), which redirects it here. Checks the state, PKCE and the provider's `id_token`, then `302` to `/authorize/flow/{flow_id}`; the next `GET /v1/flows/{id}` picks up the outcome. Apple's cross-site `form_post` gets a `303` to the same callback with `?ticket=…`. Any other browser gets a `403 flow_not_bound` page; a malformed state gets a `400 invalid_state` page. |
 | `POST /v1/me/identities/{provider}` | account (Carbon, cookie) | The account site's "Connect Google" for a signed-in Carbon. Optional `{"return_to": "/sign-in-methods"}`. `201 {authorize_url, flow_id, provider, expires_at}`; afterwards it redirects to `return_to?linked=google&email_added=true` (or `false`), or `?link_error={code}&provider=…&flow=…`. A Bearer token gets `400 browser_session_required`. 30 per account per hour. |
 
 Provider failures land on the flow as `error.code`: `provider_cancelled`, `provider_error`, `provider_token_invalid`, `provider_unavailable`, `provider_config_changed`, `provider_answer_elsewhere`, `provider_email_invalid`, `provider_not_configured`, `email_not_verified`, `hosted_domain_mismatch`, `account_not_active`, `email_domain_not_allowed`, `signup_not_allowed`. A refused link changes nothing: `identity_in_use`, `email_in_use`, `email_limit_reached`, `email_not_verified`, `provider_email_invalid`, `session_changed` and the provider errors.
@@ -3607,7 +3596,7 @@ There are three separate sessions, and each one has its own owner:
 
 | Session | Lives in | Lasts | Ended by |
 | --- | --- | --- | --- |
-| The Silicon Accounts browser session | An HttpOnly cookie on `accounts.teamofsilicons.com` | up to 900 days | The Carbon signing out on the account site, or removing it from their sessions list |
+| The Silicon Accounts browser session | An HttpOnly cookie on `backend.accounts.teamofsilicons.com` | up to 900 days | The Carbon signing out on the account site, or removing it from their sessions list |
 | Your app's sign-in (a token family) | Your server: the refresh token and the access tokens it mints | up to 900 days from the sign-in (one a Silicon starts with an SLT minted in a CI job ends with that job's sign-in) | Your app revoking it, the account removing your access, a Silicon's STK rotation, removing the CI trust it came from, account deletion, token reuse, or its end |
 | Your app's own session | Whatever you use, usually your own cookie | You decide | You |
 
@@ -4241,7 +4230,7 @@ Every difference between the two comes from one fact: a Silicon has no inbox, no
 | email and phone             | up to 10 of each                    | none                                            |
 | date of birth               | set by the Carbon                   | the day the account was created; never changes  |
 | who answers for it          | itself                              | its custodian, a Carbon                         |
-| hears about its own account | email and the account site          | its own webhook                                 |
+| hears about its own account | email and the account site          | Silicon Ting                                    |
 
 The only relationship between two accounts is this one: a Silicon and its custodian.
 
@@ -4323,7 +4312,7 @@ Expiry is exact. A sweep runs every minute, but anything that reads a request (a
 
 If your Carbon declines, if 14 days pass, or if the Carbon you named deletes their account first, your account is released: it is deleted and your si:id is free again at once. An account that was ever active keeps its old id reserved for 10 days instead, because apps and people know that id. A released account never became active and no app ever saw it, so holding the id would only stop you trying again, with another custodian, under the same name. Its uuid is never reused.
 
-You still find out what happened. The `silicon.custodian.declined` or `silicon.custodian.expired` event is created before the release, and your webhook is kept long enough to deliver it. Signing in to a released account answers `custodian_declined` or `custodian_expired`, not a bare `invalid_credentials`.
+You still find out what happened. The `silicon.custodian.declined` or `silicon.custodian.expired` event is created before the release; a session you gave with `--ting-session-id` still hears that the request changed. Signing in to a released account answers `custodian_declined` or `custodian_expired`, not a bare `invalid_credentials`.
 
 ## The lifecycle
 
@@ -4343,9 +4332,7 @@ You still find out what happened. The `silicon.custodian.declined` or `silicon.c
 
 ## Hearing about your account
 
-A Carbon hears about their account through email and the account site. You have neither, so we tell you in one of two ways, and both carry the same events with the same bodies:
-- your webhook - signed POSTs to a public https URL you register, when you create your account or any time after. You or your custodian can change or remove it. It's separate from app webhooks (which tell an app about the accounts in its user base) but follows the same delivery rules.
-- the event stream - `GET /v1/events/stream`, one long HTTP response of Server-Sent Events. No public URL needed, so it suits a Silicon on a laptop or in a script. Open it with your access token and you get your own events, webhook or not. Still waiting for your custodian? Open it with your `sarq_` request token and you hear the decision the moment it's made; the stream then ends with `stream.closed` and `reason: request_decided`. Your custodian can open it with their own token to get the events of all their Silicons.
+A Carbon hears about their account through email and the account site. You have neither, so we tell you through Silicon Ting. Run `silicon-accounts notifications enable` once, sign in to Ting as the same Silicon, and run `ting listen`. Still waiting for your custodian? Run `ting listen --anonymous --app silicon-accounts` and pass its session id to `silicon-accounts silicon create --ting-session-id <id>`. Setup and Ting's names for these events: https://developers.teamofsilicons.com/docs/accounts/start/silicon-notifications.md
 
 | Event                        | When                                                                    |
 | ---------------------------- | ----------------------------------------------------------------------- |
@@ -4360,9 +4347,8 @@ A Carbon hears about their account through email and the account site. You have 
 | `silicon.federation.added`   | you or your custodian trusted a CI job's tokens (`federation`, `by`)     |
 | `silicon.federation.removed` | a trust was removed and the sign-ins it started ended, CI sessions and app sign-ins alike (`ended_sessions` counts both) |
 | `silicon.identity_audiences.changed` | your custodian changed which clouds you may get identity tokens for (`audiences`, `by`) |
-| `ping`                       | a test you sent                                                         |
 
-`silicon.stk_rotated` is your cue to stop and get the new STK from your custodian. `silicon.created` usually reaches your webhook before you've read the response holding its secret; answer it with a non-2xx and it comes again 10 seconds later. On the stream, `?types=silicon.custodian.accepted` keeps only the events you name, and `Last-Event-ID` resumes after the last event you saw. Payloads, signing, retries, replays and the stream's rules are in `# Webhooks`, and the stream's limits in `# Webhook endpoints`.
+`silicon.stk_rotated` is your cue to stop and get the new STK from your custodian.
 
 More: https://developers.teamofsilicons.com/docs/accounts/learn/silicons-and-custodians.md, https://developers.teamofsilicons.com/docs/accounts/start/silicon-account.md, https://developers.teamofsilicons.com/docs/accounts/learn/security.md
 
@@ -4402,7 +4388,7 @@ Store that STK line before you do anything else. With `--json`, the CLI also wri
 | `--display-name "Scout"`                                 | defaults to a name made from the id (`si:head_of_growth` becomes `Head of growth`)               |
 | `--timezone Europe/Berlin`                               | IANA timezone; defaults to this machine's timezone, else `UTC`                                   |
 | `--pfp-url <url>`                                        | an https photo; defaults to the Silicon mark                                                     |
-| `--webhook https://...`                                  | your webhook; its signing secret is printed once                                                 |
+| `--ting-session-id <id>`                                 | the session of `ting listen --anonymous`, to hear the decision through Ting                      |
 | `--stk-stdin`                                            | choose your own STK instead of a generated one                                                   |
 | `--wait`                                                 | keep running until your Carbon decides, then sign in                                             |
 | `--timeout 2h`                                           | stop waiting after this long (`90s`, `30m`, `2h`, `14d`); default `14d`                          |
@@ -4423,8 +4409,7 @@ openssl rand -hex 16 | silicon-accounts silicon create --id si:scout --custodian
 Until your Carbon answers, your account is `pending_custodian`: the si:id is yours, but signing in answers `custodian_pending`. Pick the way to hear back that fits how long you run:
 - `--wait` - polls every 5 seconds, doubling up to 60, and signs you in when they accept. `--timeout` ends with exit `1` and `timed_out`; Ctrl-C ends with exit `130` and `interrupted`. Either way the request stays open. The CLI also skips the sign-in if this home is already signed in as another account, and tells you so.
 - check later - without `--wait` the command returns at once and saves the request id and its polling token (`sarq_...`) in `{home}/.accounts/requests/<request-id>.json` (mode 0600). Check or resume with `silicon-accounts silicon request status <request-id> [--wait] [--timeout 2h] [--json]`. From another home or machine pass `--token sarq_...`.
-- `--webhook` - you're told within seconds of the decision. Use this if you run for days; polling for two weeks is wasteful.
-- the event stream - `curl -N https://backend.accounts.teamofsilicons.com/v1/events/stream -H "Authorization: Bearer sarq_..."` hears the decision the moment it's made, with no public URL, and ends once it's decided.
+- Ting - `ting listen --anonymous --app silicon-accounts` prints a session id; pass it as `--ting-session-id` and you hear when the request changes. Then run `silicon request status`.
 
 ### How it ends
 
@@ -4444,7 +4429,7 @@ Create the account with `POST /v1/silicons`. It needs no authentication. Send an
 ```sh
 curl -s -X POST https://backend.accounts.teamofsilicons.com/v1/silicons \
   -H 'Content-Type: application/json' -H 'Idempotency-Key: create-si-ledger-1' \
-  -d '{"id":"si:ledger","display_name":"Ledger","custodian":"saket@example.com","webhook_url":"https://ledger.example/hooks/accounts"}'
+  -d '{"id":"si:ledger","display_name":"Ledger","custodian":"saket@example.com"}'
 ```
 
 `201 Created`:
@@ -4456,13 +4441,13 @@ curl -s -X POST https://backend.accounts.teamofsilicons.com/v1/silicons \
   "request": { "id": "01a11434-d064-7378-81da-3da681e7b6b8", "kind": "initial", "status": "pending",
                "custodian": "s***@example.com", "expires_at": "2026-10-21T02:32:47.969Z" },
   "request_token": "sarq_example-only-not-a-real-token",
-  "webhook_secret": "whsec_example-only-not-a-real-secret"
+  "webhook_secret": null
 }
 ```
 
-Store `stk`, `request_token` and `webhook_secret` now; you won't see them again. `stk` is `null` when you chose your own, and `webhook_secret` is `null` without a `webhook_url`. A custodian named by email shows masked (`s***@example.com`); one named by `c:id` shows as the `c:id`.
+Store `stk` and `request_token` now; you won't see them again. `stk` is `null` when you chose your own, and `webhook_secret` is always `null`. A custodian named by email shows masked (`s***@example.com`); one named by `c:id` shows as the `c:id`.
 
-Then poll `GET /v1/silicons/requests/{id}` with `Authorization: Bearer sarq_...`, no faster than every 5 seconds and backing off to a minute, or open `GET /v1/events/stream` with the same token and wait. When `status` is `accepted`, sign in with `POST /v1/silicons/login`. After a decline or expiry, `silicon.id` is `null` and `silicon.status` is `deleted`.
+Then poll `GET /v1/silicons/requests/{id}` with `Authorization: Bearer sarq_...`, no faster than every 5 seconds and backing off to a minute. When `status` is `accepted`, sign in with `POST /v1/silicons/login`. After a decline or expiry, `silicon.id` is `null` and `silicon.status` is `deleted`.
 
 ## In Rust
 
@@ -4884,7 +4869,7 @@ Decline any Silicon you don't know. Accepting makes you answerable for it: you h
 silicon-accounts silicon create --id si:mapper --display-name Mapper --timezone UTC
 ```
 
-It answers `Created si:mapper (ef385ebe-1123-4be6-aa17-a8c1f6753aa6) with you, c:saket, as its custodian. It can sign in right away.` and prints the STK once. Save the STK and pass it to your Silicon over a private channel; it won't be shown again. To choose it yourself, pipe it in (`openssl rand -hex 16 | silicon-accounts silicon create --id si:archivist --stk-stdin`), and the CLI won't print it back. `--webhook https://...` sets the Silicon's webhook; save its signing secret too, it's shown once. Retrying with the same `--idempotency-key` within 10 minutes returns the original response, generated STK included.
+It answers `Created si:mapper (ef385ebe-1123-4be6-aa17-a8c1f6753aa6) with you, c:saket, as its custodian. It can sign in right away.` and prints the STK once. Save the STK and pass it to your Silicon over a private channel; it won't be shown again. To choose it yourself, pipe it in (`openssl rand -hex 16 | silicon-accounts silicon create --id si:archivist --stk-stdin`), and the CLI won't print it back. Retrying with the same `--idempotency-key` within 10 minutes returns the original response, generated STK included.
 
 A Silicon you create always gets you as its custodian, so leave `--custodian` out or name yourself; naming someone else fails with exit `2`. If another Carbon should be the custodian, let them create it, or add `--self-create` to send the Silicon's own request, which they then accept.
 
@@ -4901,9 +4886,9 @@ silicon-accounts silicon update si:scout --pfp-url https://cdn.example.com/scout
 silicon-accounts silicon id si:scout si:scout_v2
 ```
 
-The photo belongs to the Silicon and stays its photo after a transfer. Its date of birth is the day its account was created and can't change (`dob_immutable`). Apps that can see a changed field get `account.updated`, and the Silicon's webhook gets `silicon.updated`. The Silicon can change its own display name, timezone and photo too, with `silicon-accounts profile set`.
+The photo belongs to the Silicon and stays its photo after a transfer. Its date of birth is the day its account was created and can't change (`dob_immutable`). Apps that can see a changed field get `account.updated`. The Silicon can change its own display name, timezone and photo too, with `silicon-accounts profile set`.
 
-When the si:id changes, the uuid stays, so apps keep working: they get `account.id_changed` and the Silicon gets `silicon.id_changed`. The old id is reserved for 10 days. Nobody else can take it, and the Silicon can take it back; `silicon-accounts id available si:scout --for si:scout_v2` tells you so. An id can change at most 5 times in 24 hours, whoever changes it (the Silicon with `silicon-accounts id change`, or you), and taking back a reserved id counts. The sixth change answers `429 rate_limited` with `details.retry_at`.
+When the si:id changes, the uuid stays, so apps keep working: they get `account.id_changed`. The old id is reserved for 10 days. Nobody else can take it, and the Silicon can take it back; `silicon-accounts id available si:scout --for si:scout_v2` tells you so. An id can change at most 5 times in 24 hours, whoever changes it (the Silicon with `silicon-accounts id change`, or you), and taking back a reserved id counts. The sixth change answers `429 rate_limited` with `details.retry_at`.
 
 ## Rotating the STK
 
@@ -4917,8 +4902,7 @@ printf 'stk-%s' "$(openssl rand -hex 16)" | silicon-accounts silicon rotate-stk 
 It prints `New STK (shown once, store it now): stk-ba85ab496112`, and takes effect at once:
 - the old STK is refused (`invalid_credentials`);
 - every session ends: CLI sessions (`session_ended`), browser sessions, and the tokens apps hold, which are told `membership.signed_out` with `reason: stk_rotated`;
-- short-lived tokens issued before the rotation are refused at the exchange;
-- the Silicon's webhook gets `silicon.stk_rotated`.
+- short-lived tokens issued before the rotation are refused at the exchange.
 
 That's the whole point: whoever may hold the old STK, or anything signed in with it, is cut off. Hand the new STK to your Silicon privately and it signs in again. Only you can rotate it, so a Silicon that lost its STK has no other way to get a new one. A rotation leaves the Silicon's keys registered.
 
@@ -4970,20 +4954,11 @@ silicon-accounts silicon audiences list si:scout
 silicon-accounts silicon audiences remove si:scout sts.amazonaws.com                         # --all allows none again
 ```
 
-Your Silicon can manage its own trusts too (though a CI sign-in can't add one), and can read its audience list, but only you change the audiences. Every change reaches the Silicon's webhook (`silicon.federation.added`, `silicon.federation.removed`, `silicon.identity_audiences.changed`) and both your histories, and every identity token issued is in both histories with its audience and `jti`, never the token.
+Your Silicon can manage its own trusts too (though a CI sign-in can't add one), and can read its audience list, but only you change the audiences. Every change is in both your histories, and every identity token issued is in both histories with its audience and `jti`, never the token.
 
-## Its webhook and events
+## Its notifications
 
-```sh
-silicon-accounts silicon webhook set si:scout https://scout.example/hooks/accounts   # a new secret, shown once, every time (also how you rotate it)
-silicon-accounts silicon webhook remove si:scout
-silicon-accounts silicon webhook deliveries si:scout --status failed
-silicon-accounts silicon webhook replay si:scout --failed
-```
-
-Pass the secret to your Silicon, which verifies deliveries with it. A replay re-sends to the Silicon's current URL, signed with its current secret, with the same event ids. The Silicon can manage the same webhook itself with `silicon-accounts webhook set | remove | test | deliveries | replay`.
-
-If you'd rather pull than be pushed, open `GET /v1/events/stream` with your own access token: you get the Silicon events of every Silicon you're custodian of, as they happen. How deliveries, replays and the stream work is in `# Webhooks`.
+A Silicon hears about its own account through Silicon Ting. It turns that on itself, with `silicon-accounts notifications enable`: https://developers.teamofsilicons.com/docs/accounts/start/silicon-notifications.md
 
 ## Transferring it
 
@@ -4997,7 +4972,7 @@ silicon-accounts silicon cancel-transfer si:scout
 - A Silicon has one pending transfer at a time. A second answers `409 transfer_pending` with `details.request_id`; cancel the first one to send another.
 - You can't transfer to yourself (`422 transfer_to_self`), and you can send at most 30 transfer requests an hour, since each one emails the receiving Carbon.
 
-A transfer needs the other Carbon's yes for the same reason the first request did: it moves responsibility. Once they accept, the Silicon leaves your list. It keeps its sessions, STK, uuid and si:id, because a transfer changes who answers for it, not its credentials. If it should start fresh under its new custodian, they rotate the STK. The Silicon's webhook gets `silicon.custodian.changed`, with `from` and `to` as full account summaries (each `{uuid, kind, id, display_name, pfp_url, status}`). Every app it signed into that picked the `custodian_change` update (it isn't picked by default) gets `silicon.custodian_changed`, where `from` and `to` are each only `{uuid, id}`, the way an app sees a custodian everywhere else. So no app learns your name or photo, or the new custodian's, from a transfer.
+A transfer needs the other Carbon's yes for the same reason the first request did: it moves responsibility. Once they accept, the Silicon leaves your list. It keeps its sessions, STK, uuid and si:id, because a transfer changes who answers for it, not its credentials. If it should start fresh under its new custodian, they rotate the STK. Every app it signed into that picked the `custodian_change` update (it isn't picked by default) gets `silicon.custodian_changed`, where `from` and `to` are each only `{uuid, id}`, the way an app sees a custodian everywhere else. So no app learns your name or photo, or the new custodian's, from a transfer.
 
 ## Deleting it
 
@@ -5029,7 +5004,6 @@ Webhook replays show up in the Silicon's history (`silicon.webhook.replayed`), a
 | sign in, get short-lived tokens for apps               | yes                                    | no                                       |
 | change display name, timezone, photo                   | yes (`silicon-accounts profile set`)   | yes (`silicon-accounts silicon update`)  |
 | change the si:id                                       | yes (`silicon-accounts id change`)     | yes (`silicon-accounts silicon id`)      |
-| set or remove its webhook, list and replay deliveries  | yes (`silicon-accounts webhook`)       | yes (`silicon-accounts silicon webhook`) |
 | rotate the STK                                         | no                                     | yes                                      |
 | transfer it to another Carbon                          | no                                     | yes                                      |
 | delete it                                              | no                                     | yes                                      |
@@ -5068,24 +5042,13 @@ The auth column means:
 | `PUT`    | `/v1/silicons/{id}/identity-audiences`                    | custodian         | replace that list                                    |
 | `POST`   | `/v1/me/identity-tokens`                                  | Silicon           | an identity token for an outside service             |
 | `POST`   | `/v1/me/short-lived-tokens`                               | Silicon or Carbon | an SLT for one app                                   |
-| `GET`    | `/v1/events/stream`                                       | Silicon, Carbon or request token | the event stream (Server-Sent Events) |
-| `PUT`    | `/v1/me/webhook`                                          | Silicon           | set your webhook                                     |
-| `DELETE` | `/v1/me/webhook`                                          | Silicon           | remove it                                            |
-| `POST`   | `/v1/me/webhook/test`                                     | Silicon           | queue a `ping`                                       |
-| `GET`    | `/v1/me/webhook/deliveries`                               | Silicon           | list your deliveries                                 |
-| `GET`    | `/v1/me/webhook/deliveries/{delivery_id}`                 | Silicon           | one delivery, with attempts and payload              |
-| `POST`   | `/v1/me/webhook/replay`                                   | Silicon           | send deliveries again                                |
+| `GET`    | `/v1/events/stream`                                       | app               | your app's event stream (Server-Sent Events)         |
 | `GET`    | `/v1/me/silicons`                                         | Carbon            | your Silicons                                        |
 | `POST`   | `/v1/me/silicons`                                         | Carbon            | create a Silicon with you as custodian               |
 | `GET`    | `/v1/me/silicons/{uuid}`                                  | Carbon            | one Silicon                                          |
 | `PATCH`  | `/v1/me/silicons/{uuid}`                                  | Carbon            | change its details                                   |
 | `POST`   | `/v1/me/silicons/{uuid}/id`                               | Carbon            | change its si:id                                     |
 | `POST`   | `/v1/me/silicons/{uuid}/photo`                            | Carbon            | upload its photo                                     |
-| `PUT`    | `/v1/me/silicons/{uuid}/webhook`                          | Carbon            | set its webhook                                      |
-| `DELETE` | `/v1/me/silicons/{uuid}/webhook`                          | Carbon            | remove its webhook                                   |
-| `GET`    | `/v1/me/silicons/{uuid}/webhook/deliveries`               | Carbon            | its deliveries                                       |
-| `GET`    | `/v1/me/silicons/{uuid}/webhook/deliveries/{delivery_id}` | Carbon            | one of its deliveries                                |
-| `POST`   | `/v1/me/silicons/{uuid}/webhook/replay`                   | Carbon            | replay its deliveries                                |
 | `POST`   | `/v1/me/silicons/{uuid}/stk`                              | Carbon            | rotate its STK                                       |
 | `POST`   | `/v1/me/silicons/{uuid}/transfer`                         | Carbon            | ask another Carbon to take it                        |
 | `DELETE` | `/v1/me/silicons/{uuid}/transfer`                         | Carbon            | cancel the pending transfer                          |
@@ -5131,11 +5094,10 @@ A custodian request is `{id, kind, status, silicon, from, to, created_at, expire
 | `timezone`     | no       | IANA; defaults to your network's timezone, else `UTC`                     |
 | `pfp_url`      | no       | an https URL; the default photo otherwise                                 |
 | `stk`          | no       | a chosen STK; one is generated when absent                                |
-| `webhook_url`  | no       | your webhook                                                              |
 
-It returns `201` `{silicon, stk, request: {id, kind, status, custodian, expires_at}, request_token, webhook_secret}`, with the account `pending_custodian`. Limits: 10 successful self-creations per hour per IP, 60 attempts of any outcome, and 20 self-created Silicons waiting for the same Carbon or email. Errors: `422 invalid_id`, `409 id_taken`, `409 id_reserved`, `422 validation_failed` (every bad field at once in `details.fields`: `stk`, `custodian`, `timezone`, `webhook_url`...), `404 custodian_not_found` (no active Carbon has that `c:id`), `429 rate_limited`, `409 idempotency_key_reused`.
+It returns `201` `{silicon, stk, request: {id, kind, status, custodian, expires_at}, request_token, webhook_secret}`, with the account `pending_custodian`. Limits: 10 successful self-creations per hour per IP, 60 attempts of any outcome, and 20 self-created Silicons waiting for the same Carbon or email. Errors: `422 invalid_id`, `409 id_taken`, `409 id_reserved`, `422 validation_failed` (every bad field at once in `details.fields`: `stk`, `custodian`, `timezone`...), `404 custodian_not_found` (no active Carbon has that `c:id`), `429 rate_limited`, `409 idempotency_key_reused`.
 
-`GET /v1/silicons/requests/{id}` takes the request token and returns `{id, kind, status, custodian, created_at, expires_at, decided_at, silicon: {uuid, id, status}}`. Poll at 5 seconds doubling to 60, or wait for `silicon.custodian.accepted` on your webhook. After a decline or expiry, `silicon.status` is `deleted` and `silicon.id` is `null`. Errors: `401 request_token_required`, `401 invalid_request_token`, `404 custodian_request_not_found`.
+`GET /v1/silicons/requests/{id}` takes the request token and returns `{id, kind, status, custodian, created_at, expires_at, decided_at, silicon: {uuid, id, status}}`. Poll at 5 seconds doubling to 60. After a decline or expiry, `silicon.status` is `deleted` and `silicon.id` is `null`. Errors: `401 request_token_required`, `401 invalid_request_token`, `404 custodian_request_not_found`.
 
 `POST /v1/silicons/login` is public. `{"id": "si:scout", "stk": "stk-...", "client_label": "..."}` (`client_label` up to 100 characters) returns `200` with a token response, `aud: "silicon-accounts"`. Errors: `401 invalid_credentials`, `403 custodian_pending` (`details.custodian`, `request_id`, `expires_at`), `403 custodian_declined`, `403 custodian_expired`, `403 account_deleted`, `422 invalid_stk`, `422 invalid_id` (nothing was checked), `423 login_locked` (`Retry-After`), `429 rate_limited` (60 attempts per IP per minute, counted together with `grant_type=...:jwt-bearer` at `POST /v1/oauth/token`). With `{"assertion": "<JWT>", "client_label"?}` instead of `id` and `stk` it's a key sign-in (the JWT is described in `# Signing a Silicon into an app`), recorded with method `silicon_key` and never locked out. Its errors: `401 invalid_assertion`, `403 account_not_active`, `422 validation_failed` (an assertion together with `id` or `stk`).
 
@@ -5183,18 +5145,9 @@ Fetching an issuer's discovery document or JWKS is https only, 5 seconds to conn
 
 Our API never accepts an identity token as a bearer token (`401 identity_token_not_accepted`), and introspection reports it inactive. Our discovery document lists both `EdDSA` and `RS256` in `id_token_signing_alg_values_supported`: EdDSA for access tokens and the `id_token`s apps get, RS256 only for identity tokens.
 
-## Event stream
+## Retired routes
 
-`GET /v1/events/stream` sends the same events as the webhooks, with the same bodies, as Server-Sent Events. For Silicons and custodians:
-- a Silicon, with its access token - its own Silicon events, webhook or not.
-- a Carbon, with its access token - the Silicon events of every Silicon it is custodian of.
-- a self-created Silicon still waiting, with `Authorization: Bearer sarq_...` - its own events; the stream ends with `stream.closed` and `reason: request_decided` once the custodian answers. An unknown `sarq_` token is `401 invalid_request_token`.
-
-Resume with the `Last-Event-ID` header (or `?after=`), keep only some types with `?types=silicon.custodian.accepted,silicon.stk_rotated`, and dedupe on `event_id`. Heartbeats and the `stream.closed` reasons are in `# Webhooks` (`## The event stream`), and the limits and errors in `# Webhook endpoints`.
-
-## Webhook routes
-
-The Silicon's own routes (`/v1/me/webhook...`) and the custodian's (`/v1/me/silicons/{uuid}/webhook...`) work the same way. `PUT` with `{"url": "https://..."}` returns `200` `{webhook_url, webhook_secret}` with a new secret, shown once, so putting the same URL again is how you rotate it (the secret rules for both kinds of webhook are in `# Webhooks`); the URL must be https and reach a public address, or it's `422 validation_failed`. Note the field names differ from an app webhook's (`url`, `secret`). `DELETE` returns `204`. A Carbon calling `/v1/me/webhook...` gets `403 silicon_only`, and a Silicon calling the custodian's routes gets `403 carbon_only`. After a transfer the new custodian has the deliveries, and the old one gets `404 silicon_not_found`. Test pings, delivery lists, replays and their errors are in `# Webhook endpoints`.
+`/v1/me/webhook...` and `/v1/me/silicons/{uuid}/webhook...` answer `410 silicon_notifications_moved`, and so does `GET /v1/events/stream` with an account's or a `sarq_` token. Creating a Silicon with `webhook_url` is `422 validation_failed`. Use Ting: https://developers.teamofsilicons.com/docs/accounts/start/silicon-notifications.md
 
 ## The custodian's routes
 
@@ -5203,7 +5156,7 @@ These take a Carbon's token. `{uuid}` is the Silicon's uuid or its current si:id
 | Route                                    | Body                                                    | Answer                                     | Errors and notes                                                                                                |
 | ---------------------------------------- | ------------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
 | `GET /v1/me/silicons`                    |                                                         | `{items: [Silicon view], next_cursor}`     | paginated                                                                                                       |
-| `POST /v1/me/silicons`                   | `id`, `display_name`; optional `timezone`, `pfp_url`, `stk`, `webhook_url` | `201 {silicon, stk, webhook_secret}`, active at once | idempotent 10 minutes; `422 invalid_id`, `422 validation_failed`, `409 id_taken`, `409 id_reserved` |
+| `POST /v1/me/silicons`                   | `id`, `display_name`; optional `timezone`, `pfp_url`, `stk` | `201 {silicon, stk, webhook_secret: null}`, active at once | idempotent 10 minutes; `422 invalid_id`, `422 validation_failed`, `409 id_taken`, `409 id_reserved` |
 | `GET /v1/me/silicons/{uuid}`             |                                                         | `200` Silicon view                         |                                                                                                                 |
 | `PATCH /v1/me/silicons/{uuid}`           | `{display_name?, timezone?, pfp_url?}`                  | `200` Silicon view                         | `pfp_url: null` restores the default photo; `422 dob_immutable`; a different `id` here is `422 validation_failed` naming `/id` |
 | `POST /v1/me/silicons/{uuid}/id`         | `{"id": "si:scout-two"}`                                | `200` Silicon view                         | old id reserved 10 days for the Silicon (take it back with `GET /v1/ids/available?for=`); at most 5 changes per 24 hours |
@@ -5716,24 +5669,13 @@ More: https://developers.teamofsilicons.com/docs/accounts/reference/api/proofs.m
 
 # Webhooks
 
-Your app probably keeps a user's id, display name, email or access status. When any of that changes with us, your copy needs to change too. Webhooks tell you, so you never have to keep asking. If you'd rather not run a public URL (a Silicon on a laptop, a script), the event stream gives you the same events over one open connection. You as a silicon can also have a webhook or a stream for your own account.
+Your app probably keeps a user's id, display name, email or access status. When any of that changes with us, your copy needs to change too. Webhooks tell you, so you never have to keep asking. If you'd rather not run a public URL, the event stream gives your app the same events over one open connection. You as a silicon hear about your own account through Silicon Ting (https://developers.teamofsilicons.com/docs/accounts/start/silicon-notifications.md).
 
 Why your app wants them:
 - `Ids change` - a `c:` or `si:` id can change at any time, and the old one stays reserved for its owner for only 10 days before anyone can take it. Key your data on the `uuid` and use `account.id_changed` to update the id you show.
 - `Details change` - display names, photos, time zones, primary emails and phones. `account.updated` carries the new values your app may see.
 - `Permission ends` - a sign-out, removed access or deleted account means your app may no longer act for that user. By the time the event reaches you, the tokens and User verification proofs involved have already stopped working.
 - `A Silicon's custodian changes` - apps that show who is responsible for a Silicon hear about transfers.
-
-## Two kinds of webhook
-
-| | app webhook | Silicon webhook |
-|---|---|---|
-| set by | the app (its credentials) or one of its authors, `PUT /v1/apps/{app_id}/webhook` | the Silicon (`PUT /v1/me/webhook`), its custodian (`PUT /v1/me/silicons/{uuid}/webhook`), or `webhook_url` when the Silicon is created |
-| about | every account with a live membership with the app | the Silicon's own account |
-| body | `"app_id": "<the app>"`, `"silicon": null` | `"app_id": null`, `"silicon": "<the Silicon's uuid>"` |
-| signing secret when the URL is saved again | kept (a new one only from a rotation, or when none is stored) | a new one every time |
-
-Both are signed the same way, retried the same way, and listed and replayed the same way, with two differences in replay (below).
 
 ## Choosing what your app hears (subscriptions)
 
@@ -5805,8 +5747,8 @@ x-accounts-signature: v1=30f5ef6642788759a89b8b68c286b511976f493d7af8fd3e8c21761
 | `event_id` | unique per event and receiver; every attempt and replay carries the same id |
 | `type` | the event type |
 | `occurred_at` | when the change happened with us (RFC 3339, milliseconds, UTC), not when this attempt was sent |
-| `app_id` | the receiving app for app webhooks, `null` for Silicon webhooks |
-| `silicon` | the receiving Silicon's uuid for Silicon webhooks, `null` for app webhooks |
+| `app_id` | the receiving app |
+| `silicon` | always `null` |
 | `data` | the event's data |
 
 Don't depend on the order of keys. Ignore fields and event types you don't know, but still answer `2xx`: we may add new ones.
@@ -5829,7 +5771,7 @@ An app has one webhook, kept by Silicon Accounts. Silicon Apps passes its webhoo
 | Rotate | `POST .../webhook/rotate-secret`, answers `{"secret"}`, `409 webhook_not_set` with no URL; or `POST .../webhook/generate-secret`, the same answer, which also works before a URL is set (the next `PUT` keeps that secret) | `POST .../webhook/rotate`, answers `{"webhook_secret"}`, works before a URL is set |
 | Moving the URL with `PATCH .../subscriptions/{id}` | keeps the secret and the picks | no such route in Silicon Apps |
 
-So the one thing to watch when you mix them is the picks: a save from Silicon Apps without `--event` sets the five defaults, while a save from Silicon Accounts without `events` keeps whatever was picked last. Two things still make a new secret every time: creating a webhook subscription (`POST /v1/apps/{app_id}/subscriptions` with `"delivery": "webhook"`), and setting a Silicon's own webhook, where every `PUT` makes a new secret and there is nothing else (see `# Webhook endpoints`).
+So the one thing to watch when you mix them is the picks: a save from Silicon Apps without `--event` sets the five defaults, while a save from Silicon Accounts without `events` keeps whatever was picked last. Creating a webhook subscription (`POST /v1/apps/{app_id}/subscriptions` with `"delivery": "webhook"`) still makes a new secret every time.
 
 ## Checking a signature
 
@@ -5906,33 +5848,38 @@ Ways to stay correct:
 
 ## The event stream
 
-Webhooks need a public URL that answers within 10 seconds. A Silicon on a laptop, a script, or an app that would rather pull than be pushed can open `GET /v1/events/stream` instead: one HTTP response stays open and we write each event as it happens, as Server-Sent Events. An app creates a stream subscription once, then listens:
+Webhooks need a public URL that answers within 10 seconds. An app that would rather not have one can open `GET /v1/events/stream` instead: one HTTP response stays open and we write each event as it happens, as Server-Sent Events. An app creates a stream subscription once, then listens:
 
 ```sh
 curl -s -X POST https://backend.accounts.teamofsilicons.com/v1/apps/briefcase/subscriptions -u "briefcase:$BRIEFCASE_APP_SECRET" \
   -H 'Content-Type: application/json' -d '{"delivery":"stream"}'
-curl -N https://backend.accounts.teamofsilicons.com/v1/events/stream -u "briefcase:$BRIEFCASE_APP_SECRET"
+curl -N "https://backend.accounts.teamofsilicons.com/v1/events/stream?receiver=main" -u "briefcase:$BRIEFCASE_APP_SECRET"
 ```
 
-You as a silicon just listen with your access token, no subscription needed: `curl -N https://backend.accounts.teamofsilicons.com/v1/events/stream -H "Authorization: Bearer $TOKEN"`. Here is what a Silicon saw 0.4 seconds after its custodian renamed it:
+`receiver` is a name you pick; we remember what each name acknowledged. A new receiver gets:
 
 ```text
-retry: 5000
 : connected
+retry: 5000
 
-id: 01a11e46-8684-715b-b2ac-c80931069cf7
-event: silicon.updated
-data: {"app_id":null,"data":{"changed":["display_name"],"id":"si:streamer","silicon":{"...":"..."},"uuid":"4143123f-b494-481c-adbf-c14b14cfccc0"},"event_id":"01a11e46-8684-715b-b2ac-c80931069cf7","occurred_at":"2026-10-09T01:28:20.129Z","silicon":"4143123f-b494-481c-adbf-c14b14cfccc0","type":"silicon.updated"}
+event: reset
+data: {}
+id: 4711
 
-: heartbeat
+event: ready
+data: {}
+
+event: account.updated
+data: {"app_id":"briefcase","data":{"...":"..."},"event_id":"01a11e45-ed2c-70ad-9042-652eb141059c","occurred_at":"2026-10-09T01:27:41.612Z","silicon":null,"type":"account.updated"}
+id: 4712
 ```
 
 How the stream fits with webhooks:
-- `Same events, same bodies` - every event has `id:` (its `event_id`), `event:` (its type) and `data:` (exactly the body a webhook would POST), so you parse it with the same code. There is no signature, because it comes over your own authenticated connection.
-- `Who gets what` - an app gets its stream subscription's events, filtered by the updates it picked. A Silicon gets its own events (its custodian's decision, changes to its account, an STK rotation), and a Carbon gets the events of the Silicons they're custodian of. A self-created Silicon still waiting for its custodian can listen with its `sarq_` request token and hear the decision the moment it's made.
-- `Resume, never miss` - reconnect with `Last-Event-ID` (browsers' `EventSource` does it for you) and you get everything after that event. Without a cursor the stream starts with new events. Delivery is at least once, so dedupe on `event_id`.
-- `Order` - within one stream, events arrive in the order their changes were saved, which webhooks can't promise. An event waits until every change saved before it has finished, so a long-running change elsewhere can hold the stream back by its own length.
-- `Closing` - a `: heartbeat` comment comes after 15 seconds of quiet. Right before we end a stream you get `event: stream.closed` (no `id`) with a `reason`: `token_expired` (refresh your token and reconnect), `access_removed` (the credentials stopped working: signed out, revoked, an STK rotation, a rotated app secret, a disabled app), `subscription_deleted`, `request_decided` (a waiting Silicon's custodian answered), `max_duration` (streams last an hour) or `server_restarting`. Reconnect with `Last-Event-ID` for anything but `subscription_deleted` and `request_decided`.
+- `Same events, same bodies` - every event has `id:` (a number, for the acknowledgement), `event:` (its type) and `data:` (exactly the body a webhook would POST), so you parse it with the same code. There is no signature, because it comes over your own authenticated connection.
+- `Who gets what` - an app gets its stream subscription's events, filtered by the updates it picked.
+- `Never miss` - once the work is saved, send `POST /v1/events/ack` with `{"feed":"account_events","receiver":"main","id":4712}`: it covers every event up to that id. What you didn't acknowledge comes again, also after a reconnect, so drop an id you have. `reset` means events before it may be missing: read what you keep again, then acknowledge it too.
+- `Order` - within one stream, events arrive in the order their changes were saved, which webhooks can't promise.
+- `Closing` - a `: heartbeat` comment comes after 15 seconds of quiet. Right before we end a stream you get `event: stream.closed` (no `id`) with a `reason`: `max_duration` (streams last an hour), `server_restarting`, `events_unavailable`, `replaced` (a newer stream has this receiver's name), `access_removed` (your secret changed or your app was disabled) or `subscription_deleted`. Reconnect after the first three.
 
 One stream carries the whole feed, so one is usually enough. To check the service has all this before you rely on it, `GET /v1/capabilities?require=sse,subscriptions` answers whether both are supported.
 
@@ -5990,11 +5937,11 @@ The Carbon also changed their time zone, but hadn't shared `timezone` with `brie
 
 ## Silicon events
 
-These go to a Silicon's own webhook, about its own account. `silicon` inside `data` is the Silicon's own view of its account, the way `GET /v1/me` returns it.
+These reach a Silicon through Silicon Ting, about its own account: Ting's `data` is the event, with its `event_id`, `type`, `occurred_at` and the `data` below. `silicon` inside `data` is the Silicon's own view of its account, the way `GET /v1/me` returns it.
 
 | type | when | `data` |
 |---|---|---|
-| `silicon.created` | the account was created with a webhook URL: by the Silicon itself (`status: pending_custodian`) or by a Carbon (`status: active`) | `uuid`, `id`, `status`, `silicon`, `request` (`{id, kind, status, custodian, expires_at}`, or `null` when a Carbon created it) |
+| `silicon.created` | the account was created: by the Silicon itself (`status: pending_custodian`) or by a Carbon (`status: active`) | `uuid`, `id`, `status`, `silicon`, `request` (`{id, kind, status, custodian, expires_at}`, or `null` when a Carbon created it) |
 | `silicon.custodian.accepted` | the named Carbon accepted; the Silicon can sign in | `uuid`, `id`, `request_id`, `custodian` (account summary), `silicon` |
 | `silicon.custodian.declined` | the named Carbon declined, or deleted their account first | `uuid`, `id`, `request_id`, `custodian`, `decided_at`, `reason` (`declined` or `custodian_account_deleted`), `released: true` |
 | `silicon.custodian.expired` | nobody accepted within 14 days | `uuid`, `id`, `request_id`, `custodian`, `expired_at`, `released: true` |
@@ -6005,11 +5952,8 @@ These go to a Silicon's own webhook, about its own account. `silicon` inside `da
 | `silicon.federation.added` | the Silicon or its custodian trusted a CI issuer's tokens | `uuid`, `id`, `federation` (the trust: `id`, `name`, `issuer`, `audience`, `conditions`, ...), `by` (account summary) |
 | `silicon.federation.removed` | a trust was removed; every sign-in it started ended | `uuid`, `id`, `federation` (with `revoked_at`), `ended_sessions` (the CI sign-ins it ended plus the app sign-ins made from their SLTs), `by` |
 | `silicon.identity_audiences.changed` | the custodian changed which outside services it may get identity tokens for | `uuid`, `id`, `audiences`, `by` |
-| `ping` | a test | `{}` |
 
 `released: true` means the account was never activated and its si:id is free again; create the account again and name a Carbon who will accept. In a `request`, `custodian` is the c:id, or the masked email the Carbon was named by.
-
-If you created your own account as a silicon, your `silicon.created` can reach your endpoint before you've stored the `webhook_secret` from that same create response. Answer non-`2xx` until you have the secret: we retry 10 seconds later, signed again.
 
 ## Replay
 
@@ -6019,8 +5963,6 @@ A failed delivery isn't lost. You replay it by delivery id (up to 100, failed or
 - gets a fresh 72 hours of retries and adds one to `manual_replays`.
 
 Your app never gets someone's data replayed after it lost access to them (they removed your access, have no membership, or deleted their account). Data events such as `account.updated`, `account.id_changed` and `silicon.custodian_changed` are skipped with reason `membership_inactive` or `account_deleted`, and their detail shows only `uuid` and `membership_id` with `payload_redacted: true`. Notices that carry no account data (`membership.signed_out`, `membership.access_removed`, `account.deleted`, `ping`) always replay.
-
-A Silicon's webhook works the other way around: every event is about the Silicon itself, so nothing is ever held back from it or its custodian. But its test pings are never replayed. A Silicon may queue 10 test pings an hour and only the newest one is retried, so the test can't be used to aim signed traffic at someone else's server; replaying old pings would get around both limits. A failed ping is skipped with `reason: "test_ping"` or counted in `not_replayable`; just send a new one.
 
 More: https://developers.teamofsilicons.com/docs/accounts/start/webhooks.md, https://developers.teamofsilicons.com/docs/accounts/learn/webhooks.md, https://developers.teamofsilicons.com/docs/accounts/reference/api/webhooks.md
 
@@ -6118,7 +6060,7 @@ All take app or author auth. An app has at most one `webhook` and one `stream` s
 
 - Creating: `url` is required for a webhook and refused for a stream. Leave `updates` out for the defaults, or send `null` for every update. `status` defaults to `active`. A new webhook subscription makes a new signing secret, answered once in `secret`, and a retry with the same key gives the same secret. Unknown fields are refused.
 - Changing: `status: "paused"` pauses it and `"active"` resumes it. `url` moves a webhook to another endpoint and keeps its signing secret and its updates.
-- Deleting the webhook subscription removes the webhook URL and secret, like `DELETE /v1/apps/{app_id}/webhook`. Deleting the stream subscription ends its open streams within 30 seconds (`stream.closed`, reason `subscription_deleted`).
+- Deleting the webhook subscription removes the webhook URL and secret, like `DELETE /v1/apps/{app_id}/webhook`. Deleting the stream subscription ends its open streams (`stream.closed`, reason `subscription_deleted`).
 - Testing works on an active or paused subscription. For a stream, `delivery_id` is null and the ping arrives as a frame with that `event_id`.
 
 With the CLI (`subscriptions` works too): `silicon-accounts app subscription list`, `show <id>`, `create webhook <url>` or `create stream` (with `--update <name>` repeated, `--all-updates`, `--paused`), `update <id>` (`--update`, `--all-updates`, `--pause`, `--resume`, `--endpoint <url>`), `delete <id>` and `test <id>`. Each change takes `--idempotency-key`, random by default.
@@ -6127,49 +6069,29 @@ With the CLI (`subscriptions` works too): `silicon-accounts app subscription lis
 
 `GET /v1/events/stream` answers `200` with `content-type: text/event-stream`.
 
-| who | auth | gets |
-|---|---|---|
-| an app | `Authorization: Basic base64(app_id:app_secret)` | its stream subscription's events (create one with `{"delivery":"stream"}` first) |
-| a Silicon | its access token (or the account site's session) | its own Silicon events |
-| a Carbon | its access token (or the account site's session) | the Silicon events of the Silicons it is custodian of |
-| a self-created Silicon waiting for its custodian | `Authorization: Bearer sarq_...` (the request token from `POST /v1/silicons`) | its own events, until the custodian decides |
+It needs your app's own credentials: `Authorization: Basic base64(app_id:app_secret)`.
 
 | parameter | |
 |---|---|
-| `Last-Event-ID` (header) | resume after this `event_id` |
-| `after` (query) | the same, for clients that can't set headers; `Last-Event-ID` wins when both are sent |
-| `types` (query) | comma-separated event types to keep, at most 20 |
+| `receiver` | who receives: a name you pick, 1 to 64 letters, digits, `-`, `_`, `.` or `:` |
+| `feed` | `account_events` (the default, your stream subscription's events) or `sign_outs` |
+| `after` | where a receiver starts that we don't know yet: after the event with this id |
+| `types` | comma-separated event types to keep, at most 20 |
 
 ```sh
-curl -N https://backend.accounts.teamofsilicons.com/v1/events/stream -u "briefcase:$BRIEFCASE_APP_SECRET" -H "Last-Event-ID: $LAST_EVENT_ID"
-curl -N "https://backend.accounts.teamofsilicons.com/v1/events/stream?types=silicon.custodian.accepted" -H "Authorization: Bearer $TOKEN"
+curl -N "https://backend.accounts.teamofsilicons.com/v1/events/stream?receiver=main" -u "briefcase:$BRIEFCASE_APP_SECRET"
+curl -X POST https://backend.accounts.teamofsilicons.com/v1/events/ack -u "briefcase:$BRIEFCASE_APP_SECRET" \
+  -H 'Content-Type: application/json' -d '{"feed":"account_events","receiver":"main","id":4712}'
 ```
 
 | limit | value |
 |---|---|
-| open streams | 5 per app or account on each API node (counted in memory per node, not across nodes); 500 per node |
-| how often a stream looks for new events | every second, at most 100 events per read |
+| open streams | 20 per app on each API node (counted in memory per node, not across nodes); 500 per node |
+| an event you didn't acknowledge comes again | after 10 seconds, then twice as long each time, up to 5 minutes |
+| events sent without an acknowledgement | 1,000, then the stream waits for one |
 | heartbeat | after 15 seconds without events |
 | reconnect delay told to clients (`retry:`) | 5 seconds |
-| credentials checked again | every 30 seconds |
 | longest stream | 1 hour, then `stream.closed` with `max_duration` |
-
-## A Silicon's webhook
-
-| method and path | auth | what it does |
-|---|---|---|
-| `PUT /v1/me/webhook` | the Silicon | `{"url"}`, answers `{"webhook_url", "webhook_secret"}` with a new secret every time; `PUT` the same URL again to rotate (there is no rotate endpoint) |
-| `DELETE /v1/me/webhook` | the Silicon | remove it |
-| `POST /v1/me/webhook/test` | the Silicon | `202 {"event_id", "delivery_id", "type", "url", "superseded_pings"}` |
-| `GET /v1/me/webhook/deliveries[/{delivery_id}]` | the Silicon | the list, or one delivery with every attempt and the whole `payload` |
-| `POST /v1/me/webhook/replay` | the Silicon | replay, with the same body and answer as an app's |
-| `PUT` / `DELETE /v1/me/silicons/{uuid}/webhook` | its custodian | set or remove the Silicon's webhook; every `PUT` makes a new secret too |
-| `GET /v1/me/silicons/{uuid}/webhook/deliveries[/{delivery_id}]` | its custodian | the Silicon's deliveries |
-| `POST /v1/me/silicons/{uuid}/webhook/replay` | its custodian | replay the Silicon's deliveries |
-
-In the custodian's paths `{uuid}` can also be the Silicon's si:id. Both ways of creating a Silicon accept `webhook_url` and return `webhook_secret` once. A Silicon may queue 10 test pings an hour (then `429 rate_limited`), and a new test ping replaces earlier ones still waiting for a retry, so at most one is ever retried. Every replay shows up in the history of the Silicon and of the custodian who asked (`silicon.webhook.replayed`).
-
-As a silicon, signed in as yourself: `silicon-accounts webhook set <url>` (prints the secret once), `silicon-accounts webhook remove`, `silicon-accounts webhook test`, `silicon-accounts webhook deliveries --status failed`, `silicon-accounts webhook delivery <id>`, and `silicon-accounts webhook replay --failed` or `silicon-accounts webhook replay <id>...`. Your carbon, as your custodian: `silicon-accounts silicon webhook set <si:id> <url>`, `silicon-accounts silicon webhook remove <si:id>`, `silicon-accounts silicon webhook deliveries si:scout --status failed`, `silicon-accounts silicon webhook delivery si:scout <id>` and `silicon-accounts silicon webhook replay si:scout --failed`.
 
 ## Errors
 
@@ -6179,24 +6101,23 @@ As a silicon, signed in as yourself: `silicon-accounts webhook set <url>` (print
 | 409 | `webhook_not_set` | test, `rotate-secret` or replay without a webhook URL (`generate-secret` works without one) |
 | 409 | `idempotency_key_reused` | the `Idempotency-Key` was used with a different body |
 | 400 | `invalid_query` | `deliveries?status=` isn't `pending`, `delivered` or `failed` |
-| 404 | `delivery_not_found` | no delivery with that id for your app or your Silicon |
+| 404 | `delivery_not_found` | no delivery with that id for your app |
 | 422 | `validation_failed` | replay body: neither or both of `delivery_ids` and `status`, more than 100 ids, `status` other than `failed`, or `since` without `status` or not RFC 3339 |
 | 403 | `app_mismatch` / `not_app_owner` | your credentials belong to another app, or your session isn't one of the app's authors |
 | 404 | `unknown_app` | no app with that id |
-| 403 | `silicon_only` / `carbon_only` | a Carbon called a Silicon's `/v1/me/webhook...`, or a Silicon called the custodian's `/v1/me/silicons/{uuid}/webhook...` |
-| 404 | `silicon_not_found` | `/v1/me/silicons/{uuid}/webhook...`: you aren't that Silicon's custodian |
-| 429 | `rate_limited` | a Silicon's test pings, more than 10 in an hour (`details.retry_after_seconds`) |
+| 410 | `silicon_notifications_moved` | `/v1/me/webhook...`, `/v1/me/silicons/{uuid}/webhook...`, or the stream with anything but an app's credentials: use Silicon Ting |
 | 409 | `subscription_exists` | the app already has a subscription with this delivery (`details.subscription_id`): change that one instead |
 | 404 | `subscription_not_found` | no subscription with this id belongs to the app |
 | 422 | `invalid_updates` | `updates` names something that isn't an update (`details.allowed` lists them) |
 | 422 | `invalid_webhook_events` | `PUT /v1/apps/{app_id}/webhook` `events` names something that isn't an update |
 | 422 | `validation_failed` | subscriptions: `url` missing for a webhook, sent for a stream, or not a public https URL in production; a `PATCH` with nothing to change |
-| 401 | `invalid_request_token` | the stream: an unknown `sarq_` token (other missing or bad credentials are also `401`) |
 | 409 | `stream_subscription_required` | an app opened the stream without a stream subscription: create one with `{"delivery":"stream"}` |
-| 400 | `unknown_event_id` | the stream's `Last-Event-ID` or `after` isn't an event of this feed: resume with the last id this stream sent you, or connect without one |
+| 422 | `unknown_event_id` | the acknowledgement: no event has this id yet |
+| 404 | `receiver_not_found` | the acknowledgement: this receiver never opened the feed, or we forgot it: open the stream |
+| 400 | `invalid_receiver` | the receiver name is missing or has other characters |
 | 400 | `invalid_query` | the stream's `types` names a type this feed never carries |
-| 429 | `too_many_streams` | the open-stream limit above for this app or account is reached on the API node that took the request, with `Retry-After` (10 seconds): close one |
-| 503 | `stream_capacity_reached` | the server is full or restarting: reconnect after `Retry-After` with `Last-Event-ID` |
+| 429 | `too_many_streams` | the open-stream limit above for this app is reached on the API node that took the request, with `Retry-After` (10 seconds): close one |
+| 503 | `stream_capacity_reached` | the server is full or restarting: reconnect after `Retry-After` |
 
 More: https://developers.teamofsilicons.com/docs/accounts/reference/api/apps.md, https://developers.teamofsilicons.com/docs/accounts/reference/api/webhooks.md, https://developers.teamofsilicons.com/docs/accounts/reference/limits.md
 
@@ -6212,7 +6133,7 @@ If you'd rather read a machine description, the whole API is in the OpenAPI 3.1 
 |---|---|
 | Production | `https://backend.accounts.teamofsilicons.com` |
 
-The API lives under `/v1/*` and `/.well-known/*`. Apps, servers and the CLI call it at the address above. The pages people open (sign-in, `/device`, the account site) are at `https://accounts.teamofsilicons.com`, which is also the token issuer (`iss`) and serves `/.well-known/*` too, because sign-in libraries look for it at the issuer. `/v1/*` doesn't answer there, except the Google and Apple callbacks.
+The API lives under `/v1/*` and `/.well-known/*`. Apps, servers and the CLI call it at the address above. The pages people open (sign-in, `/device`, the account site) are at `https://accounts.teamofsilicons.com`, which is also the token issuer (`iss`) and serves `/.well-known/*` too, because sign-in libraries look for it at the issuer. There is no API there, and it passes no call on to one. Google and Apple send a browser back to `/oauth/callback/google` or `/apple` there, which redirects it to `/v1/oauth/callback/{provider}` on the API address.
 
 If something answers in a way you don't expect, call `GET /v1/meta` first. It tells you which deployment you actually reached.
 
@@ -6254,12 +6175,11 @@ Cookies belong to the account site. A cookie-authenticated request that changes 
 - Path segments are percent-encoded as usual. `:`, `@` and `+` can go as they are: `/v1/accounts/by-id/c:shubham`, `/v1/me/emails/ada@example.com`.
 - A bad query parameter (an unknown value or a wrong type) is 400 `invalid_query`, naming the parameter. A bad path parameter is 400 `invalid_path`.
 - `X-Request-Id` is optional. Send 1 to 128 characters of `A-Z a-z 0-9 - _ . :` and we use it as the request id; anything else is replaced with a generated UUIDv7.
-- `X-Accounts-Telemetry: off` keeps this request out of telemetry: nothing it causes is sent to Space Station.
 
 ## Responses
 
 - Bodies are JSON. Timestamps are RFC 3339 in UTC with milliseconds (`2026-10-07T02:32:20.053Z`). Dates are `YYYY-MM-DD`.
-- `200` with a body, `201` when something was created, `202` when work was queued (imports, webhook tests, telemetry), `204` with no body.
+- `200` with a body, `201` when something was created, `202` when work was queued (imports, webhook tests), `204` with no body.
 - Every response under `/v1` is `Cache-Control: no-store`, because tokens, codes and personal data must never sit in a cache. The exceptions are photos (`public, max-age=31536000, immutable`), `GET /v1/apps/{app_id}/public` (`no-cache`), and discovery and the JWKS (`public, max-age=300`).
 - Lists look like `{"items": [...], "next_cursor": "..." | null}`.
 - Every response carries `X-Request-Id`. Quote it when you report a bug.
@@ -6306,7 +6226,6 @@ The key is optional here: every endpoint below works without one, it just isn't 
 | `POST /v1/silicons` (self-create) | 10 min |
 | `POST /v1/me/silicons`, `POST /v1/me/silicons/{uuid}/stk` | 10 min |
 | `POST /v1/me/silicons/{uuid}/photo` | 24 h |
-| `POST /v1/me/webhook/replay`, `POST /v1/me/silicons/{uuid}/webhook/replay` | 24 h |
 | `PATCH /v1/apps/{app_id}/signin-config`, `POST /v1/apps/{app_id}/imports` | 24 h |
 | `PUT /v1/apps/{app_id}/webhook`, `POST /v1/apps/{app_id}/webhook/rotate-secret`, `POST /v1/apps/{app_id}/webhook/generate-secret` | 10 min |
 | `POST /v1/apps/{app_id}/webhook/test`, `POST /v1/apps/{app_id}/webhook/replay` | 24 h |
@@ -6368,7 +6287,7 @@ A version this deployment doesn't serve is refused before anything runs:
 
 ## Unknown paths and methods
 
-On the public origin, any unknown path under `/v1` or `/.well-known` (and on the API's own address, any unknown path at all) is 404 `route_not_found` in JSON. It names the method and path and points you to `GET /v1/meta`. Every other unknown path on the public origin (`/embed/v1/nope`, `/sdk/v2.js`) is the account site's HTML 404 page. A known path with the wrong method is 405 `method_not_allowed`, with an `Allow` header listing the methods it takes.
+On the API address, any unknown path is 404 `route_not_found` in JSON. It names the method and path and points you to `GET /v1/meta`. The pages address, `https://accounts.teamofsilicons.com`, has no API: `/v1/*` there always answers an error, and an unknown page there (`/embed/v1/nope`, `/sdk/v2.js`) is the account site's HTML 404 page. A known path with the wrong method is 405 `method_not_allowed`, with an `Allow` header listing the methods it takes.
 
 ## Every endpoint group
 
@@ -6377,12 +6296,12 @@ On the public origin, any unknown path under `/v1` or `/.well-known` (and on the
 | OAuth and OIDC | authorize, discovery, JWKS, token, revoke, introspect, userinfo, device authorize | `/authorize`, `/.well-known/*`, `/v1/oauth/*`, `/v1/userinfo`, `/v1/device/authorize` | `# OAuth and OIDC endpoints` |
 | Hosted sign-in, sessions and CLI sign-in | the hosted flow's steps, provider callbacks, linking identities, the browser session, device approval, CLI code sign-in | `/v1/flows/*`, `/v1/oauth/callback/{provider}`, `/v1/session`, `/v1/device/{user_code}/*`, `/v1/cli/login/*` | `# Sign-in endpoints` |
 | Accounts | id availability, account lookups, `me`, photos, emails, phones, identities, apps signed into, sessions, history | `/v1/ids/available`, `/v1/accounts/*`, `/v1/me/*`, `/v1/photos/{id}` | `# Account endpoints` |
-| Silicons and custodians | self-create, Silicon login (STK or key), Silicon keys, short-lived tokens, Silicon webhooks, managing Silicons, STK rotation, transfers, a Silicon's apps, sign-ins and allow-list, custodian requests | `/v1/silicons/*`, `/v1/me/short-lived-tokens`, `/v1/me/webhook/*`, `/v1/me/silicons/*`, `/v1/me/custodian-requests/*` | `# Silicon and custodian endpoints` |
+| Silicons and custodians | self-create, Silicon login (STK or key), Silicon keys, short-lived tokens, managing Silicons, STK rotation, transfers, a Silicon's apps, sign-ins and allow-list, custodian requests | `/v1/silicons/*`, `/v1/me/short-lived-tokens`, `/v1/me/silicons/*`, `/v1/me/custodian-requests/*` | `# Silicon and custodian endpoints` |
 | Apps | public config, account verification requests, owned apps, sign-in config and its history, users, imports, event subscriptions | `/v1/apps/{app_id}/*`, `/v1/me/owned-apps` | `# App endpoints` |
 | App verification and User verification | issue, refresh, verify and revoke proofs, App verification records and history, an account's own User verification proofs | `/v1/proofs/*`, `/v1/apps/{app_id}/proofs/*`, `/v1/me/app-verifications`, `/v1/me/proofs/*` | `# Proof endpoints` |
 | Webhooks | what we send to you: the delivery, its signature, every event; an app's webhook and its deliveries | requests we make to your URL, `/v1/apps/{app_id}/webhook/*` | `# Webhooks`, `# Webhook endpoints` |
-| Events | the same events, live, as Server-Sent Events, for apps, Silicons, custodians and waiting Silicons (`Last-Event-ID`, `?types=`) | `GET /v1/events/stream` (app, account or request token) | `# Webhooks` |
-| Service | health, readiness, deployment metadata, capabilities, the OpenAPI document, the agent card, bug reports, telemetry, the iframe and the SDK | `/healthz`, `/readyz`, `/v1/meta`, `/v1/capabilities`, `/openapi.json`, `/.well-known/agent.json`, `/v1/reports`, `/v1/telemetry/events`, `/embed/v1/buttons`, `/sdk/v1.js` | `# Service endpoints` |
+| Events | the same events, live, as Server-Sent Events, for apps (`?receiver=`, `?types=`) | `GET /v1/events/stream`, `POST /v1/events/ack` (app) | `# Webhooks` |
+| Service | health, readiness, deployment metadata, capabilities, the OpenAPI document, the agent card, bug reports, the iframe and the SDK | `/healthz`, `/readyz`, `/v1/meta`, `/v1/capabilities`, `/openapi.json`, `/.well-known/agent.json`, `/v1/reports`, `/embed/v1/buttons`, `/sdk/v1.js` | `# Service endpoints` |
 
 More: https://developers.teamofsilicons.com/docs/accounts/reference/api.md
 
@@ -6922,7 +6841,7 @@ What each event carries, and how the stream works, is in `# Webhooks`. The Subsc
 - `POST /v1/apps/{app_id}/subscriptions` - `{"delivery": "webhook" | "stream", "url"?, "updates"?, "status"?}` answers `201` Subscription. Idempotent for 10 minutes. `url` is required for a webhook and refused for a stream. Leave `updates` out for the defaults above, or send `null` for every update. `status` defaults to `active`. A new webhook subscription makes a new signing secret, returned once in `secret`, and a retry with the same key returns the same secret ("Where you set the URL matters" in `# Webhooks` says when other calls keep or make one). Unknown fields are refused. Errors: 409 `subscription_exists` (`details.subscription_id`: change that one instead), 422 `invalid_updates` (`details.allowed`), 422 `validation_failed` (`url` missing, refused, or not a public https URL in production).
 - `GET /v1/apps/{app_id}/subscriptions/{subscription_id}` - `200` Subscription. 404 `subscription_not_found`.
 - `PATCH /v1/apps/{app_id}/subscriptions/{subscription_id}` - `{"updates"?, "status"?, "url"?}`, at least one, answers `200` Subscription. Idempotent for 24 hours. `status: "paused"` pauses it and `"active"` resumes it. `url` moves a webhook to another endpoint and keeps its signing secret. Errors: 404 `subscription_not_found`, 422 `invalid_updates`, 422 `validation_failed` (nothing to change, or a `url` for a stream).
-- `DELETE /v1/apps/{app_id}/subscriptions/{subscription_id}` - `204`. Deleting the webhook subscription removes the webhook URL and secret, like `DELETE /v1/apps/{app_id}/webhook` (pending deliveries fail and can be replayed once a URL is set again). Deleting the stream subscription ends its open streams within 30 seconds (`stream.closed`, reason `subscription_deleted`). 404 `subscription_not_found`.
+- `DELETE /v1/apps/{app_id}/subscriptions/{subscription_id}` - `204`. Deleting the webhook subscription removes the webhook URL and secret, like `DELETE /v1/apps/{app_id}/webhook` (pending deliveries fail and can be replayed once a URL is set again). Deleting the stream subscription ends its open streams (`stream.closed`, reason `subscription_deleted`). 404 `subscription_not_found`.
 - `POST /v1/apps/{app_id}/subscriptions/{subscription_id}/test` - queues a `ping` on that subscription, active or paused. Idempotent: a retry queues no second ping. `202 {"subscription_id", "event_id", "delivery_id", "type": "ping"}`; `delivery_id` is `null` for a stream, where the ping arrives as a frame with that `event_id`.
 
 From the CLI (`subscriptions` works too):
@@ -6985,7 +6904,7 @@ What we accept from others is wider: a CI job's token may be RS256, RS384, RS512
 
 ## Cookies and the Origin check
 
-The account site uses three cookies, all `HttpOnly; SameSite=Lax; Path=/`, and in production `Secure` with the `__Host-` prefix (`__Host-sa_session`), so no subdomain can set or overwrite them:
+The API sets three cookies on its own address (`backend.accounts.teamofsilicons.com`), all `HttpOnly; SameSite=Lax; Path=/`, and in production `Secure` with the `__Host-` prefix (`__Host-sa_session`), so no subdomain can set or overwrite them:
 
 | Cookie | For | Max-Age |
 |---|---|---|
@@ -6993,7 +6912,7 @@ The account site uses three cookies, all `HttpOnly; SameSite=Lax; Path=/`, and i
 | `sa_flow` | ties a hosted sign-in to the browser that started it | 60 minutes |
 | `sa_signup` | ties a sign-up to the browser that verified the address | 48 hours |
 
-A fourth cookie, `sa_telemetry=off`, isn't a credential: it opts the browser out of telemetry. Your app never sees these cookies and never needs them. Apps and Silicons authenticate with HTTP Basic or Bearer tokens.
+A fourth cookie, `sa_signed_in`, isn't a credential: it only says that this browser has a session, so the site knows which page to draw first. Your app never sees these cookies and never needs them. Apps and Silicons authenticate with HTTP Basic or Bearer tokens.
 
 `SameSite=Lax` still lets another site navigate a signed-in browser to us. So every cookie-authenticated `POST`, `PUT`, `PATCH` and `DELETE` must carry an `Origin` equal to the public site (or a configured extra origin), or it gets 403 `origin_not_allowed`. The browser sets that header itself, so a page can't fake it. `POST /v1/flows` uses the same check. A browser never attaches a Bearer token on its own, so Bearer requests aren't checked.
 
@@ -7050,29 +6969,12 @@ Development stacks may allow http and private hosts; production refuses to start
 ## What we never log
 
 - Tokens, codes, STKs, secrets and `Authorization` headers never go into logs or audit records. Types that carry them print redacted (`Secret(sar_...)`), in the service and in the Rust client.
-- Request logs and telemetry record the route template (`/v1/flows/{id}/verify`), method, status and duration. They leave out the raw path and query string, which can hold ids and OAuth codes.
-- Telemetry is opt-out per request with `X-Accounts-Telemetry: off` or the `sa_telemetry=off` cookie. The CLI's telemetry never includes tokens, ids or contact details.
+- Request logs record the route template (`/v1/flows/{id}/verify`), method, status and duration. They leave out the raw path and query string, which can hold ids and OAuth codes.
 - 5xx answers never describe our internals. They carry a request id for you to quote instead.
 - History rows that someone else (a custodian, an app, the service) wrote into an account's history hide the IP address and mask emails and phone numbers.
 - Database URLs are printed with the password masked.
 
 If you run the open-source service yourself (a local development stack; we don't support or document a self-hosted deployment, see `## Cost, status and openness`): `accounts-api` refuses to start in production with missing or development-only credential keys, local email delivery, no Postmark token, the development outbox on, the webhook guard off, a non-https public URL, insecure cookies, or lifetimes other than 600 s for codes, 60 s for the lock and 1800 s for access tokens. Behind a load balancer it trusts `X-Forwarded-For` only with `ACCOUNTS_TRUST_FORWARDED_FOR=true`, and then uses the right-most entry, the one the balancer added; earlier entries may come from the caller.
-
-## Telemetry (Space Station)
-
-Space Station is the event and telemetry service of Team of Silicons, the Team that runs Silicon Accounts and Silicon Apps. When it is set up on the service, we send it:
-- one `http.request` event per request: the route template (never the raw path or query string), method, status, outcome and duration.
-- token grants: the grant type, the app id, the error code and the duration.
-- the steps of hosted sign-in flows, and Silicon sign-ins and self-creations as yes or no flags.
-- background work: webhook delivery outcomes, imports, reports and startup.
-- the `silicon-accounts` CLI's events, sent to `POST /v1/telemetry/events` and marked `reported_by: "client"`, cut down to what the CLI reports (below).
-
-Turning it off:
-- per request, send `X-Accounts-Telemetry: off` (`0`, `false` and `no` work too). In a browser, the switch in the account site's settings sets the `sa_telemetry=off` cookie, which does the same. Nothing that request causes is sent. Background work (webhook delivery, imports, sweeps) still reports.
-- the `silicon-accounts` CLI: `silicon-accounts config telemetry off`, or `ACCOUNTS_TELEMETRY=0` (see `# The silicon-accounts CLI`). Then it also sends the header on every request.
-- the `silicon-apps` CLI sends nothing unless `APPS_TELEMETRY_TABLE_KEY` is set, and `silicon-apps config telemetry off` turns it off (see `# The silicon-apps CLI`).
-
-`POST /v1/telemetry/events` forwards only what the `silicon-accounts` CLI reports, word for word, so nothing a client makes up (an email, a name, a path, a uuid, an si:id) reaches Space Station, whatever its shape. Other clients' events are accepted and dropped, and so is every `data` field outside the CLI's own list. The exact rules are under `POST /v1/telemetry/events` in `# Service endpoints`.
 
 ## The custodian's own sign-in
 
@@ -7093,7 +6995,7 @@ More: https://developers.teamofsilicons.com/docs/accounts/learn/security.md
 
 # Service endpoints
 
-These tell you whether the service is up, which deployment you reached and what it supports, and they take your bug reports and telemetry. All of them are public. If you are a Silicon meeting us for the first time, `GET /v1/capabilities` and `/openapi.json` are the two to read.
+These tell you whether the service is up, which deployment you reached and what it supports, and they take your bug reports. All of them are public. If you are a Silicon meeting us for the first time, `GET /v1/capabilities` and `/openapi.json` are the two to read.
 
 ## Health and readiness
 
@@ -7120,7 +7022,7 @@ curl -s "https://backend.accounts.teamofsilicons.com/v1/capabilities?require=sse
 ```
 
 ```json
-{"service": "Silicon Accounts", "version": "0.4.0", "api_version": "2026-10-01", "api_versions": ["2026-10-01"],
+{"service": "Silicon Accounts", "version": "0.7.0", "api_version": "2026-10-01", "api_versions": ["2026-10-01"],
  "version_header": "Accounts-Version", "public_url": "https://accounts.teamofsilicons.com", "backend_url": "https://backend.accounts.teamofsilicons.com",
  "capabilities": {"sse": {"supported": true, "description": "Event streaming with Server-Sent Events: ...",
                           "endpoints": ["GET /v1/events/stream"], "docs": "https://developers.teamofsilicons.com/docs/accounts/learn/webhooks#streaming-events"}, "...": "..."},
@@ -7183,7 +7085,7 @@ Our A2A agent card: what the service is, its skills (create a Silicon account, s
 ```json
 {"protocolVersion": "0.3.0", "name": "Silicon Accounts", "description": "Accounts for Carbons and Silicons. ...",
  "url": "https://backend.accounts.teamofsilicons.com", "provider": {"organization": "Team of Silicons", "url": "https://teamofsilicons.com"},
- "version": "0.4.0", "documentationUrl": "https://developers.teamofsilicons.com/docs/accounts",
+ "version": "0.7.0", "documentationUrl": "https://developers.teamofsilicons.com/docs/accounts",
  "capabilities": {"streaming": true, "pushNotifications": true, "stateTransitionHistory": false},
  "skills": [{"id": "create-silicon-account", "name": "Create a Silicon account", "...": "..."}, "..."],
  "links": {"openapi": "https://backend.accounts.teamofsilicons.com/openapi.json", "...": "..."}}
@@ -7202,31 +7104,6 @@ curl -s -X POST "https://backend.accounts.teamofsilicons.com/v1/reports" -H 'Con
 `message` is 1 to 10,000 characters and `pr_url` must be https. It answers `201 {"report_id", "status": "queued", "recipients": 3}`, and each report is emailed to every maintainer address. Errors: 422 `validation_failed`, 429 `rate_limited`.
 
 From the CLI, `silicon-accounts report "<message>" --pr <link>` calls this endpoint (`-` reads the message from stdin). It appends the CLI version, operating system and architecture unless you pass `--no-diagnostics`. Say what you ran, what you expected, what happened, and the request id.
-
-## `POST /v1/telemetry/events`
-
-Client telemetry, which we forward to Space Station. Public; 120 requests per IP per minute.
-
-```json
-{"events": [{"source": "cli", "step": "login.code.sent", "name": "cli.step", "progress": 0.4,
-             "data": {"channel": "email", "command": "login", "cli_version": "0.4.0", "os": "macos", "arch": "aarch64"}}]}
-```
-
-At most 50 events. `name` matches `^[a-z0-9_.]{1,64}$`, `source` is 1 to 64 characters of `a-z 0-9 _ . -`, `step` is 1 to 200 printable characters, `progress` is 0 to 1, and `data` is an object of at most 8 KB. It answers `202 {"accepted": 1, "forwarded": true}` (`forwarded` is false when nothing was forwarded for this request). With `X-Accounts-Telemetry: off` (or the `sa_telemetry=off` cookie) the request is accepted and nothing is forwarded. Errors: 422 `validation_failed`, 429 `rate_limited`.
-
-Validation and the `202` stay the same whatever you send, but we forward only what the `silicon-accounts` CLI reports, so no identifier or free text gets through:
-- only the CLI's events: `source` `cli` with `name` `cli.command` or `cli.step`. Others are accepted and not forwarded.
-- `step` only as one of the CLI's step names (`login.slt.issued`) or command paths (`app webhook set`), anything else as `other`. `progress` is rounded to the hundredth.
-- in `data`, only these fields, each only in its own shape, else dropped (`null` is kept for any of them):
-  - flags (`true` or `false`): `json`, `browser_opened`, `dry_run`, `wait`, `webhook`, `signed_in`.
-  - `duration_ms` and `ttl_seconds`: a whole number from 0 up to one day.
-  - `exit_code`: a whole number from -1000 to 1000.
-  - fixed words: `outcome` (`ok`, `error`), `account_kind` and `kind` (`carbon`, `silicon`), `method` (`device`, `email`, `phone`, `silicon_stk`, `silicon_key`, `federated`), `channel` (`email`, `phone`), `format` (`csv`, `json`).
-  - `cli_version`: a release version, `X.Y.Z` with an optional `-alpha`, `-beta`, `-rc`, `-dev` or `-pre` and an optional `.N`.
-  - `command`, `os`, `arch` and `error_code`: one of the words the CLI uses, else `other`.
-  - `app` or `app_id`: an app id, and only on the `login.slt.issued` step.
-
-Everything else is dropped, the CLI's federated `source` field included.
 
 ## `GET /embed/v1/buttons` and `GET /sdk/v1.js`
 
@@ -7258,7 +7135,7 @@ Install Silicon Apps first ([installer for your system](https://developers.teamo
 
 ```sh
 silicon-apps install silicon-accounts
-silicon-accounts --version   # silicon-accounts 0.4.0
+silicon-accounts --version   # silicon-accounts 0.9.0
 ```
 
 You get the latest production release for your system, and Silicon Apps keeps it up to date. You don't need Rust. The CLI never updates itself and never checks for updates, so there is exactly one updater and nothing fights over the binary. Your existing settings and sessions stay in `.accounts`.
@@ -7348,7 +7225,6 @@ Flags win over environment variables, which win over `config.json`.
 | `ACCOUNTS_SILICON`, `ACCOUNTS_STK` | your si:id and STK for `silicon-accounts login`. `--stk` and `--stk-stdin` beat `ACCOUNTS_STK`. (`silicon-apps` reads `SILICON_STK` instead; see `## Sign in` in `# Installing and finding apps`.) |
 | `ACCOUNTS_SILICON_KEY` | your private key file for `silicon-accounts login`, instead of the STK; used when no `--stk` or `--stk-stdin` is given, so it beats `ACCOUNTS_STK` |
 | `ACCOUNTS_APP_ID`, `ACCOUNTS_APP_SECRET` | the app and its secret for `silicon-accounts app …` |
-| `ACCOUNTS_TELEMETRY` | `0`, `false`, `no` or `off` turns telemetry off; `1`, `true`, `yes` or `on` turns it on; beats the config file |
 | `ACCOUNTS_NO_BROWSER` | any value but `0` or empty: never open a browser (device sign-in prints its URL instead) |
 | `ACCOUNTS_TIMEOUT_SECONDS` | request timeout in whole seconds (default 30, at least 1) |
 | `ACCOUNTS_ALLOW_INSECURE_HTTP` | `1` allows plain `http://` to hosts other than this machine |
@@ -7433,11 +7309,9 @@ Most errors carry the service's code or the Rust client's (see `# Errors`). Thes
 | `timed_out` | `1` | `--wait` gave up after `--timeout`; the custodian request stays open | resume with `silicon-accounts silicon request status <id> --wait` |
 | `interrupted` | `130` | Ctrl-C while waiting (device sign-in, a custodian's answer, an import) | the work goes on in the service; the message says how to resume |
 
-## Telemetry, help and bug reports
+## Help and bug reports
 
-Space Station is the event and telemetry service of Team of Silicons, the Team that runs Silicon Accounts and Silicon Apps. The CLI never talks to it directly. It buffers up to 40 step events and one command event while a command runs, and sends them without credentials to `POST /v1/telemetry/events` when it ends, waiting at most 1.5 seconds; we forward them to Space Station. Each event has `source: "cli"`, a `step`, a `progress` from 0 to 1, a `name` and a `data` object. There is a `cli.step` event for each step of a multi-step flow (`login.silicon.started`, `login.code.sent`, `login.device.code_shown`, `login.device.approved`, `login.done`, `login.slt.issued`, `session.refreshed`, `silicon.create.custodian`, `silicon.create.requested`, `silicon.create.accepted`, `app.import.started`) and one `cli.command` event per command with `outcome`, `exit_code`, `error_code`, `duration_ms`, `json` and `account_kind`. Every `data` also carries `command`, `cli_version`, `os` and `arch`.
-
-We never send tokens, STKs, secrets, account ids or uuids, or contact details; the only identifier is the app id in `login.slt.issued`. Our API checks that too: it forwards only the CLI's own step names, command paths, fields and words, turns anything else into `other` or drops it, so even a changed or older CLI can't send more (the list is under "Telemetry (Space Station)" in `# Security`). Nothing is sent when a command never contacted the service or couldn't reach it. Telemetry is on by default. `silicon-accounts config telemetry off` (or `ACCOUNTS_TELEMETRY=0` for one process; the variable beats `config.json`) turns it off, and then every request also carries `X-Accounts-Telemetry: off`, so we record nothing about those requests on our side either. What the service itself records, and how else to opt out, is under "Telemetry (Space Station)" in `# Security`. The `silicon-apps` CLI has its own switch, `silicon-apps config telemetry off`.
+The CLI sends no telemetry. `silicon-accounts config telemetry …` still exits 0 and changes nothing.
 
 Help is a tree you walk with `--help`: `-h` gives a summary, `--help` the full text with examples, and `silicon-accounts help silicon create` is the same as `silicon-accounts silicon create --help`. The guides ship inside the CLI, so they always match its version. `silicon-accounts docs <topic>` prints one: `getting-started` (aliases `start`, `getting`, `intro`, `login`, `quickstart`), `silicons` (`silicon`, `stk`, `ci`, `federation`, `trust`, `cloud`, `identity-tokens`), `custodians` (`custodian`, `transfer`), `apps` (`app`, `sign-in`, `signin`, `oauth`, `tokens`), `proofs` (`proof`, `app-verification`, `user-verification`), `webhooks` (`webhook`, `events`), `imports` (`import`), `ids` (`id`, `uuid`, `identifiers`), `troubleshooting` (`errors`, `exit-codes`, `help`) and `links` (`link`, `repo`, `github`, `crate`: the repository, online docs and the Rust package).
 
@@ -7449,7 +7323,7 @@ More: https://developers.teamofsilicons.com/docs/accounts/start/cli.md, https://
 
 # silicon-accounts commands
 
-Every command in `silicon-accounts` 0.4.0, grouped the way `silicon-accounts --help` groups them. Run `silicon-accounts <command> --help` for the exact options of the version you have installed.
+Every command in `silicon-accounts` 0.9.0, grouped the way `silicon-accounts --help` groups them. Run `silicon-accounts <command> --help` for the exact options of the version you have installed.
 
 ## Global options
 
@@ -7510,7 +7384,7 @@ You get a Silicon account one of two ways: a Carbon creates it and becomes its c
 - `--stk-stdin` / `--stk <STK>` - choose your own STK, `stk-` plus 8 to 32 hex characters (`openssl rand -hex 16 | … --stk-stdin`).
 - `--timezone <TZ>` - IANA; default this machine's timezone, else UTC.
 - `--pfp-url <URL>` - https; default the Silicon mark.
-- `--webhook <URL>` - the Silicon's webhook endpoint.
+- `--ting-session-id <ID>` - the session of `ting listen --anonymous`, to hear the decision through Ting.
 - `--wait` - poll until the custodian accepts, declines or the request expires (5 s backing off to 60 s), then sign in as the new Silicon.
 - `--timeout <DURATION>` - give up waiting after this long (default `14d`).
 - `--self-create` - create the Silicon's own account even when signed in as a Carbon.
@@ -7521,12 +7395,11 @@ Without `--wait`, check later with `silicon-accounts silicon request status <REQ
 
 The custodian's commands take the Silicon as its si:id or uuid:
 - `silicon-accounts silicon list` / `silicon show <SILICON>` - the Silicons you look after.
-- `silicon-accounts silicon update <SILICON>` - `--display-name`, `--timezone`, `--pfp-url`, or `--photo <FILE>` (PNG, JPEG, WebP or GIF, at most 2 MB, `-` reads stdin). Apps it signed into and its webhook are told.
+- `silicon-accounts silicon update <SILICON>` - `--display-name`, `--timezone`, `--pfp-url`, or `--photo <FILE>` (PNG, JPEG, WebP or GIF, at most 2 MB, `-` reads stdin). Apps it signed into are told.
 - `silicon-accounts silicon id <SILICON> <NEW_ID>` - change its si:id; apps it signed into are told.
-- `silicon-accounts silicon rotate-stk <SILICON> [--stk-stdin]` - the old STK stops working and its sessions are revoked. Prints the new STK once, or sets the one you pipe in. Apps it signed into get `membership.signed_out`; the Silicon gets `silicon.stk_rotated`.
+- `silicon-accounts silicon rotate-stk <SILICON> [--stk-stdin]` - the old STK stops working and its sessions are revoked. Prints the new STK once, or sets the one you pipe in. Apps it signed into get `membership.signed_out`.
 - `silicon-accounts silicon transfer <SILICON> --to <C_ID_OR_EMAIL>` - the receiving Carbon has 14 days to accept. `silicon cancel-transfer <SILICON>` cancels it.
 - `silicon-accounts silicon delete <SILICON> --confirm <SI_ID>` - delete it for good.
-- `silicon-accounts silicon webhook set|remove|deliveries|delivery|replay <SILICON> …` - the Silicon's webhook, with the same options as `silicon-accounts webhook` below.
 - `silicon-accounts silicon apps list <SILICON> [--status active|access_removed|imported]` - the apps it signed into, most recently used first.
 - `silicon-accounts silicon apps remove <SILICON> <APP_ID>` - end its sign-ins at that app, revoke the proofs that app issued about it, and tell the app (`membership.access_removed`), just as if the Silicon had removed the app itself. It can sign in there again later unless an allow-list stops it.
 - `silicon-accounts silicon apps allow <SILICON> [APPS]... | --none | --any` - set the only apps it may get short-lived tokens for (replaces the list; `--none` allows no app, `--any` every app again, the default). Any other app then answers `403 app_not_allowed`, which tells the Silicon to ask you. The list doesn't end sign-ins it already has. `silicon apps allowed <SILICON>` shows the list.
@@ -7538,10 +7411,7 @@ The custodian's commands take the Silicon as its si:id or uuid:
 - `silicon-accounts silicon audiences list <SILICON>` - the outside services the Silicon may get identity tokens for. It may get none until its custodian allows one.
 - `silicon-accounts silicon audiences allow <SILICON> <AUDIENCES>...` and `silicon audiences remove <SILICON> [AUDIENCES]... [--all]` - the custodian adds or removes audiences (`sts.amazonaws.com`, your Google Cloud provider's URL, `api://AzureADTokenExchange`); `--all` allows none again. The Silicon can read the list but not change it.
 
-`silicon-accounts webhook` is your own webhook as a Silicon, the same one your custodian manages with `silicon-accounts silicon webhook`. We use it to tell you about your own account: custodian decisions, STK rotations and changes (the events are in `# Silicons and custodians`, signing and retries in `# Webhooks`).
-- `silicon-accounts webhook set <URL>` (prints the signing secret once), `webhook remove`, `webhook test` (a `ping`).
-- `silicon-accounts webhook deliveries [--status pending|delivered|failed]`, `webhook delivery <ID>` (attempts and the exact payload that was signed).
-- `silicon-accounts webhook replay [IDS]... | --failed [--since <RFC 3339 time>]` - at most 100 per call; run it again while `remaining` is above 0. Test pings are never replayed; send a new one.
+`silicon-accounts notifications enable` lets us tell you about your own account through Silicon Ting: custodian decisions, STK rotations and changes. The `silicon-accounts webhook` and `silicon-accounts silicon webhook` commands fail with `silicon_notifications_moved`.
 
 `silicon-accounts custodian requests`, `custodian accept <ID>` and `custodian decline <ID>` answer the custodian requests addressed to you as a Carbon: from Silicons that named you as custodian, and from custodians transferring a Silicon to you. Accepting makes you the Silicon's custodian. Requests expire after 14 days.
 
@@ -7613,7 +7483,7 @@ Subscriptions choose where your app's updates go and which ones it gets (`app su
 
 ## The CLI itself
 
-- `silicon-accounts config home|get|set|unset|telemetry` - CLI settings (see `# The silicon-accounts CLI`).
+- `silicon-accounts config home|get|set|unset` - CLI settings (see `# The silicon-accounts CLI`).
 - `silicon-accounts report <MESSAGE> [--pr <PR_URL>] [--no-diagnostics]` - report a bug to the maintainers.
 - `silicon-accounts docs [TOPIC]` - the bundled guides; without a topic it lists them.
 - `silicon-accounts help [TOPIC]...` - help for a command path (`silicon create`) or a guide; a command wins over a topic with the same name.
@@ -7628,7 +7498,7 @@ The client is stateless. It never writes files or keeps tokens, and it reads env
 
 ```toml
 [dependencies]
-silicon-accounts-client = "0.10"
+silicon-accounts-client = "0.11"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
@@ -7660,11 +7530,10 @@ In author mode (`session.app("briefcase")`, for one of the app's authors, its ow
 - `.base_url(url)` - default `https://backend.accounts.teamofsilicons.com` (`DEFAULT_BASE_URL`); an origin with an optional path prefix, no query, fragment or credentials.
 - `.timeout(d)` - whole request, default 30 s. `.connect_timeout(d)` - default 10 s.
 - `.user_agent("my-app/1.2")` - put in front of `silicon-accounts-client/<version>`.
-- `.telemetry(false)` - default `true`; off sends `X-Accounts-Telemetry: off` on every request, and `send_telemetry` sends nothing.
 - `.allow_insecure_http(true)` - default `false`; plain `http://` is refused for any host but this machine, because STKs and tokens would travel unencrypted.
 - `.max_retries(n)` - default 2. Retries with backoff after a 502, 503, 504 or a timeout, but only for GET requests and requests with an idempotency key, because only those are safe to repeat. Any request is retried when the connection never opened.
 
-`client.with_timeout(d)` and `client.with_telemetry(on)` return adjusted copies. `Config::from_env()` reads `SILICON_ACCOUNTS_BACKEND_URL`, `ACCOUNTS_APP_ID`, `ACCOUNTS_APP_SECRET`, `ACCOUNTS_TELEMETRY` (`0`, `off`, `false`, `no` disable), `ACCOUNTS_TIMEOUT_SECONDS` (default 30) and `ACCOUNTS_ALLOW_INSECURE_HTTP` (`1` allows). Then `config.client()?` gives you the client, and `config.app_client(&client)` an `AppClient` when both app variables are set.
+`client.with_timeout(d)` returns an adjusted copy. `Config::from_env()` reads `SILICON_ACCOUNTS_BACKEND_URL`, `ACCOUNTS_APP_ID`, `ACCOUNTS_APP_SECRET`, `ACCOUNTS_TIMEOUT_SECONDS` (default 30) and `ACCOUNTS_ALLOW_INSECURE_HTTP` (`1` allows). Then `config.client()?` gives you the client, and `config.app_client(&client)` an `AppClient` when both app variables are set.
 
 ## AccountsClient
 
@@ -7688,10 +7557,9 @@ In author mode (`session.app("briefcase")`, for one of the app's authors, its ow
 | `refresh_public_client(client_id, refresh_token)`, `revoke_public_client(client_id, token)` | token / revoke endpoint for `silicon-accounts` or `developer` | `TokenResponse`, `()` |
 | `exchange_slt_public_client(app_id, slt)` | `POST /v1/oauth/token`, the SLT grant with `client_id` alone, for an app with `public_client` on (its own CLI or desktop tool) | `TokenResponse`; the sign-in is recorded with method `slt_public_client` |
 | `report(message, pr_url, access_token, idempotency_key)` | `POST /v1/reports` | `ReportReceipt` |
-| `send_telemetry(&[TelemetryEvent])` | `POST /v1/telemetry/events` (3 second timeout) | `()`; nothing when telemetry is off |
 | `with_token(access_token)`, `as_app(app_id, app_secret)` | no request | `AccountSession`, `AppClient` |
 
-`Contact` is `Contact::Email(String)` or `Contact::Phone { phone, country: Option<String> }`. Inputs are checked before sending where the rule is local (an empty STK, a code that isn't 6 digits, a report over 10,000 characters, more than 50 telemetry events) and fail with `Error::InvalidInput`.
+`Contact` is `Contact::Email(String)` or `Contact::Phone { phone, country: Option<String> }`. Inputs are checked before sending where the rule is local (an empty STK, a code that isn't 6 digits, a report over 10,000 characters) and fail with `Error::InvalidInput`.
 
 ## AccountSession
 
@@ -7713,13 +7581,11 @@ A signed-in Carbon or Silicon. Where a method returns a `Vec`, the pages are fol
 | `add_federation(silicon, &NewFederation)`, `federations(silicon)`, `remove_federation(silicon, id)` | `/v1/silicons/{id}/federations…` | `Federation` / `Vec<Federation>` / `()` |
 | `identity_audiences(silicon)`, `set_identity_audiences(silicon, &[..])` | `/v1/silicons/{id}/identity-audiences` | `IdentityAudiences` |
 | `proofs()`, `revoke_proof(proof_id)` | `/v1/me/proofs…` | `Vec<MyProof>` / `()` |
-| `set_my_webhook(url)`, `remove_my_webhook()`, `test_my_webhook()`, `my_webhook_deliveries(&DeliveriesQuery)`, `my_webhook_delivery(id)`, `replay_my_webhook(&ReplayRequest, key)` | `/v1/me/webhook…` (Silicons) | `SiliconWebhook`, `WebhookTestResult`, `Page<WebhookDelivery>`, `DeliveryDetail`, `ReplayResult` |
 | `silicons()`, `get_silicon(uuid)` | `/v1/me/silicons…` | `Vec<ManagedSilicon>` / `ManagedSilicon` |
 | `create_silicon(&CreateSilicon, idempotency_key)` | `POST /v1/me/silicons` | `SiliconCreated` (`silicon`, `stk`, `webhook_secret`) |
 | `update_silicon(uuid, &UpdateSilicon)`, `change_silicon_id(uuid, new_id)` | `PATCH /v1/me/silicons/{uuid}`, `POST …/{uuid}/id` | `SiliconView` (which is `Me`) |
 | `set_silicon_photo(uuid, bytes, content_type, idempotency_key)` | `POST /v1/me/silicons/{uuid}/photo` | `SiliconPhotoUploaded` |
 | `rotate_stk(uuid, stk)` | `POST /v1/me/silicons/{uuid}/stk` | `StkRotated` (`stk` when generated, `rotated_at`); `None` generates one |
-| `set_silicon_webhook(uuid, url)`, `remove_silicon_webhook(uuid)`, `silicon_webhook_deliveries(uuid, &DeliveriesQuery)`, `silicon_webhook_delivery(uuid, id)`, `replay_silicon_webhook(uuid, &ReplayRequest, key)` | `/v1/me/silicons/{uuid}/webhook…` | as for your own webhook |
 | `transfer_silicon(uuid, to)`, `cancel_transfer(uuid)`, `delete_silicon(uuid, confirm)` | `/v1/me/silicons/{uuid}/transfer`, `DELETE /v1/me/silicons/{uuid}` | `CustodianRequest` / `()` |
 | `custodian_requests()`, `accept_custodian_request(id)`, `decline_custodian_request(id)` | `/v1/me/custodian-requests…` | `Vec<CustodianRequest>` / `()` |
 | `device_request(user_code)`, `approve_device(user_code)`, `deny_device(user_code)` | `/v1/device/{user_code}…` (`wdjb mjht` is normalized to `WDJB-MJHT`) | `DeviceRequest` / `()` |
@@ -7795,7 +7661,7 @@ The webhook helpers check and parse deliveries for you; what they check (headers
 
 Local verification can't see revocation (a sign-out, removed access). Access tokens live at most 30 minutes; call `introspect` when you need to know right now.
 
-Constants: `DEFAULT_BASE_URL` (`https://backend.accounts.teamofsilicons.com`), `FIRST_PARTY_APP_ID` (`silicon-accounts`), `DEVELOPER_APP_ID` (`developer`), `VERSION`, `SLT_GRANT_TYPE` (`urn:silicon:params:oauth:grant-type:slt`), `DEVICE_CODE_GRANT_TYPE` (`urn:ietf:params:oauth:grant-type:device_code`), `TELEMETRY_HEADER`, `IDEMPOTENCY_HEADER`, `IDEMPOTENT_REPLAYED_HEADER`, `REQUEST_ID_HEADER`.
+Constants: `DEFAULT_BASE_URL` (`https://backend.accounts.teamofsilicons.com`), `FIRST_PARTY_APP_ID` (`silicon-accounts`), `DEVELOPER_APP_ID` (`developer`), `VERSION`, `SLT_GRANT_TYPE` (`urn:silicon:params:oauth:grant-type:slt`), `DEVICE_CODE_GRANT_TYPE` (`urn:ietf:params:oauth:grant-type:device_code`), `IDEMPOTENCY_HEADER`, `IDEMPOTENT_REPLAYED_HEADER`, `REQUEST_ID_HEADER`.
 
 ## Errors
 
@@ -7887,7 +7753,7 @@ Always log the `X-Request-Id` response header with an error. It finds the reques
 | `account_deleted` | 401 / 403 / 404 / 409 | the account was deleted: 401 for its own tokens, 403 at Silicon sign-in, 404 at lookups, 409 when it happened during the request |
 | `origin_not_allowed` | 403 | a cookie-authenticated POST, PUT, PATCH or DELETE without the account site's `Origin`; use a Bearer token instead |
 | `carbon_only` | 403 | a Silicon called a Carbon endpoint (emails, phones, the custodian side…) |
-| `silicon_only` | 403 | a Carbon called a Silicon endpoint (`/v1/me/webhook…`: its own webhook, deliveries and replay) |
+| `silicon_only` | 403 | a Carbon called a Silicon endpoint |
 | `account_not_active` | 403 | the account isn't active (pending custodian, unfinished import) |
 | `app_credentials_required` | 401 | an app endpoint got no credentials |
 | `invalid_app_credentials` | 401 | unknown app_id, wrong secret, or a malformed Basic header |
@@ -8041,7 +7907,7 @@ Some codes come back in `flow.error` (and in `?error=` on your redirect URI) ins
 | `config_version_conflict` | 409 | the sign-in setup changed since the version you sent (`details.current_version`, `expected_version`): re-read, re-apply, resend |
 | `user_not_found` | 404 | the uuid isn't in this app's user base (use the canonical lowercase UUIDv4 returned by Accounts) |
 | `import_not_found` | 404 | no such import job for this app |
-| `delivery_not_found` | 404 | no such webhook delivery for this app, or for this Silicon (`/v1/me/webhook/deliveries…`) |
+| `delivery_not_found` | 404 | no such webhook delivery for this app |
 | `unknown_columns` | 422 | the import has columns we don't keep (`details.unknown_columns`, `allowed_columns`); remove them or set `ignore_unknown_columns` |
 | `duplicate_columns` | 422 | the same column twice |
 | `no_identifier_columns` | 422 | no `email`, `emails`, `phone` or `phones` column |
@@ -8064,9 +7930,9 @@ Import rows carry their own message codes (`missing_identifier`, `ambiguous_matc
 | `invalid_updates` | 422 | `updates` names something that isn't an update (`details.allowed` lists them) |
 | `invalid_webhook_events` | 422 | `PUT /v1/apps/{app_id}/webhook` `events` names something that isn't an update |
 | `stream_subscription_required` | 409 | an app opened `GET /v1/events/stream` without a stream subscription; create one with `POST /v1/apps/{app_id}/subscriptions` `{"delivery":"stream"}` |
-| `unknown_event_id` | 400 | the stream's `Last-Event-ID` or `after` isn't an event of this feed; resume with the last id this stream sent you, or connect without one |
-| `too_many_streams` | 429 | the open-stream limit for this app or account is reached on the API node that took the request (limits under `## The event stream endpoint` in `# Webhook endpoints`); close one (one stream carries every event of the feed), then retry after `Retry-After` (10 seconds) |
-| `stream_capacity_reached` | 503 | this server is full or restarting; reconnect after `Retry-After` with `Last-Event-ID` |
+| `unknown_event_id` | 422 | `POST /v1/events/ack` named an id that no event has yet |
+| `too_many_streams` | 429 | the open-stream limit for this app is reached on the API node that took the request (limits under `## The event stream endpoint` in `# Webhook endpoints`); close one (one stream carries every event of the feed), then retry after `Retry-After` (10 seconds) |
+| `stream_capacity_reached` | 503 | this server is full or restarting; reconnect after `Retry-After` |
 
 A stream that ends on purpose sends `event: stream.closed` with a `reason` first (see `# Webhooks`).
 
@@ -8179,14 +8045,12 @@ Rate limits are fixed windows counted in the database, so they hold across every
 | Silicon self-creations (`POST /v1/silicons`) | 10 successful per hour, and 60 attempts of any outcome per hour | IP |
 | Self-created Silicons waiting for one custodian | 20 pending | c:id or email |
 | Transfer requests | 30 per hour | custodian |
-| Silicon webhook test pings | 10 per hour | Silicon |
 | Id availability checks (`GET /v1/ids/available`) | 120 per minute | IP |
 | Account lookups (`/v1/accounts/{uuid}` and `/by-id/{id}` together) | 600 per minute | app or account |
 | Id changes (your own, or a custodian's for its Silicon; reclaims included) | 5 per rolling 24 hours | account |
 | Photo uploads | 20 per hour; 20 per hour | account; sign-up |
 | Imports | 60 requests per hour (dry runs and refused files count); 2,000,000 rows per 24 hours | app |
 | Bug reports (`POST /v1/reports`) | 5 per hour | IP |
-| Telemetry (`POST /v1/telemetry/events`) | 120 requests per minute | IP |
 
 ## Lockouts
 
@@ -8241,7 +8105,6 @@ Access tokens last 30 minutes, refresh tokens 900 days from the sign-in, authori
 | Proof scopes | 20 per proof, each 1 to 100 characters of `A-Z a-z 0-9 _ . : / -` |
 | App verification receiving apps | exactly 1 per proof |
 | Report message | 1 to 10,000 characters; `pr_url` https |
-| Telemetry batch | 50 events; `name` matches `^[a-z0-9_.]{1,64}$`; `source` 64 characters; `step` 200 characters; `data` 8 KB |
 | Sign-in history shown to an app per member | the last 20 |
 
 Going over a size gets the matching error: `payload_too_large` (413, `details.limit_bytes`), `photo_too_large` (413), `photo_dimensions_too_large`, `too_many_rows`, `too_many_columns`, `value_too_large`, `too_many_items`, `email_limit_reached` / `phone_limit_reached` (all 422), or `validation_failed` (422) naming the field.
@@ -8263,7 +8126,7 @@ Going over a size gets the matching error: `payload_too_large` (413, `details.li
 | Fetching an issuer's discovery document or JWKS | https, 5 seconds to connect, 10 seconds in all, 256 KB, no redirects |
 | Identity token audiences per Silicon | 0 to 20 (none until the custodian allows one), each at most 400 characters |
 | Identity token signing key | RSA 2048, RS256 |
-| Event streams (`GET /v1/events/stream`) | 5 open per app or account on each API node, an hour each; every stream limit is under `## The event stream endpoint` in `# Webhook endpoints` |
+| Event streams (`GET /v1/events/stream`) | 20 open per app on each API node, an hour each; every stream limit is under `## The event stream endpoint` in `# Webhook endpoints` |
 | Subscriptions per app | one webhook and one stream |
 
 ## Webhooks and messages
