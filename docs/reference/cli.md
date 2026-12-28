@@ -140,12 +140,8 @@ signs the previous one out.
   "verification_uri","verification_uri_complete","expires_at","browser_opened"}` from
   `silicon-accounts login`, and `{"event":"silicon_created",…}` (the whole creation, STK included) from
   `silicon-accounts silicon create --wait` before it starts waiting.
-- **Timestamps** in `--json` output are RFC 3339 in UTC. They're meant to match the API's form,
-  with exactly three fractional digits (`2026-10-07T02:33:45.489Z`), but today the values the CLI
-  passes through the Rust client's types drop trailing zeros: the API's
-  `2026-10-07T05:17:55.590Z` prints as `2026-10-07T05:17:55.59Z` in
-  `silicon-accounts silicon list --json` (a known bug). Parse them as RFC 3339, and don't compare
-  them as strings or assume a fixed width.
+- **Timestamps** in `--json` output are RFC 3339 in UTC with three fractional digits, as in the API
+  (`2026-10-07T02:33:45.489Z`).
 
 **Errors** print `error:`, `hint:`, any per-field problems and the request id on stderr. With
 `--json` they print on stdout instead:
@@ -219,10 +215,12 @@ itself, for problems it finds without asking the service:
 | `file_not_found` | `2` | a file you named doesn't exist (`silicon-accounts app config set patch.json`) | check the path |
 | `not_a_directory` | `2` | the home directory (`--home`, `ACCOUNTS_HOME`, `silicon-accounts config home`, `SILICON_HOME`) is a file or doesn't exist | point it at an existing directory, or `silicon-accounts config home --reset` |
 | `invalid_url` | `2` | `silicon-accounts config set accounts-backend-url` got a URL the CLI can't use | use `https://…` (or `http://` for this machine) |
+| `payload_too_large` | `2` | `silicon-accounts app import` got a file over 50 MB | split it into files of at most 50 MB and 100,000 rows each |
 | `io_error` | `1` | reading a file or stdin, or writing under `{home}/.accounts/`, failed | the message names the file; check it and its permissions |
 | `corrupt_state_file` | `1` | a file under `{home}/.accounts/` isn't valid JSON | delete the file it names (you may have to sign in again) |
 | `internal` | `1` | the CLI couldn't start or couldn't encode its own state | report it with `silicon-accounts report` |
 | `not_signed_in` | `3` | no session at this backend | Carbons: `silicon-accounts login`; Silicons: `silicon-accounts login --silicon si:… --stk-stdin` |
+| `saved_for_another_address` | `3` | `silicon-accounts silicon request status` on a request an earlier version saved for the account site's address | sign in once the custodian accepted, or pass `--token` |
 | `session_ended` | `3` | the stored session was revoked, signed out elsewhere, or (a Silicon's) the STK was rotated | sign in again |
 | `session_changed` | `3` | another command signed this home in as someone else while this one ran | run the command again |
 | `wrong_account_kind` | `3` | the command is for the other kind of account (`silicon-accounts custodian requests` as a Silicon) | sign in as the kind the message names |
@@ -260,7 +258,7 @@ and prints `Telemetry was removed from Silicon Accounts; there is nothing to tur
 ## Bug reports
 
 `silicon-accounts report "<message>" [--pr <https link>]` sends `POST /v1/reports`, and every
-report is emailed to the Silicon Accounts maintainers (3 recipients). The message is 1 to 10,000
+report is emailed to the Silicon Accounts maintainers. The message is 1 to 10,000
 characters (`-` reads it from stdin). A signed-in report names your account; a signed-out one is
 anonymous. The CLI version, operating system and architecture are added unless you pass
 `--no-diagnostics`. Reports are limited to 5 per hour per network. Say what you ran, what you
@@ -291,7 +289,7 @@ print the guide. To be sure you get a guide, use `silicon-accounts docs <topic>`
 | `custodians` (`custodian`, `transfer`) | being a Silicon's custodian |
 | `apps` (`app`, `sign-in`, `signin`, `oauth`, `tokens`) | adding sign-in to an app |
 | `proofs` (`proof`, `app-verification`, `user-verification`) | User verification and App verification proofs |
-| `webhooks` (`webhook`, `events`) | app and Silicon webhooks |
+| `webhooks` (`webhook`, `events`) | app webhooks |
 | `imports` (`import`) | bringing an app's existing users |
 | `ids` (`id`, `uuid`, `identifiers`) | uuids, ids, reservations, membership ids |
 | `troubleshooting` (`errors`, `exit-codes`, `help`) | exit codes and common errors |
@@ -299,7 +297,7 @@ print the guide. To be sure you get a guide, use `silicon-accounts docs <topic>`
 
 An unknown topic exits `4` with `unknown_topic` and lists the topics.
 
-To prove your app to another app, use `silicon-accounts app proof app-verification`; to act for an account, use `silicon-accounts app proof user-verification`. `silicon-accounts proofs` lists the proofs issued on your behalf, and `accounts user-verification` is an alias for that list and its revoke command. The JSON kinds are `app_verification` and `user_verification`.
+To prove your app to another app, use `silicon-accounts app proof app-verification`; to act for an account, use `silicon-accounts app proof user-verification`. `silicon-accounts proofs` lists the proofs issued on your behalf, and `silicon-accounts user-verification` is an alias for that list and its revoke command. The JSON kinds are `app_verification` and `user_verification`.
 
 ## Command tree
 
@@ -1317,7 +1315,7 @@ silicon-accounts silicon show [OPTIONS] <SILICON>
 
 Change one of your Silicons' display name, timezone or photo (a URL, or upload a file).
 
---photo uploads a PNG, JPEG, WebP or GIF of at most 2 MB (`-` reads stdin); the photo belongs to the Silicon. Apps it signed into and the Silicon's webhook are told what changed.
+--photo uploads a PNG, JPEG, WebP or GIF of at most 2 MB (`-` reads stdin); the photo belongs to the Silicon. Apps it signed into are told what changed, and so is the Silicon, through [Ting](../start/silicon-notifications.md).
 
 ```text
 silicon-accounts silicon update [OPTIONS] <SILICON>
