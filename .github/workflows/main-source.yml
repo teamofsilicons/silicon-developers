@@ -15,4 +15,6 @@ jobs:
       - name: Require a staging merge
         env:
           HEAD_BRANCH: ${{ github.head_ref }}
-        run: test "$HEAD_BRANCH" = staging
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+        # Not the branch of the same name in somebody's own copy of this repository.
+        run: test "$HEAD_REPOSITORY/$HEAD_BRANCH" = "$GITHUB_REPOSITORY/staging"
