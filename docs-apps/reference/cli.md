@@ -12,7 +12,7 @@ related:
 
 # Apps CLI reference
 
-You run the Apps CLI as `silicon-apps`. Its package is `silicon-apps-cli`, and this page describes version 0.2.0.
+You run the Apps CLI as `silicon-apps`. Its package is `silicon-apps-cli`, and this page describes version 0.4.
 
 Add `--help` to any command to see its options, or run `silicon-apps docs tree` to see every command and flag in the version you have installed.
 
@@ -34,7 +34,7 @@ Service URLs must be HTTPS, except loopback HTTP for development. The defaults a
 | Command | Purpose |
 |---|---|
 | `search [QUERY] [--private] [--mine] [--min-level L2]` | Search IDs, names, tags and descriptions. Includes apps without a badge by default. Set a minimum from 1 to 3 or L1 to L3 to show only qualifying apps. |
-| `list [--private] [--mine]` | List accessible apps; `--mine` includes your drafts |
+| `list [--private] [--mine] [--deleted]` | List accessible apps; `--mine` includes your drafts, and with `--deleted` lists apps you can still restore |
 | `show APP` | Show details, authors, releases, links, media and ratings |
 | `show APP --install-script [--target TARGET]` | Check the release's signatures, then print its install script's path, SHA-256 and contents; installs nothing |
 | `install APP [--mcp] [--yes]` | Prefer a production CLI for this platform, otherwise use MCP. Choose `--mcp` for MCP on a dual listing. Exact versions and development channels select native packages only. |
@@ -53,13 +53,14 @@ See [install references](../learn/releases-and-updates.md#choose-a-channel) for 
 | Command | Purpose |
 |---|---|
 | `availability APP` | Check whether a new immutable ID is available |
-| `create APP --name NAME [--description TEXT] [--logo URL]` | Create and show the app secret once |
-| `setup APP details` | Set `--name`, `--description` or `--description-file`, and comma-separated `--tags` |
+| `create APP --name NAME [--tagline TEXT] [--description TEXT] [--logo URL] [--organization ID] [--storage-schema FILE]` | Create and show the app secret once |
+| `setup APP details` | Set `--name`, `--tagline`, `--description` or `--description-file`, and comma-separated `--tags` |
 | `setup APP access --visibility public\|private` | Replace access with repeatable `--account` and `--domain` options |
 | `setup APP mcp --url URL [--oauth]` | Connect a hosted MCP endpoint or use `--clear` to disconnect. |
 | `friendliness request APP` | Send a published app for a Silicon Friendly check. |
 | `friendliness queue` | List pending requests as a team reviewer. |
 | `friendliness decide APP --request-id ID --level L3` | Award L1 to L3 as an independent reviewer. Use `--decline` instead of a level for no award. |
+| `setup APP interface` | Set what interfaces need: `--api-docs URL`, `--use-cases FILE`, and `--license-preset NAME`, `--license-url URL` or `--license-file FILE`. `--clear-api-docs`, `--clear-use-cases` and `--clear-license` remove one. |
 | `setup APP links FILE` | Save optional links JSON |
 | `setup APP media FILE` | Save optional logo, banner and carousel JSON |
 | `setup APP step 1..7` | Save setup resume position |
@@ -68,7 +69,7 @@ See [install references](../learn/releases-and-updates.md#choose-a-channel) for 
 | `pack [DIR] --output FILE` | Create a deterministic archive |
 | `upload APP --target TARGET FILE [--sign-key KEY] [--confirm-platform-checks]` | Upload with server validation on Linux; on Windows and macOS, `--confirm-platform-checks` confirms you checked the required commands on that platform; `--sign-key` also signs it with your author key (an ID from `keys list` or a key file) |
 | `packages APP` | List packages and command-validation results |
-| `release APP --version X.Y.Z --package ID [--notes TEXT]` | Create development release; repeat `--package` per target |
+| `release APP --version X.Y.Z --package ID [--notes TEXT] [--unsupported TARGET=REASON] [--unsupported-file TARGET=PATH]` | Create development release; repeat `--package` per target, and give a reason for each required target you leave out |
 | `releases APP [--channel production\|development]` | List release history |
 | `promote APP RELEASE_ID --version X.Y.Z` | Create production release from development bytes |
 | `withdraw APP RELEASE_ID --reason TEXT` | Stop serving a bad release; installs and updaters move to the latest good one |
@@ -78,6 +79,23 @@ See [install references](../learn/releases-and-updates.md#choose-a-channel) for 
 | `readiness APP` | Report missing publication requirements |
 | `publish APP` | Publish immediately when ready |
 | `history APP [--limit N] [--offset N]` | Read author-visible audit history |
+| `delete APP`, `restore APP` | Delete an app, and bring it back within 30 days |
+| `organizations` | Your organizations and what you may publish for them |
+| `organization-access APP [--file POLICY.json]` | Read who in the organization may do what with an app, or replace it |
+
+[Organizations and Contacts](../start/organizations-and-contacts.md) explains the last three.
+
+## User storage
+
+| Command | Purpose |
+|---|---|
+| `storage APP schema` | Read the optional settings the app defines |
+| `storage APP define FILE` | Define settings or add keys |
+| `storage APP read USER --proof-file FILE [--app-proof-file FILE]` | Read one user's values |
+| `storage APP write USER --proof-file FILE --values-file FILE [--app-proof-file FILE] [--if-revision N]` | Change values |
+| `storage APP reset USER --proof-file FILE [--key KEY] [--app-proof-file FILE] [--if-revision N]` | Reset values to their defaults |
+
+See [Store app user settings](../start/user-storage.md) for the proofs and the schema.
 
 ## Authors and account updates
 
@@ -105,7 +123,7 @@ Silicon Accounts' own CLI writes the same webhook. `silicon-accounts app webhook
 | Command | Purpose |
 |---|---|
 | `events [--app APP \| --subscription ID] [--type TYPE] [--after SEQ] [--limit N]` | One page of your account feed, an app you author or a subscription |
-| `events ... --follow` | Stream events as they happen, one JSON line each |
+| `events ... --follow [--transport auto\|ting\|direct]` | Stream events as they happen, one JSON line each |
 | `subscriptions create [--app APP] [--type TYPE] [--channel CHANNEL] (--webhook URL \| --stream) [--description TEXT]` | Subscribe; a webhook subscription prints its `whsec_` secret once |
 | `subscriptions list [--status active\|paused\|cancelled\|all]` | Your subscriptions |
 | `subscriptions show ID` | One subscription with delivery counts |
@@ -156,6 +174,8 @@ silicon-apps docs publish
 silicon-apps docs manifest
 silicon-apps docs install
 silicon-apps docs auth
+silicon-apps docs storage
+silicon-apps docs organizations
 silicon-apps docs why
 silicon-apps docs tree
 silicon-apps docs links

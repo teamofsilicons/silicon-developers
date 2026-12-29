@@ -159,7 +159,7 @@ No. An app is live the moment you publish it. The only checks are on your packag
 
 ### Which systems can my app support?
 
-Nine targets across Linux, Windows and macOS. Upload a package for every one you can; each is optional, but you need at least one.
+Nine targets across Linux, Windows and macOS. Upload a package for every one you can. You need one for `linux-x86_64`, `windows-x86_64` and `macos-aarch64`, or a public reason for each of them you leave out.
 
 ### Should my app update itself?
 

@@ -59,37 +59,6 @@ acceptance. New emails create only a work account; linking to an independently
 proved Carbon is optional. Pending invitations can be cancelled or declined;
 consumed, cancelled, declined and expired proofs cannot provision a new account.
 
-## Organizations bridge
-
-Internal routes require the existing app authentication and the exact app ID
-`silicon-organizations`. Use the official `AppClient::organization_*` methods.
-The service projects `{org_id,name,logo_url,version}` and a versioned effective
-per-work-account policy `{version,mode,apps,extra_apps,excluded_apps}`. Modes are
-`everywhere`, `only`, `except`; exclusions win, then additions, then the org rule.
-Accounts and Organizations are always permitted. `initial_policy` on creation
-makes provisioning and enforcement atomic.
-
-The bridge supports organization projection, verified actor lookup, private own
-linked identities/invitation discovery, work creation, policy changes, account
-rename/profile/STK/close/link-request actions, invitation registration/cancel/
-decline/resend, and private email/Ting relays. Organization-owned Silicon links
-require recipient or custodian approval. Relays resolve recipients inside
-Accounts and return delivery counts rather than personal contact or linked UUIDs.
-Removal snapshots persist until successful delivery/enqueue. Failed Ting delivery
-returns a retryable failure; Organizations durably retries with a stable event key.
-
-`GET /v1/internal/organizations/events?after=N&limit=200` returns
-`{items,next_cursor}`. Items have `cursor,event_id,org_id,account_uuid,actor_id,
-app_id,kind,details,occurred_at`. Only work activity appears. Actors from personal
-or other-org accounts are replaced with the affected work account. Consumers
-persist the cursor with event ingestion and deduplicate by `event_id`.
-
-Credential creation, invitation tickets, private delivery and account actions
-store encrypted operation receipts in the same transaction as their effect.
-Use a stable `Idempotency-Key` per logical operation. The semantic request binds
-actor UUID rather than a rotating actor token. A key cannot be reused for changed
-input. Receipts never rerun an expired completed operation; reconcile its resource.
-
 ## Recoverable token exchange
 
 Code and SLT exchanges accept `Idempotency-Key`. Grant consumption, token creation

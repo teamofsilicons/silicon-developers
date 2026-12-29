@@ -83,7 +83,7 @@ Your apps combines all pages of the Accounts configuration list and the Silicon 
 Next.js 16 (App Router, Turbopack) with React 19 and TypeScript in strict mode, pnpm, Silicon UI (the npm package `@teamofsilicons/silicon-ui`), TanStack Query. The
 product contract is [UNDERSTANDING.md](https://github.com/teamofsilicons/silicon-accounts/blob/main/understanding/UNDERSTANDING.md) in silicon-accounts (never edited here); nothing in this app overrides it. Documentation sources are bundled at build time.
 
-**Merging to `main` publishes this site.** Vercel (project `silicon-developers`, team `shubham-guptas-projects-7ecb7811`) builds `main` and serves it at https://developers.teamofsilicons.com; every other pushed branch gets a preview address. To undo a bad release, promote the previous deployment there. How it is wired, and how to go back to the old host: "Front ends on Vercel" in silicon-accounts' [deploy/README.md](https://github.com/teamofsilicons/silicon-accounts/blob/main/deploy/README.md).
+**Merging to `main` publishes this site.** Vercel (project `silicon-developers`, team `shubham-guptas-projects-7ecb7811`) builds `main` and puts it live at https://developers.teamofsilicons.com. No other branch is built. This site has no server of its own; when a page needs a new API route, release silicon-accounts first. To undo a bad release, promote the previous deployment there; after that, new builds wait until somebody promotes one. How it is wired, and how to go back to the old host: "Front ends on Vercel" in silicon-accounts' [deploy/README.md](https://github.com/teamofsilicons/silicon-accounts/blob/main/deploy/README.md).
 
 This repository was split from `developer/`, `docs/` and `docs-apps/` in [silicon-accounts](https://github.com/teamofsilicons/silicon-accounts), with their history. The published docs are edited here, in `docs/` and `docs-apps/`. The backend and API stay there, and so do the scripts this file names under `scripts/` for a full local stack (`dev.sh`, `e2e.sh`: they use a checkout of this repository beside theirs, `../silicon-developers`, or the one `ACCOUNTS_DEVELOPER_DIR` names) and anything under `web/`. Set `SILICON_ACCOUNTS_BACKEND_URL` to use this site with a stack that is already running.
 
@@ -98,6 +98,7 @@ pnpm test           # unit tests: sealing, return paths, both proxy allowlists, 
 pnpm exec playwright install chromium
 pnpm test:e2e       # portal, publishing, docs, home page, agent files and JSON API (E2E_PORT, default 8620)
 pnpm test:production-routing # after pnpm build: standalone routing with Caddy HTTPS headers
+node scripts/check-docs.mjs   # the docs against the products' code: paths, links, environment names (needs their checkouts)
 ```
 
 Node 24 or newer. Read the bundled Next docs in `node_modules/next/dist/docs/` before relying on memory (`proxy.ts`
@@ -208,7 +209,7 @@ Read at request time, never baked into the build. `lib/endpoints.ts` holds every
 
 ### Large uploads
 
-Vercel Functions take request bodies of at most 4.5 MB. App packages (180 MiB), interface releases (512 MiB) and user
+Vercel Functions take request bodies of at most 4.5 MB. App packages (512 MiB), interface releases (512 MiB) and user
 imports (50 MB) are larger. With `UPLOAD_BUCKET` and `UPLOAD_REGION` set, a body over 4 MB takes three steps
 (`lib/api/staged-upload.ts`, `lib/server/staged-uploads.ts`):
 
@@ -284,7 +285,7 @@ tokens, Carbons/Silicons vocabulary, errors in the server's words). `lib/api/htt
 
 `pnpm build:docs` bundles all content and emits the original Markdown into `public/docs/<product>/…`; `pnpm dev`, `pnpm typecheck`, and `pnpm build` run it first. `pnpm build:docs --check` validates front matter, page links and anchors. Override source directories with `ACCOUNTS_DOCS_DIR` and `APPS_DOCS_DIR`. `pnpm build:docs --watch` updates the bundle while authoring. The built site never needs the source Markdown at runtime.
 
-`/docs.md` and `/docs/index.md` export the common landing page. `/docs/accounts/index.md`, `/docs/apps/index.md`, and every namespaced `*.md` export their exact source. `/llms.txt` and `/llms-full.txt` are the Carbon's own `llms/llms.md` and `llms/llms-full.md`, bundled by `pnpm build:docs` and served exactly as written (never edit them here); a build without one falls back to the generated index or full text, which use `SILICON_DEVELOPERS_URL` (or the canonical production origin), never the Accounts service origin. Public docs override the private portal's no-index metadata and declare canonical developer URLs. Unknown docs addresses are checked before streaming and return a real 404.
+`/docs.md` and `/docs/index.md` export the common landing page. `/docs/accounts/index.md`, `/docs/apps/index.md`, and every namespaced `*.md` export their exact source. `/llms.txt` and `/llms-full.txt` are the Carbon's own `llms/llms.md` and `llms/llms-full.md`, bundled by `pnpm build:docs` and served exactly as written; a build without one falls back to the generated index or full text, which use `SILICON_DEVELOPERS_URL` (or the canonical production origin), never the Accounts service origin. Public docs override the private portal's no-index metadata and declare canonical developer URLs. Unknown docs addresses are checked before streaming and return a real 404.
 
 See `lib/docs/README.md` for the Markdown authoring format. Accounts' former docs routes and the Apps store's former docs routes redirect to this portal; those redirects live in their respective apps.
 
@@ -339,7 +340,7 @@ See `lib/docs/README.md` for the Markdown authoring format. Accounts' former doc
 - **Status** (`lib/status.ts`): `/status` (server-rendered, no script of its own) and `/status.json` say whether Silicon
   Accounts (`/readyz` and `/v1/meta` on its backend), Silicon Apps (`/health` on
   its backend) and this site (`/openapi.json` at `SILICON_DEVELOPERS_URL`) are up, with response
-  time, version (this site's is `package.json`'s) and check time. Each check is a GET from this server with a 3 second
+  time, version (this site's is `package.json`'s; Apps' `/health` names none) and check time. Each check is a GET from this server with a 3 second
   limit; one round is kept for 30 seconds in this process (on `globalThis`, shared by the page and the JSON route). No
   SLA and no incident history are published yet, and the page says so. Linked from the footer, the sitemap, robots.txt,
   the agent card and openapi.json.

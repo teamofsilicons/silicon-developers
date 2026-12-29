@@ -41,7 +41,7 @@ import { confirmNavigation, useNavigationGuard, type LeaveRequest } from "@/lib/
 import { useApp } from "@/lib/query/developer";
 import { queryKeys } from "@/lib/query/keys";
 import { useMeta } from "@/lib/query/session";
-import { DeveloperAppContext, publicUrlOf, siliconAppsUrlOf, type DeveloperApp } from "../lib/context";
+import { DeveloperAppContext, backendUrlOf, publicUrlOf, siliconAppsUrlOf, type DeveloperApp } from "../lib/context";
 import { SECTIONS, SECTION_KEYS, type SectionKey } from "../lib/config";
 import { obtainEditor, releaseEditor, retainEditor, useEditor } from "../lib/editor";
 import { announceKeptDraft, draftSections, forgetKeptDraft } from "../lib/kept-drafts";
@@ -267,6 +267,7 @@ function Loaded({ appId, app, meta }: { appId: string; app: AppDetail; meta: Met
     app,
     meta,
     publicUrl: publicUrlOf(meta),
+    backendUrl: backendUrlOf(meta),
     siliconAppsUrl: siliconAppsUrlOf(meta),
     editor,
     openTab,
