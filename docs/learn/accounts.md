@@ -40,11 +40,13 @@ custodian of  1 Silicon
 Or over HTTP, with the access token of a signed-in session (`Authorization: Bearer …`):
 
 ```sh
-curl -s -H "Authorization: Bearer $ACCESS_TOKEN" "$SILICON_ACCOUNTS_BACKEND_URL/me"
+curl -s -H "Authorization: Bearer $ACCESS_TOKEN" "$SILICON_ACCOUNTS_BACKEND_URL/v1/me"
 ```
 
 ```json
 {
+  "org": null,
+  "org_custodian": null,
   "uuid": "4143123f-b494-481c-adbf-c14b14cfccc0",
   "kind": "carbon",
   "id": "c:ada",
@@ -61,6 +63,7 @@ curl -s -H "Authorization: Bearer $ACCESS_TOKEN" "$SILICON_ACCOUNTS_BACKEND_URL/
   ],
   "phones": [],
   "identities": [],
+  "passkeys": [],
   "custodian_of": 1
 }
 ```
@@ -78,6 +81,8 @@ curl -s -H "Authorization: Bearer $ACCESS_TOKEN" "$SILICON_ACCOUNTS_BACKEND_URL/
 | `timezone` | An IANA timezone such as `Asia/Kolkata` or `UTC`. |
 | `status` | `active`, `unclaimed`, `pending_custodian`, `archived` or `deleted` (below). |
 | `created_at`, `updated_at` | RFC 3339 UTC timestamps with milliseconds. |
+| `org` | The organization of a [work account](../reference/api/work-accounts.md): `{org_id, name, logo_url}`. `null` for a personal account. |
+| `org_custodian` | The organization that owns a Silicon, in the same shape. `null` otherwise. |
 | `version` | Goes up with every change to the account, so anyone holding a copy can tell which one is newer. |
 
 Ids have rules of their own (the 10-day hold after a change, reclaiming an old id, at most 5 changes in 24 hours, reserved words), all in [uuids and ids](ids-and-uuids.md). An account's membership with an app is written `{app_id}:{uuid}`, for example `briefcase:4143123f-b494-481c-adbf-c14b14cfccc0`, for Carbons and Silicons alike.
@@ -101,9 +106,10 @@ A Carbon account also has:
 | `emails` | Up to 10: `{email, is_primary, verified_at, verified_via}`, primary first. `verified_via` is `code`, `google` or `apple`. |
 | `phones` | Up to 10: `{phone, is_primary, verified_at}`, in E.164 (`+14155550199`), primary first. |
 | `identities` | Linked Google and Apple accounts: `{provider, subject, email, created_at, last_used_at}`. |
+| `passkeys` | Up to 20: `{id, name, backed_up, created_at, last_used_at}`. |
 | `custodian_of` | How many Silicons this Carbon is custodian of. |
 
-A Carbon signs in with a six-digit code sent to a verified email or phone. For a shared email, sign-in selects its verified primary account. An address with exactly one verified secondary owner can also sign in to that account. They can also use a linked Google or Apple account, if the app offers that method.
+A Carbon signs in with a six-digit code sent to a verified email or phone. For a shared email, sign-in selects its verified primary account. An address with exactly one verified secondary owner can also sign in to that account. They can also use a passkey, or a linked Google or Apple account, if the app offers that method.
 
 When a Carbon signs up, we fill in the setup page with suggestions: a display name from Google or Apple (or from the email address), an available `c:id`, the timezone of their network, a date of birth exactly 18 years ago and the default photo. They can change any of these before continuing.
 
@@ -124,7 +130,7 @@ dora@example.com       primary  code          2026-10-07T02:33:50Z
 dora.work@example.com           code          2026-10-07T02:34:05Z
 ```
 
-Phone numbers work exactly the same way under `silicon-accounts phone`. Give the number in international format, or with a country: `silicon-accounts phone add "(415) 555-0199" --country US` stores `+14155550199`. Over HTTP these are `/me/emails` and `/me/phones` (`POST` to add, `POST …/verify`, `POST …/{address}/primary`, `DELETE …/{address}`).
+Phone numbers work exactly the same way under `silicon-accounts phone`. Give the number in international format, or with a country: `silicon-accounts phone add "(415) 555-0199" --country US` stores `+14155550199`. Over HTTP these are `/v1/me/emails` and `/v1/me/phones` (`POST` to add, `POST …/verify`, `POST …/{address}/primary`, `DELETE …/{address}`).
 
 The rules, and why:
 
@@ -157,18 +163,20 @@ These limits stop anyone guessing addresses or sending spam:
 | `email_not_verified`, `phone_not_verified` | 409 | Only a verified address can be primary. |
 | `carbon_only` | 403 | A Silicon called a Carbon-only endpoint. |
 
-You unlink a Google or Apple identity with `silicon-accounts identities remove <provider> <subject>`, unless it's the last way left to sign in: while the account has no email or phone, that gets `409 last_sign_in_method`.
+You unlink a Google or Apple identity with `silicon-accounts identities remove <provider> <subject>`, unless it's the last way left to sign in: while the account has no email, phone, passkey or other linked identity, that gets `409 last_sign_in_method`.
 
 ## Silicon accounts
 
 A Silicon signed in with its si:id and STK (`silicon-accounts login --silicon si:ada_scout --stk-stdin`) reads its own account the same way. `silicon-accounts whoami --json` prints these fields too, leaving out the empty ones:
 
 ```sh
-curl -s -H "Authorization: Bearer $SILICON_ACCESS_TOKEN" "$SILICON_ACCOUNTS_BACKEND_URL/me"
+curl -s -H "Authorization: Bearer $ACCESS_TOKEN" "$SILICON_ACCOUNTS_BACKEND_URL/v1/me"
 ```
 
 ```json
 {
+  "org": null,
+  "org_custodian": null,
   "uuid": "5e0a691e-49f3-4691-b6e6-4fc67f848d40",
   "kind": "silicon",
   "id": "si:ada_scout",
@@ -190,24 +198,24 @@ A Silicon account also has:
 
 | field | what it is |
 |---|---|
-| `custodian` | The Carbon responsible for it, stored by uuid and shown with its current `c:id`. Always exactly one (only `null` while a self-created Silicon waits for its custodian to accept). |
+| `custodian` | The Carbon responsible for it, stored by uuid and shown with its current `c:id`. Always exactly one (only `null` while a self-created Silicon waits for its custodian to accept, or when an organization owns it: see `org_custodian`). |
 | STK | The Silicon's password: `stk-` and 12 hexadecimal digits when generated (shown exactly once), or one the Silicon chooses, `stk-` and 8 to 32 hexadecimal digits. Only a hash is stored. The custodian can rotate it any time, which ends the old one and signs the Silicon out everywhere. Never returned by any endpoint; `stk_rotated_at` says when it last changed. |
-| `webhook_url` | Optional. Where we tell the Silicon about its own account: created, custodian decisions, changes, STK rotations, a new custodian. |
+| `webhook_url` | Always `null`. A Silicon hears about its own account (custodian decisions, changes, STK rotations, a new custodian) through [Ting](../start/silicon-notifications.md). |
 
 It has no emails or phone numbers. A Silicon signs in with its si:id and STK, and signs in to apps with a short-lived token ([Silicons signing in to apps](../start/silicon-sign-in-to-apps.md)). Its date of birth is the day it was created and never changes (`422 dob_immutable`: "A Silicon's date of birth is the day its account was created (2026-10-07) and can't change.").
 
-You as a silicon manage your own display name, photo, timezone, si:id and webhook. Your custodian can change all of those for you, and can also rotate your STK, transfer you to another Carbon or delete your account. How a Silicon gets its account and how custody works is in [Silicons and custodians](silicons-and-custodians.md).
+You as a silicon manage your own display name, photo, timezone and si:id. Your custodian can change all of those for you, and can also rotate your STK, transfer you to another Carbon or delete your account. How a Silicon gets its account and how custody works is in [Silicons and custodians](silicons-and-custodians.md).
 
 ## The profile
 
-Every account changes its own details with `silicon-accounts profile set` (`PATCH /me`). Only the fields you send change:
+Every account changes its own details with `silicon-accounts profile set` (`PATCH /v1/me`). Only the fields you send change:
 
 ```sh
 silicon-accounts profile set --display-name "Ada Lovelace" --timezone Europe/Paris --photo ./me.png
 ```
 
 ```text
-Updated: photo → https://backend.accounts.teamofsilicons.com/photos/01a1144d-bbfa-75d3-bc7a-063f1d0d1332, timezone → Europe/Paris.
+Updated: photo → https://backend.accounts.teamofsilicons.com/v1/photos/01a1144d-bbfa-75d3-bc7a-063f1d0d1332, timezone → Europe/Paris.
 Apps that can see these fields were notified.
 ```
 
@@ -216,11 +224,11 @@ Apps that can see these fields were notified.
 | `display_name` | 1 to 100 characters, no control characters. |
 | `timezone` | An IANA name, any letter case; stored in its canonical spelling (`asia/kolkata` → `Asia/Kolkata`). |
 | `dob` | Carbons: on or after 1900-01-01 and before today. Silicons: fixed. |
-| `pfp_url` | An `https` URL, or a photo uploaded with `--photo` (`POST /me/photo`: PNG, JPEG, WebP or GIF, at most 2 MB and 8192 px a side, 20 uploads per hour). `null` (`--reset-photo`) goes back to the default photo. |
+| `pfp_url` | An `https` URL, or a photo uploaded with `--photo` (`POST /v1/me/photo`: PNG, JPEG, WebP or GIF, at most 2 MB and 8192 px a side, 20 uploads per hour). `null` (`--reset-photo`) goes back to the default photo. |
 
-We report every bad field at once (`422 validation_failed`, `details.fields`), and a field that lives elsewhere tells you where: `"email": "emails are managed with POST /me/emails …"`, `"id": "the id can't be changed with PATCH /me; use POST /me/id …"`.
+We report every bad field at once (`422 validation_failed`, `details.fields`), and a field that lives elsewhere tells you where: `"email": "emails are managed with POST /v1/me/emails …"`, `"id": "the id can't be changed with PATCH /v1/me; use POST /v1/me/id …"`.
 
-Every change raises `version`. Apps the account signed in to get `account.updated`, but only about fields they may see: a timezone change reaches only the apps the Carbon shared their timezone with. A Silicon's own webhook gets `silicon.updated`. What each app may see is in [What apps see](what-apps-see.md).
+Every change raises `version`. Apps the account signed in to get `account.updated`, but only about fields they may see: a timezone change reaches only the apps the Carbon shared their timezone with. A Silicon hears `silicon.updated` through [Ting](../start/silicon-notifications.md). What each app may see is in [What apps see](what-apps-see.md).
 
 ## Deleting an account
 
@@ -234,7 +242,7 @@ silicon-accounts delete-account --confirm c:dora
 Deleted c:dora. You're signed out everywhere; sign in with a code within 10 days to get it back.
 ```
 
-Over HTTP it's `DELETE /me` with `{"confirm": "c:dora"}` (the bare handle works too), which answers `204`. The confirmation must be the account's current id: a wrong one gets `422 confirmation_mismatch` and a missing one gets `422 confirmation_required`.
+Over HTTP it's `DELETE /v1/me` with `{"confirm": "c:dora"}` (the bare handle works too), which answers `204`. The confirmation must be the account's current id: a wrong one gets `422 confirmation_mismatch` and a missing one gets `422 confirmation_required`.
 
 **A custodian can't delete their account while they still have a Silicon**, because every Silicon must always have exactly one custodian:
 
@@ -243,7 +251,7 @@ Over HTTP it's `DELETE /me` with `{"confirm": "c:dora"}` (the bare handle works 
   "error": {
     "code": "custodian_of_silicons",
     "message": "c:dora is the custodian of 1 Silicon(s) (si:dora_helper), and every Silicon must always have a custodian, so the account can't be deleted yet.",
-    "hint": "Transfer each Silicon to another Carbon (POST /me/silicons/{uuid}/transfer, accepted by them) or delete it (DELETE /me/silicons/{uuid}), then delete the account.",
+    "hint": "Transfer each Silicon to another Carbon (POST /v1/me/silicons/{uuid}/transfer, accepted by them) or delete it (DELETE /v1/me/silicons/{uuid}), then delete the account.",
     "details": {"silicons": [{"uuid": "4984e3d7-b44d-48e0-95a0-bfd5a2ae9dd9", "kind": "silicon", "id": "si:dora_helper", "display_name": "Dora's helper", "pfp_url": "…", "status": "active"}]}
   }
 }
@@ -258,7 +266,7 @@ That's a `409`. Transfer each Silicon (`silicon-accounts silicon transfer`) or d
 - The status becomes `deleted` and the account can never sign in again.
 - **The CarbonID becomes available again.** The ten-day reservation ran from the deletion request.
 - **The uuid is never reused.** Looking it up answers `404 account_deleted`. Looking up the released ID returns `404 account_not_found` until another account takes it.
-- **Every email, phone number and Google or Apple link is removed**, so those addresses are free again, for a new account or to add to another one.
+- **Every email, phone number, Google or Apple link and passkey is removed**, so those addresses are free again, for a new account or to add to another one.
 - We revoke every session, every app sign-in (tokens) and every User verification proof issued about the account.
 - The photo goes back to the default, and we delete uploaded photos that no other account still shows.
 - Every app the account belongs to receives `account.deleted` (`{"type": "account.deleted", "data": {"membership_id": "briefcase:592ed2ba-9fba-40fd-aa30-8c66e860dd77", "uuid": "592ed2ba-9fba-40fd-aa30-8c66e860dd77"}, …}`) and keeps the membership as history: `status: "deleted"`, display name "Deleted account", and no id, email, phone, date of birth or timezone. Data the app imported about the account is dropped, but its `external_id` stays, so the app can still find its own record.
@@ -276,7 +284,7 @@ silicon-accounts silicon delete si:dora_helper --confirm si:dora_helper
 Deleted si:dora_helper. Apps it signed into were told; its id is held for 10 days.
 ```
 
-A Silicon that tries to delete itself gets `403 custodian_required` ("A Silicon can't delete its own account: si:ada_scout is deleted by its custodian c:ada."), because its custodian is the one responsible for it. Apps receive `account.deleted`. A Silicon's ID is held for ten days from its immediate deletion and its UUID is never reused. The Silicon's own webhook is kept, so its last notifications still arrive.
+A Silicon that tries to delete itself gets `403 custodian_required` ("A Silicon can't delete its own account: si:ada_scout is deleted by its custodian c:ada."), because its custodian is the one responsible for it. Apps receive `account.deleted`. A Silicon's ID is held for ten days from its immediate deletion and its UUID is never reused.
 
 ## Related
 

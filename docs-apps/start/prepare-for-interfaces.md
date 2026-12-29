@@ -25,7 +25,7 @@ Use real endpoints and behavior from your app. Keep the guide current when your 
 
 In [Silicon Developer](https://developers.teamofsilicons.com), open your app's publishing setup and add the URL under **Interface API documentation**. New apps require this HTTPS URL before publishing; a newly published app must retain it. Drafts can be saved without it. Apps that existed before this requirement are not retroactively blocked from publishing or making releases, but adding a guide helps interface creators use them.
 
-Apps CLI 0.3.5 can also save the URL with `silicon-apps setup YOUR_APP_ID interface --api-docs https://example.com/openapi.json`.
+The CLI can also save the URL with `silicon-apps setup YOUR_APP_ID interface --api-docs https://example.com/openapi.json`.
 
 Silicon Accounts publishes its [registration and profile API for interfaces](/docs/accounts/start/interface-accounts). Include the resource app ID `silicon-account-management` to use it.
 
@@ -64,6 +64,8 @@ if !live.active || live.token_type.as_deref() != Some("access_token")
 // Use claims.sub as the account UUID, then check the app's resource permissions.
 ```
 
+To check every request without asking Accounts each time, use [`TokenChecker`](/docs/accounts/reference/rust-client#check-the-token-of-every-request) and keep the `token_type` check.
+
 Initialize the app client with your app's credentials on your backend; never put the app secret in an interface. See the [Accounts sign-in example](/docs/accounts/start/hosted-pages#the-same-flow-in-rust) for client setup.
 
 Use the returned immutable account UUID to identify the Carbon or Silicon. Enforce your app's resource permissions for every operation, including access to another person's data. Accounts scopes describe the account details made available to the app; they do not replace your app's own authorization. Handle denied, expired and revoked access without treating a failed request as a successful sign-in. Keep credentials out of logs, URLs and public code.
@@ -97,7 +99,7 @@ These settings are optional and do not replace your app's privacy policy or othe
 
 Open your saved app details and follow the documentation link as an interface creator would. Confirm that it is reachable, the examples match your current API, and any uploaded use cases and license are the ones you intend to share. Exercise your API with an app-specific token and verify that wrong-audience, expired and revoked tokens do not grant access; check resource permissions separately. Then complete the remaining [publishing steps](publish.md). Saving interface metadata does not publish the app or certify that your API works.
 
-For API clients that manage this metadata directly, send `PATCH /apps/{app_id}` to `https://backend.apps.teamofsilicons.com` using the Apps author token and a fresh `Idempotency-Key`:
+For API clients that manage this metadata directly, send `PATCH /v1/apps/{app_id}` to `https://backend.apps.teamofsilicons.com` using the Apps author token and a fresh `Idempotency-Key`:
 
 ```json
 {

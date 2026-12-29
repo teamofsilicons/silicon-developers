@@ -16,5 +16,5 @@ export function interfacesProxyRoute(raw: string, method: string): string | null
     [new RegExp(`^interfaces/${id}/uploads/${id}$`), ["GET"]],
     [new RegExp(`^invites/${id}/(accept|decline)$`), ["POST"]],
   ];
-  return routes.some(([pattern, methods]) => pattern.test(raw) && methods.includes(method)) ? raw : null;
+  return routes.some(([pattern, methods]) => pattern.test(raw) && methods.includes(method)) ? `v1/${raw}` : null;
 }

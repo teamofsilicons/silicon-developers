@@ -18,7 +18,7 @@ Once an account signs in, your app gets two tokens. The access token tells you w
 This page walks through each step, including how to check a token and read the account details it lets you see. Refreshing is a form POST with your app's credentials:
 
 ```sh
-curl -s -u "${ACCOUNTS_APP_ID}:${ACCOUNTS_APP_SECRET}" "$SILICON_ACCOUNTS_BACKEND_URL/oauth/token" \
+curl -s -u "${ACCOUNTS_APP_ID}:${ACCOUNTS_APP_SECRET}" "$SILICON_ACCOUNTS_BACKEND_URL/v1/oauth/token" \
   -H "Idempotency-Key: $SAVED_REFRESH_OPERATION_KEY" \
   -d grant_type=refresh_token -d "refresh_token=$REFRESH_TOKEN"
 ```
@@ -28,6 +28,7 @@ curl -s -u "${ACCOUNTS_APP_ID}:${ACCOUNTS_APP_SECRET}" "$SILICON_ACCOUNTS_BACKEN
   "access_token": "eyJ0eXAiOiJKV1QiLCJhbGci…",
   "token_type": "Bearer",
   "expires_in": 1800,
+  "access_token_expires_at": "2026-10-07T03:26:36.117Z",
   "refresh_token": "sar_5320RfvmiC21o0R_lANs…",
   "refresh_token_expires_at": "2029-03-25T02:56:36.117Z",
   "scope": "profile email openid",
@@ -51,7 +52,7 @@ Every grant (a code, a Silicon's short-lived token or a refresh) gets the same a
 
 | Field | Meaning |
 |---|---|
-| `access_token` | A JWT (EdDSA) for your app, valid `expires_in` seconds: 1800, 30 minutes, or less in the last 30 minutes of a sign-in that ends early, because an access token never outlives its sign-in. Send it to your own API, or to Silicon Accounts' `/userinfo`. |
+| `access_token` | A JWT (EdDSA) for your app, valid `expires_in` seconds: 1800, 30 minutes, or less in the last 30 minutes of a sign-in that ends early, because an access token never outlives its sign-in. Send it to your own API, or to Silicon Accounts' `/v1/userinfo`. |
 | `token_type` | Always `Bearer`. |
 | `access_token_expires_at` | Original JWT expiry, unchanged on recovery. `expires_in` is the remaining lifetime and may be zero for a recovered reply; save its successor before refreshing again. |
 | `refresh_token` | `sar_…`, opaque. Rotates on every refresh; one use each. |
@@ -70,7 +71,7 @@ The browser comes back to your redirect URI with `?code=sac_…`. Exchange it on
 minutes, with the same `redirect_uri` and the PKCE verifier:
 
 ```sh
-curl -s -u "${ACCOUNTS_APP_ID}:${ACCOUNTS_APP_SECRET}" "$SILICON_ACCOUNTS_BACKEND_URL/oauth/token" \
+curl -s -u "${ACCOUNTS_APP_ID}:${ACCOUNTS_APP_SECRET}" "$SILICON_ACCOUNTS_BACKEND_URL/v1/oauth/token" \
   -d grant_type=authorization_code -d "code=$CODE" \
   -d redirect_uri=http://localhost:3000/callback -d "code_verifier=$CODE_VERIFIER"
 ```
@@ -90,7 +91,7 @@ alone instead (`-d client_id=briefcase` and no secret; in Rust,
 `slt_public_client`:
 
 ```sh
-curl -s -u "${ACCOUNTS_APP_ID}:${ACCOUNTS_APP_SECRET}" "$SILICON_ACCOUNTS_BACKEND_URL/oauth/token" \
+curl -s -u "${ACCOUNTS_APP_ID}:${ACCOUNTS_APP_SECRET}" "$SILICON_ACCOUNTS_BACKEND_URL/v1/oauth/token" \
   -d grant_type=urn:silicon:params:oauth:grant-type:slt -d "slt=$SLT"
 ```
 
@@ -242,15 +243,15 @@ answer is `invalid_grant` with the reason:
 
 ## Check an access token
 
-Your API gets access tokens from your own pages, apps and clients. There are two ways to check
+Your API gets access tokens from your own pages, apps and clients. There are three ways to check
 them:
 
-| | Locally, with the JWKS | Introspection |
-|---|---|---|
-| How | Verify the JWT signature with `/.well-known/jwks.json` | `POST /oauth/introspect` |
-| Cost | No network call per request (the key set is cached) | One call per check |
-| Sees revocation | No: a revoked token stays valid until its `exp`, at most 30 minutes | Yes, at once |
-| Use for | Most requests | Sensitive actions, or right after `membership.signed_out` |
+| | Locally, with the JWKS | Remembered introspection | Introspection |
+|---|---|---|---|
+| How | Verify the JWT signature with `/.well-known/jwks.json` | Introspect a token once, remember the answer, follow the sign-out feed. `TokenChecker` in Rust | `POST /v1/oauth/introspect` |
+| Cost | No network call per request (the key set is cached) | One call per token, one open connection | One call per check |
+| Sees revocation | No: a revoked token stays valid until its `exp`, at most 30 minutes | Yes, normally within a second, at most 3 minutes later | Yes, at once |
+| Use for | Where 30 minutes is soon enough | Every request | What can't be undone, such as moving money |
 
 An access token carries these claims:
 
@@ -305,7 +306,7 @@ A token for another app fails with `JWTClaimValidationFailed: unexpected "aud" c
 an expired one with `JWTExpired: "exp" claim timestamp check failed`.
 
 **Locally in Rust**, `app.verify_access_token_locally(&client.jwks().await?, token)` checks the
-signature, `exp`/`nbf` (with 30 seconds of leeway) and `aud`. See the
+signature, `exp`/`nbf` (with 30 seconds of leeway), `iss` and `aud`. See the
 [Rust example](hosted-pages.md#the-same-flow-in-rust). **From the CLI**, run
 `silicon-accounts app token verify <token>`. It exits 0 when the token is valid and 2 when it
 isn't:
@@ -317,7 +318,7 @@ valid: c:lin-docs (2c39a4d8-922c-45cb-bf06-102061d9af0c) for briefcase, expires 
 **Introspection** asks us whether a token of your app is live right now:
 
 ```sh
-curl -s -u "${ACCOUNTS_APP_ID}:${ACCOUNTS_APP_SECRET}" "$SILICON_ACCOUNTS_BACKEND_URL/oauth/introspect" -d "token=$ACCESS_TOKEN"
+curl -s -u "${ACCOUNTS_APP_ID}:${ACCOUNTS_APP_SECRET}" "$SILICON_ACCOUNTS_BACKEND_URL/v1/oauth/introspect" -d "token=$ACCESS_TOKEN"
 ```
 
 ```json
@@ -348,14 +349,25 @@ that isn't active (the account removed your app's access). `id` and `username` a
 current `c:`/`si:` id. Introspection needs your app's own credentials (otherwise you get
 `invalid_client`). We accept `token_type_hint` and ignore it.
 
+**Don't introspect on every request.** Most of those questions are about a token you asked about a
+moment ago. In Rust, share one [`TokenChecker`](../reference/rust-client.md#check-the-token-of-every-request):
+
+```rust
+let checker = TokenChecker::new(client, app_id, app_secret); // once, when your app starts
+let token = checker.check(access_token).await?;              // on every request
+```
+
+In another language, follow the [sign-out feed](../reference/api/oauth.md#hear-about-sign-outs) and
+its rules.
+
 ## Read the account (userinfo)
 
-`GET /userinfo` with the access token gives you the account as your app may see it, with the
+`GET /v1/userinfo` with the access token gives you the account as your app may see it, with the
 OpenID Connect names added (`sub`, `name`, `picture`, `phone_number`,
 `phone_number_verified`, `zoneinfo`, `birthdate`):
 
 ```sh
-curl -s "$SILICON_ACCOUNTS_BACKEND_URL/userinfo" -H "Authorization: Bearer $ACCESS_TOKEN"
+curl -s "$SILICON_ACCOUNTS_BACKEND_URL/v1/userinfo" -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
 ```json
@@ -376,7 +388,7 @@ curl -s "$SILICON_ACCOUNTS_BACKEND_URL/userinfo" -H "Authorization: Bearer $ACCE
 }
 ```
 
-`POST /userinfo` with a form field `access_token` works too. Send the token once, in the
+`POST /v1/userinfo` with a form field `access_token` works too. Send the token once, in the
 header or the body. The answer is always current: a renamed account shows its new name right
 away, unlike the claims inside a token. `silicon-accounts app userinfo <token>` prints the same
 thing. Errors are `401`, with the API's error object and a `WWW-Authenticate: Bearer …` header
@@ -384,8 +396,8 @@ that OIDC libraries understand:
 
 | `error.code` | Example `message` |
 |---|---|
-| `unauthenticated` | `/userinfo needs an access token: send Authorization: Bearer <access token>.` |
-| `invalid_authorization` | `/userinfo takes Authorization: Bearer <access token>; the 'Basic' scheme is not accepted here.` |
+| `unauthenticated` | `/v1/userinfo needs an access token: send Authorization: Bearer <access token>.` |
+| `invalid_authorization` | `/v1/userinfo takes Authorization: Bearer <access token>; the 'Basic' scheme is not accepted here.` |
 | `invalid_token` | `The access token expired at 2026-10-07T03:09:20.000Z (access tokens last 30 minutes).` (with `details.expired_at`), or `The bearer token must be an access token (a JWT starting with eyJ), but this is a refresh token.` |
 | `token_revoked` | `The sign-in behind this access token was revoked at 2026-10-07T02:36:22.408Z (app_revoked).` The reason is the same list as for refresh. |
 | `account_deleted` | `The account d6393ce9-6e58-4e52-b7da-e65c5d47322b was deleted.` |
@@ -396,7 +408,7 @@ that OIDC libraries understand:
 When an account signs out of your app, end its sign-in so no copy of its tokens keeps working:
 
 ```sh
-curl -s -u "${ACCOUNTS_APP_ID}:${ACCOUNTS_APP_SECRET}" "$SILICON_ACCOUNTS_BACKEND_URL/oauth/revoke" -d "token=$REFRESH_TOKEN"
+curl -s -u "${ACCOUNTS_APP_ID}:${ACCOUNTS_APP_SECRET}" "$SILICON_ACCOUNTS_BACKEND_URL/v1/oauth/revoke" -d "token=$REFRESH_TOKEN"
 # {"revoked":true}
 ```
 
@@ -409,7 +421,7 @@ always `200`, as RFC 7009 asks, and the body says what happened:
 |---|---|
 | `{"revoked":true}` | The sign-in is ended (also when it was already ended: revoking twice is harmless). |
 | `{"revoked":false,"message":"Nothing was revoked: this is not a refresh or access token issued to 'briefcase' (it is unknown, malformed, or belongs to another app). RFC 7009 answers 200 either way."}` | Not a token of yours. The answer never says which, so the endpoint can't probe other apps' tokens. |
-| `{"revoked":false,"message":"Nothing was revoked: this is a proof token, and /oauth/revoke only ends sign-ins (refresh tokens sar_... and access tokens). Proofs are revoked by their issuing app with POST /proofs/revoke (or by the account on accounts.teamofsilicons.com)."}` | A credential this endpoint doesn't end; the message says where it is ended. |
+| `{"revoked":false,"message":"Nothing was revoked: this is a proof token, and /v1/oauth/revoke only ends sign-ins (refresh tokens sar_... and access tokens). Proofs are revoked by their issuing app with POST /v1/proofs/revoke (or by the account on accounts.teamofsilicons.com)."}` | A credential this endpoint doesn't end; the message says where it is ended. |
 
 `silicon-accounts app token revoke <token>` and `app.revoke(token)` in Rust do the same.
 

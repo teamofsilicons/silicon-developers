@@ -1,8 +1,8 @@
 /**
  * Whether our three services are up right now, for /status and its JSON twin /status.json:
  *
- *   Silicon Accounts   GET /readyz (the API and its database) and GET /meta (the API, with its version)
- *   Silicon Apps       GET /health (the API, with its version)
+ *   Silicon Accounts   GET /readyz (the API and its database) and GET /v1/meta (the API, with its version)
+ *   Silicon Apps       GET /health (the API; it says ok and no version, so the page shows "Not reported")
  *   Silicon Developer  GET /openapi.json on this site's public address (SILICON_DEVELOPERS_URL), so the check goes the
  *                      way a visitor's request does; its version is this build's own (package.json)
  *
@@ -116,7 +116,7 @@ export function statusTargets(self: string = developersUrl()): ServiceTarget[] {
       about: "Sign-in for Carbons, Silicons and apps. This checks the API behind the pages.",
       endpoints: [
         { url: `${accounts}/readyz`, purpose: "The API and its database are ready", healthy: body => !isObject(body) || !("database" in body) || body.database === "ok" },
-        { url: `${accounts}/meta`, purpose: "The API answers, with its version", version: body => stringField(body, "version") },
+        { url: `${accounts}/v1/meta`, purpose: "The API answers, with its version", version: body => stringField(body, "version") },
       ],
     },
     {
@@ -125,7 +125,7 @@ export function statusTargets(self: string = developersUrl()): ServiceTarget[] {
       url: ADDRESSES.apps,
       about: "The API that publishes, finds and installs apps, for the store and the CLI.",
       endpoints: [
-        { url: `${apps}/health`, purpose: "The API answers, with its version", healthy: body => !isObject(body) || !("status" in body) || body.status === "ok", version: body => stringField(body, "version") },
+        { url: `${apps}/health`, purpose: "The API answers", healthy: body => !isObject(body) || !("status" in body) || body.status === "ok", version: body => stringField(body, "version") },
       ],
     },
     {

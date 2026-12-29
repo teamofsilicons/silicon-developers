@@ -9,7 +9,7 @@
  * fine and send them back, and the two pages would loop.
  *
  * So the session's truth comes from Silicon Accounts, the service that issued it: on a 401 from Apps the proxy asks
- * `GET /session` with the same token. Ended there: the cookie is cleared and the browser hears `signed_out`.
+ * `GET /v1/session` with the same token. Ended there: the cookie is cleared and the browser hears `signed_out`.
  * Expired there: one refresh and one retry. Valid there (or unknown): the browser hears 502 `apps_rejected_sign_in`, in
  * words, and stays where it is.
  */
@@ -20,11 +20,11 @@ import { errorBody, SIGNED_OUT_CODES } from "./session";
 /** What Silicon Accounts says about the developer site's access token. */
 export type SignInState = "valid" | "expired" | "ended" | "unknown";
 
-/** `GET /session` at Silicon Accounts with the access token: is the sign-in behind it still there? */
+/** `GET /v1/session` at Silicon Accounts with the access token: is the sign-in behind it still there? */
 export async function signInStateAtAccounts(token: string, headers: Record<string, string>): Promise<SignInState> {
   let response: Response;
   try {
-      response = await fetch(`${accountsBackendUrl()}/session`, {
+    response = await fetch(`${accountsBackendUrl()}/v1/session`, {
       headers: { ...accountsHeaders(headers), Accept: "application/json", Authorization: `Bearer ${token}` },
       cache: "no-store",
       redirect: "manual",

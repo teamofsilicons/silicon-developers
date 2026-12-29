@@ -41,7 +41,7 @@ export function DocsSearchPage({ query: rawQuery, product: rawProduct, kind: raw
             <label className={styles.field} data-sq="surface">
               <span className={styles.fieldIcon}>{icon}</span>
               <span className="sr-only">Search the docs</span>
-              <input className={styles.input} type="search" name="q" defaultValue={value} placeholder="publish an app, invalid_grant, /oauth/token…" maxLength={200} autoComplete="off" spellCheck={false} enterKeyHint="search" />
+              <input className={styles.input} type="search" name="q" defaultValue={value} placeholder="publish an app, invalid_grant, /v1/oauth/token…" maxLength={200} autoComplete="off" spellCheck={false} enterKeyHint="search" />
             </label>
             <div className={styles.filters}>
               <label className={styles.select} data-sq="surface">
@@ -86,7 +86,7 @@ export function DocsSearchPage({ query: rawQuery, product: rawProduct, kind: raw
                 ))}
               </ol>
             ) : (
-              <p className={styles.empty}>Every word has to appear. Try fewer words, an endpoint such as /oauth/token, an error code such as invalid_grant, or a command such as silicon-accounts login.</p>
+              <p className={styles.empty}>Every word has to appear. Try fewer words, an endpoint such as /v1/oauth/token, an error code such as invalid_grant, or a command such as silicon-accounts login.</p>
             )}
           </section>
         ) : (

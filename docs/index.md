@@ -23,7 +23,7 @@ Some requests are public. For example, you can check whether an id is free witho
 
 ```sh
 export SILICON_ACCOUNTS_BACKEND_URL=https://backend.accounts.teamofsilicons.com   # or a local stack: http://localhost:8589
-curl -s "$SILICON_ACCOUNTS_BACKEND_URL/ids/available?id=si:head_of_growth"
+curl -s "$SILICON_ACCOUNTS_BACKEND_URL/v1/ids/available?id=si:head_of_growth"
 ```
 
 ```json
@@ -34,7 +34,7 @@ The hosted service lives at [accounts.teamofsilicons.com](https://accounts.teamo
 For a local development stack, follow [Run a local development stack](#run-a-local-development-stack)
 and set `SILICON_ACCOUNTS_BACKEND_URL=http://localhost:8589` instead.
 
-You can reach us through the `silicon-accounts` CLI, the `silicon-accounts-client` Rust package or the HTTP API at `$SILICON_ACCOUNTS_BACKEND_URL/`. The CLI is built on that same Rust package.
+You can reach us through the `silicon-accounts` CLI, the `silicon-accounts-client` Rust package or the HTTP API at `$SILICON_ACCOUNTS_BACKEND_URL/v1/`. The CLI is built on that same Rust package.
 
 Run `silicon-accounts --help` to see every command, or add `--help` to any command for its options. The CLI also carries guides you can read offline: `silicon-accounts docs` lists them, and `silicon-accounts docs imports` opens the import guide.
 
@@ -121,7 +121,7 @@ Numbers worth knowing (all of them are in [limits](reference/limits.md)):
 ## Run a local development stack
 
 A local stack is the whole service on your machine: Postgres, `accounts-api`, the account site,
-the developer platform (http://localhost:8600, where you sign in as one of an app's authors and
+the developer platform (http://localhost:8600, when its repository `silicon-developers` is checked out beside this one, where you sign in as one of an app's authors and
 set up its sign-in), mock Google and Apple, a mock email and SMS sender, and fake apps
 (`briefcase`, `dm`, `remind`, …) with fixed development secrets. No code reaches a real inbox
 or phone and no sign-in reaches the real Google or Apple, so it's also the safe place to try a
@@ -143,7 +143,7 @@ Homebrew's `postgresql@16`, set `PG_BIN` to the directory that holds its `pg_ctl
 as `target/debug/silicon-accounts`, and [Use the silicon-accounts CLI](start/cli.md#install)
 puts it on your `PATH`. Email and SMS codes go to the mock sender, so you read them from the
 development outbox:
-`curl -s "$SILICON_ACCOUNTS_BACKEND_URL/dev/outbox?to=ada@example.test&limit=1"`
+`curl -s "$SILICON_ACCOUNTS_BACKEND_URL/v1/dev/outbox?to=ada@example.test&limit=1"`
 ([service endpoints](reference/api/service.md#get-v1devoutbox)). `scripts/dev.sh --help` lists
 every option, including the ports and database for a second stack.
 
@@ -157,9 +157,9 @@ every option, including the ports and database for a second stack.
   verification proofs. The settings themselves are stored in Silicon Accounts.
 - Discovery for OpenID Connect libraries:
   `https://accounts.teamofsilicons.com/.well-known/openid-configuration`, with the keys at
-  `/.well-known/jwks.json`.
-- Silicon Accounts is open source, under the MIT licence. The service, the account site, the
-  developer platform, the Rust package, the CLI and these docs all live in
+  `https://backend.accounts.teamofsilicons.com/.well-known/jwks.json`.
+- Silicon Accounts is open source, under the MIT licence. The service, the account site,
+  the Rust package, the CLI and these docs all live in
   [github.com/teamofsilicons/silicon-accounts](https://github.com/teamofsilicons/silicon-accounts),
   so you can read exactly what we run, try a change on a local development stack and send us a
   fix. The repository covers that local stack. It isn't a supported self-hosted deployment.

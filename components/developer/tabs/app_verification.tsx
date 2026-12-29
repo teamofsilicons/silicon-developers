@@ -180,12 +180,12 @@ export function AppVerificationTab() {
   // The tokens stay masked above; the commands read them from variables set with the Copy buttons.
   const verifyCurl = (proof: IssuedProof) => {
     const audience = proof.receiving_app ?? proof.receiving_apps?.[0] ?? "remind";
-    return `# Run by ${audience}, with its own app secret; PROOF_TOKEN is the proof token above\ncurl -u ${audience}:$APP_SECRET \\\n  -H 'Content-Type: application/json' \\\n  -d "{\\"proof_token\\":\\"$PROOF_TOKEN\\"}" \\\n  ${ctx.publicUrl}/proofs/verify`;
+    return `# Run by ${audience}, with its own app secret; PROOF_TOKEN is the proof token above\ncurl -u ${audience}:$APP_SECRET \\\n  -H 'Content-Type: application/json' \\\n  -d "{\\"proof_token\\":\\"$PROOF_TOKEN\\"}" \\\n  ${ctx.backendUrl}/v1/proofs/verify`;
   };
-  const refreshCurl = `# Run by ${appId} when the token expires; the refresh token rotates every time\ncurl -u ${appId}:$APP_SECRET \\\n  -H 'Content-Type: application/json' \\\n  -d "{\\"proof_refresh_token\\":\\"$PROOF_REFRESH_TOKEN\\"}" \\\n  ${ctx.publicUrl}/proofs/refresh`;
-  const oboCurl = `# Your server, after the account agreed in your app\ncurl -u ${appId}:$APP_SECRET \\\n  -H 'Content-Type: application/json' \\\n  -H 'Idempotency-Key: 4f1c…' \\\n  -d '{"subject_token":"<their access token for ${appId}>","receiving_app":"briefcase","scopes":["files.write"],"access_ttl_seconds":600}' \\\n  ${ctx.publicUrl}/proofs/user-verification\n\n# → { "proof_id": "…", "proof_token": "sap_…", "proof_refresh_token": "sapr_…", "expires_at": "…", … }\n# The receiving app verifies it with POST /proofs/verify and its own credentials.`;
+  const refreshCurl = `# Run by ${appId} when the token expires; the refresh token rotates every time\ncurl -u ${appId}:$APP_SECRET \\\n  -H 'Content-Type: application/json' \\\n  -d "{\\"proof_refresh_token\\":\\"$PROOF_REFRESH_TOKEN\\"}" \\\n  ${ctx.backendUrl}/v1/proofs/refresh`;
+  const oboCurl = `# Your server, after the account agreed in your app\ncurl -u ${appId}:$APP_SECRET \\\n  -H 'Content-Type: application/json' \\\n  -H 'Idempotency-Key: 4f1c…' \\\n  -d '{"subject_token":"<their access token for ${appId}>","receiving_app":"briefcase","scopes":["files.write"],"access_ttl_seconds":600}' \\\n  ${ctx.backendUrl}/v1/proofs/user-verification\n\n# → { "proof_id": "…", "proof_token": "sap_…", "proof_refresh_token": "sapr_…", "expires_at": "…", … }\n# The receiving app verifies it with POST /v1/proofs/verify and its own credentials.`;
   const filtered = kind !== "all" || status !== "all";
-  const ataCurl = `# Your server: one proof per receiving app (an app verification is for exactly one app)\ncurl -u ${appId}:$APP_SECRET \\\n  -H 'Content-Type: application/json' \\\n  -H 'Idempotency-Key: 9b2e…' \\\n  -d '{"receiving_app":"${receiver ?? "remind"}","scopes":["notify.send"],"access_ttl_seconds":1800}' \\\n  ${ctx.publicUrl}/proofs/app-verification`;
+  const ataCurl = `# Your server: one proof per receiving app (an app verification is for exactly one app)\ncurl -u ${appId}:$APP_SECRET \\\n  -H 'Content-Type: application/json' \\\n  -H 'Idempotency-Key: 9b2e…' \\\n  -d '{"receiving_app":"${receiver ?? "remind"}","scopes":["notify.send"],"access_ttl_seconds":1800}' \\\n  ${ctx.backendUrl}/v1/proofs/app-verification`;
 
   return (
     <div className={styles.proofs}>
@@ -314,8 +314,8 @@ export function AppVerificationTab() {
 
       <Section title="From your server" description={`${ctx.app.name}'s server can make the same proofs with its app id and secret. User verification tokens (when ${ctx.app.name} acts at another app for an account, after asking the account itself) come only from the server; the account sees and can revoke them on accounts.teamofsilicons.com.`}>
         <Accordion defaultOpen={-1} items={[
-          { title: "Create an app verification token from your server", content: <div className={styles.wrapCode}><CodeBlock filename="POST /proofs/app-verification" language="bash" code={ataCurl} /></div> },
-          { title: "Issue a user verification token from your server", content: <div className={styles.wrapCode}><CodeBlock filename="POST /proofs/user-verification" language="bash" code={oboCurl} /></div> },
+          { title: "Create an app verification token from your server", content: <div className={styles.wrapCode}><CodeBlock filename="POST /v1/proofs/app-verification" language="bash" code={ataCurl} /></div> },
+          { title: "Issue a user verification token from your server", content: <div className={styles.wrapCode}><CodeBlock filename="POST /v1/proofs/user-verification" language="bash" code={oboCurl} /></div> },
         ]} />
       </Section>
     </div>

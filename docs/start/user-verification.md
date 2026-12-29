@@ -21,7 +21,7 @@ Here DM is the **issuing app** and Briefcase is the **receiving app**. Getting t
 
 ```bash
 curl -s -u "dm:$DM_APP_SECRET" \
-  -X POST https://backend.accounts.teamofsilicons.com/proofs/user-verification \
+  -X POST https://backend.accounts.teamofsilicons.com/v1/proofs/user-verification \
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: user_verification-save-file-42" \
   -d '{
@@ -68,12 +68,12 @@ The responses on this page were recorded from a local Silicon Accounts stack; ac
 
 ## 1. Issue the proof
 
-`POST /proofs/user-verification`, signed with your app's credentials (`Authorization: Basic base64(app_id:app_secret)`).
+`POST /v1/proofs/user-verification`, signed with your app's credentials (`Authorization: Basic base64(app_id:app_secret)`).
 
 | field | required | rules |
 |---|---|---|
 | `subject_token` | yes | The account's **access** token issued to your app (it starts with `eyJ`). Not its refresh token, and not a token another app received. |
-| `receiving_app` | yes | The app that will verify the proof: an app id of 3 to 30 characters of `a-z`, `0-9`, `-` and `_` as Silicon Apps creates them, or an older id of 2 to 40 characters of `a-z`, `0-9` and `-` starting with a letter (it is trimmed and lowercased). Not your own app, and not `silicon-accounts`. |
+| `receiving_app` | yes | The app that will verify the proof: an app id of 3 to 30 characters of `a-z`, `0-9`, `-` and `_` as Silicon Apps creates them, or an older id of 2 to 40 characters of `a-z`, `0-9` and `-` starting with a letter (it is trimmed and lowercased). Not your own app, and not Silicon Accounts itself (`silicon-accounts`, `developer`). |
 | `scopes` | no | Up to 20 distinct strings, each 1 to 100 characters of `A-Z a-z 0-9 _ . : / -`. Duplicates are dropped; the order is kept. |
 | `access_ttl_seconds` | no | How long each proof token lives: 60 to 1800 seconds, default 1800 (30 minutes). |
 
@@ -97,14 +97,14 @@ Lifetimes are absolute times on purpose. On a replayed answer, a relative `expir
 
 ## 2. Send the proof with your call
 
-How the proof travels is up to you and the receiving app. The apps in these docs use `Authorization: Proof <proof_token>`. Reuse the same proof token for every call until shortly before its `expires_at`, then refresh. The receiving app checks it with [`POST /proofs/verify`](verify-a-proof.md) and sees who you are (`issuing_app`), who you act for (`user`) and what you may do (`scopes`).
+How the proof travels is up to you and the receiving app. The apps in these docs use `Authorization: Proof <proof_token>`. Reuse the same proof token for every call until shortly before its `expires_at`, then refresh. The receiving app checks it with [`POST /v1/proofs/verify`](verify-a-proof.md) and sees who you are (`issuing_app`), who you act for (`user`) and what you may do (`scopes`).
 
 ## 3. Refresh before the proof token expires
 
 ```bash
 REFRESH_TOKEN=sapr_i4mi1RhAyCA0lC2A2y09yuftwYQheM5rusxeBeo0IZg
 curl -s -u "dm:$DM_APP_SECRET" \
-  -X POST https://backend.accounts.teamofsilicons.com/proofs/refresh \
+  -X POST https://backend.accounts.teamofsilicons.com/v1/proofs/refresh \
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: refresh-$(printf '%s' "$REFRESH_TOKEN" | shasum -a 256 | cut -c1-32)" \
   -d '{"proof_refresh_token":"'"$REFRESH_TOKEN"'","access_ttl_seconds":300}'
@@ -139,12 +139,12 @@ You get `200 OK` with the same shape and the same `proof_id`, a new `proof_token
 
 ```bash
 curl -s -o /dev/null -w "%{http_code}\n" -u "dm:$DM_APP_SECRET" \
-  -X POST https://backend.accounts.teamofsilicons.com/proofs/revoke \
+  -X POST https://backend.accounts.teamofsilicons.com/v1/proofs/revoke \
   -H "Content-Type: application/json" \
   -d '{"proof_id":"01a11436-36b5-741b-8aa3-9c30527a2e54"}'
 ```
 
-You get `204`. Name the proof with exactly one of `proof_id`, `proof_token` or `proof_refresh_token`. Every proof token of the proof stops verifying at once. Revoking a proof that is already revoked is also `204` and changes nothing. Your app's owner can revoke too, by id, with `DELETE /apps/{app_id}/proofs/{proof_id}` from their own session (the proof then reads `revoked_by_owner`).
+You get `204`. Name the proof with exactly one of `proof_id`, `proof_token` or `proof_refresh_token`. Every proof token of the proof stops verifying at once. Revoking a proof that is already revoked is also `204` and changes nothing. Your app's owner can revoke too, by id, with `DELETE /v1/apps/{app_id}/proofs/{proof_id}` from their own session (the proof then reads `revoked_by_owner`).
 
 ## When the account's grant ends
 
@@ -152,7 +152,7 @@ A User verification proof stands on three things: the account's sign-in at your 
 
 | you receive | because | your proofs for that account | refresh says |
 |---|---|---|---|
-| `membership.signed_out` (`reason: app_revoked`) | your app revoked the account's tokens (`POST /oauth/revoke`) | end | `410 proof_revoked`, `sign_in_revoked` |
+| `membership.signed_out` (`reason: app_revoked`) | your app revoked the account's tokens (`POST /v1/oauth/revoke`) | end | `410 proof_revoked`, `sign_in_revoked` |
 | `membership.signed_out` (`reason: stk_rotated`) | the Silicon's custodian rotated its STK, which ends all its sign-ins | end | `410 proof_revoked`, `sign_in_revoked` |
 | `membership.access_removed` | the account removed your app's access | end | `410 proof_revoked`, `access_removed` |
 | `account.deleted` | the account was deleted | end | `410 proof_revoked`, `account_deleted` |
@@ -166,7 +166,7 @@ Your app's proofs, newest first. Filter with `kind` (`user_verification` or `app
 
 ```bash
 curl -s -u "dm:$DM_APP_SECRET" \
-  "https://backend.accounts.teamofsilicons.com/apps/dm/proofs?kind=user_verification&limit=1"
+  "https://backend.accounts.teamofsilicons.com/v1/apps/dm/proofs?kind=user_verification&limit=1"
 ```
 
 ```json
@@ -203,7 +203,7 @@ curl -s -u "dm:$DM_APP_SECRET" \
 
 `expires_at` here is the proof's end, and `token_expires_at` is when its newest proof token stops verifying. `status` is worked out live: a proof whose sign-in was revoked reads `revoked` with `revoke_reason: "sign_in_revoked"` from that moment on. Your app's owner can read the same list from their session.
 
-The account sees its side with `GET /me/proofs` (the User verification proofs issued on its behalf, with both apps' names and logos) and revokes one with `DELETE /me/proofs/{proof_id}`. From the CLI:
+The account sees its side with `GET /v1/me/proofs` (the User verification proofs issued on its behalf, with both apps' names and logos) and revokes one with `DELETE /v1/me/proofs/{proof_id}`. From the CLI:
 
 ```
 $ silicon-accounts proofs list
@@ -245,7 +245,7 @@ async function accounts(path: string, body: unknown, idempotencyKey?: string) {
 /** Gets a proof that dm may act at briefcase for the account behind `subjectToken`. */
 export async function issueUserVerification(subjectToken: string, requestId: string) {
   return accounts(
-    "/proofs/user-verification",
+    "/v1/proofs/user-verification",
     { subject_token: subjectToken, receiving_app: "briefcase", scopes: ["files.write"], access_ttl_seconds: 600 },
     `user_verification-${requestId}`, // the same key on a retry returns the same proof instead of a second one
   );
@@ -256,7 +256,7 @@ export async function refreshProof(proofRefreshToken: string) {
   // Derived from the token: retrying this exact refresh replays its answer for 10 minutes
   // instead of presenting a used refresh token (which would revoke the proof).
   const key = "refresh-" + createHash("sha256").update(proofRefreshToken).digest("hex").slice(0, 32);
-  return accounts("/proofs/refresh", { proof_refresh_token: proofRefreshToken }, key);
+  return accounts("/v1/proofs/refresh", { proof_refresh_token: proofRefreshToken }, key);
 }
 ```
 
@@ -325,7 +325,7 @@ revoked 01a1144b-6e12-72f3-add0-76520b24d57d
 proof_revoked (Some(410)): Proof 01a1144b-6e12-72f3-add0-76520b24d57d was revoked at 2026-10-07T02:57:30.150Z because the issuing app revoked it (revoked_by_app), so it can't be refreshed.
 ```
 
-`refresh_proof` takes no idempotency key. If a refresh response can get lost on your network, call `POST /proofs/refresh` with an `Idempotency-Key` as in the TypeScript example.
+`refresh_proof` takes no idempotency key. If a refresh response can get lost on your network, call `POST /v1/proofs/refresh` with an `Idempotency-Key` as in the TypeScript example.
 
 ## With the CLI
 
@@ -345,7 +345,7 @@ $ silicon-accounts app proof revoke 01a1143d-7cf0-72cb-a6aa-92936511127a
 $ silicon-accounts app proof list --kind user_verification
 ```
 
-`--scope` can be repeated, and `--json` prints our answer as it is. `silicon-accounts app proof revoke` also takes `--token` or `--refresh-token` instead of the id. `user_verification` sends a random `Idempotency-Key` unless you pass `--idempotency-key`.
+`--scope` can be repeated, and `--json` prints our answer as it is. `silicon-accounts app proof revoke` also takes `--token` or `--refresh-token` instead of the id. `user-verification` sends a random `Idempotency-Key` unless you pass `--idempotency-key`.
 
 ## Errors
 
@@ -358,8 +358,9 @@ Every error is `{"error": {"code", "message", "hint", "details"?}}`, and the mes
 | 403 | `account_not_active` | The account isn't active (`details.status`). | Nothing to do until it is. |
 | 403 | `membership_inactive` | The account has no active membership with your app (`details.membership_id`). | The account must sign into your app again. |
 | 400 | `unknown_receiving_app` | No app has that id (`details.app_ids`). | Check the id. |
-| 400 | `invalid_receiving_app` | The receiving app is your own app, or `silicon-accounts` (Silicon Accounts itself). | Name the other app. |
+| 400 | `invalid_receiving_app` | The receiving app is your own app, or Silicon Accounts itself (`silicon-accounts`, `developer`). | Name the other app. |
 | 403 | `receiving_app_disabled` | The receiving app is disabled (`details.app_ids`). | Try later, or ask its authors. |
+| 403 | `organization_app_not_allowed` | Issue or refresh: the account is an organization's work account, and the organization doesn't allow it at your app or the receiving app (`details.org`, `details.app_id`). | The account asks an owner or admin of its organization. |
 | 422 | `validation_failed` | Field rules, all listed in `details.fields`: e.g. `scopes[1]`, `access_ttl_seconds`, `receiving_app`, or an unknown field. | Fix the named fields. |
 | 409 | `idempotency_key_reused` | The `Idempotency-Key` was used for a different body. | Use a new key. |
 | 400 | `invalid_proof_refresh_token` | Refresh: not a `sapr_…` token (a proof token, a wrapped `Bearer sapr_…`), or unknown: mistyped, another environment, or its proof ended more than 30 days ago. | Send the newest refresh token; issue a new proof if the old one ended. |

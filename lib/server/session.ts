@@ -171,7 +171,7 @@ interface TokenBody {
 async function tokenCall(form: Record<string, string>, headers: Record<string, string>, previous?: StoredSession): Promise<TokenResult> {
   let response: Response;
   try {
-    response = await fetch(`${accountsBackendUrl()}/oauth/token`, {
+    response = await fetch(`${accountsBackendUrl()}/v1/oauth/token`, {
       method: "POST",
       headers: { ...accountsHeaders(headers), "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
       body: new URLSearchParams(form).toString(),
@@ -266,7 +266,7 @@ export async function refreshSession(session: StoredSession, headers: Record<str
 export async function revokeSession(session: StoredSession, headers: Record<string, string>): Promise<void> {
   await endSession(session);
   try {
-    await fetch(`${accountsBackendUrl()}/oauth/revoke`, {
+    await fetch(`${accountsBackendUrl()}/v1/oauth/revoke`, {
       method: "POST",
       headers: { ...accountsHeaders(headers), "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
       body: new URLSearchParams({ token: session.rt, client_id: DEVELOPER_APP_ID }).toString(),

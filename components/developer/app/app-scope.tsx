@@ -3,7 +3,7 @@
 /**
  * /apps/[appId]/…: one app's pages, in tabs (Overview, Sign-in, Details, Flows, Pages, Users, Import, Webhooks, App verification,
  * Embed). This is the app's layout: it stays mounted while the tab changes, so the app is read once
- * (GET /apps/{app_id}, through the BFF) and shared with every tab together with one draft of its sign-in setup;
+ * (GET /v1/apps/{app_id}, through the BFF) and shared with every tab together with one draft of its sign-in setup;
  * switching tabs never loses an edit.
  *
  * Tabs switch in the browser. The tab shown is the one the address names, and a switch only pushes the new address
@@ -41,7 +41,7 @@ import { confirmNavigation, useNavigationGuard, type LeaveRequest } from "@/lib/
 import { useApp } from "@/lib/query/developer";
 import { queryKeys } from "@/lib/query/keys";
 import { useMeta } from "@/lib/query/session";
-import { DeveloperAppContext, publicUrlOf, siliconAppsUrlOf, type DeveloperApp } from "../lib/context";
+import { DeveloperAppContext, backendUrlOf, publicUrlOf, siliconAppsUrlOf, type DeveloperApp } from "../lib/context";
 import { SECTIONS, SECTION_KEYS, type SectionKey } from "../lib/config";
 import { obtainEditor, releaseEditor, retainEditor, useEditor } from "../lib/editor";
 import { announceKeptDraft, draftSections, forgetKeptDraft } from "../lib/kept-drafts";
@@ -267,6 +267,7 @@ function Loaded({ appId, app, meta }: { appId: string; app: AppDetail; meta: Met
     app,
     meta,
     publicUrl: publicUrlOf(meta),
+    backendUrl: backendUrlOf(meta),
     siliconAppsUrl: siliconAppsUrlOf(meta),
     editor,
     openTab,

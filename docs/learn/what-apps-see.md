@@ -14,7 +14,7 @@ related:
 
 # What your app sees about an account
 
-Your app gets the account details the account has agreed to share with you. We show you that same view everywhere: the `account` field of the token response, `/userinfo`, your app's user base and its webhooks. (One gap: the user base leaves out a Silicon's `custodian`, see below.)
+Your app gets the account details the account has agreed to share with you. We show you that same view everywhere: the `account` field of the token response, `/v1/userinfo`, your app's user base and its webhooks. (One gap: the user base leaves out a Silicon's `custodian`, see below.)
 
 This page covers which fields you get, how required and optional details are shared and how to keep your copy up to date when they change.
 
@@ -50,7 +50,7 @@ The full story of ids is in [Ids and uuids](ids-and-uuids.md).
 | `phone` | `phone`, `phone_verified` | The primary phone, in E.164 (`+12025550147`). Carbons only. |
 | `dob` | `dob` | `YYYY-MM-DD`. A Silicon's is the day its account was created. |
 | `timezone` | `timezone` | An IANA name such as `Asia/Kolkata`. |
-| (Silicons) | `custodian: {uuid, id}` | The Carbon responsible for it, in the token response's `account`, `/userinfo`, `GET /accounts/{uuid}` and `account.updated`. It is `null` only while a self-created Silicon waits for its custodian to accept. Such a Silicon can't sign in yet, so you only meet that in a lookup (`GET /accounts/{uuid}`). Not in the access token or `id_token` claims, and not in your user base (`/apps/{app_id}/users`). |
+| (Silicons) | `custodian: {uuid, id}` | The Carbon responsible for it, in the token response's `account`, `/v1/userinfo`, `GET /v1/accounts/{uuid}` and `account.updated`. It is `null` only while a self-created Silicon waits for its custodian to accept. Such a Silicon can't sign in yet, so you only meet that in a lookup (`GET /v1/accounts/{uuid}`). Not in the access token or `id_token` claims, and not in your user base (`/v1/apps/{app_id}/users`). |
 
 `version` goes up with every change to the account, and `updated_at` is when it last changed. A detail outside the granted scopes is just absent, never `null`. We only ever share the primary email and phone: a Carbon can have up to 10 of each, and the others stay private.
 
@@ -95,15 +95,15 @@ The first time an account signs in to your app, the hosted pages show exactly wh
 | Shown as | For | The Carbon can |
 |---|---|---|
 | "Name, id and profile photo: Grace Hopper (c:grace-hopper)" (first page) | `profile` | only accept |
-| "Email address: g***@example.com", with a lock | each of your `required_fields` | only accept (and add it first when it's missing) |
+| "Email address: g***@example.com", with a ticked checkbox that can't be changed | each of your `required_fields` | only accept (and add it first when it's missing) |
 | "Timezone: Asia/Kolkata", with a checkbox | each of your `optional_fields`, and each detail you ask for in `scope` that isn't required (on the last page) | tick it to share it |
 
-Values are shown the way your app will get them (email and phone masked on screen). An optional checkbox starts unticked, unless the account shared that detail with your app before, or the Carbon added the email or phone on the page just now. Back keeps the answers on every page. Cancelling on any page sends the browser back with `error=access_denied`: nothing is shared and no membership is created.
+Values are shown the way your app will get them (email and phone masked on screen). An optional checkbox starts unticked, unless the Carbon added the email or phone on the page just now. Back keeps the answers on every page. Cancelling on any page sends the browser back with `error=access_denied`: nothing is shared and no membership is created.
 
 The answers become the grant: `profile`, the required details and the ticked optional ones (plus `openid` when you asked for it). An optional detail on a page the Carbon didn't see this time keeps what they granted before. We only show the pages again when they have something new to ask:
 
-- **Skipped** when the account's membership is active and already grants `profile`, every required detail and every detail your `scope` asks for. Most sign-ins after the first go straight back to your app, with no review page either.
-- **Shown again**, only the pages with something new, when you start requiring a new detail, ask for a new one in `scope`, or a required email or phone is no longer on the account. Every page is shown again with `prompt=consent`, or when the account had removed your access.
+- **Skipped** when the account's membership is active and already grants `profile`, every required detail and every detail your `scope` asks for, and the Carbon has already been offered each of your optional details. Most sign-ins after the first go straight back to your app, with no review page either.
+- **Shown again**, only the pages with something new, when you start requiring a new detail, add an optional one, ask for a new one in `scope`, or a required email or phone is no longer on the account. Every page is shown again with `prompt=consent`, when the account had removed your access, or when its membership was made without the pages (with a short-lived token).
 
 Grants add up: a later sign-in that asks for less still returns everything granted so far. On a page shown again, the Carbon's new answer replaces the old one, and that's how an optional detail can be taken back. Silicons never see these pages. Their short-lived token grants `profile` plus the date of birth and timezone your app asks for.
 
@@ -123,7 +123,7 @@ A Carbon using the CLI to get a short-lived token can't add a detail there, so a
 Every Carbon and Silicon that signed in to your app (or that you imported) is in your user base, with the details it shares with you. The columns are fixed; apps can't add their own.
 
 ```sh
-silicon-accounts app users                 # or: curl -u "${ACCOUNTS_APP_ID}:${ACCOUNTS_APP_SECRET}" "$SILICON_ACCOUNTS_BACKEND_URL/apps/$ACCOUNTS_APP_ID/users"
+silicon-accounts app users                 # or: curl -u "${ACCOUNTS_APP_ID}:${ACCOUNTS_APP_SECRET}" "$SILICON_ACCOUNTS_BACKEND_URL/v1/apps/$ACCOUNTS_APP_ID/users"
 ```
 
 ```text
@@ -133,7 +133,7 @@ ywD   c:oidc2-docs   Oidc2 Docs   active  signin  oidc2-docs@example.test   2026
 2c39a4d8-922c-45cb-bf06-102061d9af0c   c:lin          Lin Okafor   active  signin  lin-docs@example.test     2026-10-07T02:53:34Z
 ```
 
-One entry of `GET /apps/{app_id}/users/{uuid}`:
+One entry of `GET /v1/apps/{app_id}/users/{uuid}`:
 
 ```json
 {
@@ -163,21 +163,21 @@ One entry of `GET /apps/{app_id}/users/{uuid}`:
 |---|---|---|
 | `active` | Signed in and sharing. | The current primary email/phone, dob and timezone, within `granted_scopes`. |
 | `imported` | You imported it and it hasn't signed in to your app yet. | The values you imported. |
-| `access_removed` | The account removed your app's access on the account site. | None. `granted_scopes` still lists what was granted before. |
+| `access_removed` | The account removed your app's access on the account site. | None; `display_name` is "Access removed", with the default photo. `granted_scopes` still lists what was granted before. |
 | `deleted` | The account was deleted. Listed only with `status=deleted`. | None; `display_name` is "Deleted account" and `id` is `null`. Your `external_id` stays. |
 
 `source` tells you how the membership started: `signin` for the hosted pages, `slt` for a short-lived token, or `import`.
 
 Use `q` to search the uuid, public id, display name, `external_id` and imported emails or phone numbers. Searching a primary email or phone number needs the matching scope, so search can never find a detail the account hasn't shared with you. You can also filter by `status`, `kind` and `source`, and page through results with `limit` (up to 200) and `cursor`.
 
-`history` lists the last 20 sign-ins to your app with their time, method and outcome. Methods are `email`, `phone`, `google`, `apple`, `session`, `device` (your tool's device sign-in), `slt` (a Silicon's short-lived token, exchanged with your secret) and `slt_public_client` (the same token, exchanged by your own tool with `public_client` on). It never includes IP addresses. For imports, see [Import existing users](../start/import-users.md).
+`history` lists the last 20 sign-ins to your app with their time, method and outcome. Methods are `email`, `phone`, `google`, `apple`, `passkey`, `session`, `device` (your tool's device sign-in), `slt` (a Silicon's short-lived token, exchanged with your secret) and `slt_public_client` (the same token, exchanged by your own tool with `public_client` on). It never includes IP addresses. For imports, see [Import existing users](../start/import-users.md).
 
 ## Stay in sync: webhooks
 
 Tokens show the account as it was at sign-in; webhooks tell you when it changes. Register one endpoint for your app. The answer carries the signing secret, shown once:
 
 ```sh
-curl -s -X PUT -u "${ACCOUNTS_APP_ID}:${ACCOUNTS_APP_SECRET}" "$SILICON_ACCOUNTS_BACKEND_URL/apps/$ACCOUNTS_APP_ID/webhook" \
+curl -s -X PUT -u "${ACCOUNTS_APP_ID}:${ACCOUNTS_APP_SECRET}" "$SILICON_ACCOUNTS_BACKEND_URL/v1/apps/$ACCOUNTS_APP_ID/webhook" \
   -H 'Content-Type: application/json' -H 'Idempotency-Key: set-webhook-1' \
   -d '{"url": "https://briefcase.example/hooks/accounts"}'
 # {"events":null,"secret":"whsec_example-only-not-a-real-secret","url":"https://briefcase.example/hooks/accounts"}
@@ -218,7 +218,7 @@ A Silicon often works for its custodian, so your app may want to let it reach th
 data. Here is exactly what we give you:
 
 - **You know who the custodian is.** Every Silicon sign-in returns `account.custodian` (`uuid` and
-  `id`), and `/userinfo` gives it again. That tells you which Carbon answers for the Silicon. It
+  `id`), and `/v1/userinfo` gives it again. That tells you which Carbon answers for the Silicon. It
   doesn't let the Silicon act as that Carbon.
 - **There is no delegation grant.** A Silicon's sign-in is always the Silicon itself: a
   short-lived token signs in the account that made it, and no grant lets one account act for

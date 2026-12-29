@@ -11,13 +11,13 @@ Any active registered interface can offer [account registration and profile edit
 
 A verified or trusted Interface may build its own email and phone sign-in screens. Its confidential backend calls Silicon Accounts; the Interface secret, flow capability and Accounts cookies stay off the browser. The same app review and Interface authorization code are used as in the hosted flow. An unverified Interface uses the hosted flow instead.
 
-First register the Interface's exact callback URI and the origin of the Interface in its sign-in setup. Store the Interface secret securely on the backend. On each call below, authenticate to Accounts with `Authorization: Bearer <interface-secret>`. These are backend-to-backend endpoints; they do not permit cross-origin browser calls. Use HTTPS outside local development.
+First register the Interface's exact callback URI and the origin of the Interface in its sign-in setup. Store the Interface secret securely on the backend. On each call below, authenticate to Accounts with `Authorization: Bearer <interface-secret>`. They are at `https://backend.accounts.teamofsilicons.com`. These are backend-to-backend endpoints; they do not permit cross-origin browser calls. Use HTTPS outside local development.
 
 Create a fresh random `state`, an S256 PKCE verifier and its challenge. Bind the state and verifier to the visitor's own backend session; check the state on the callback. Never send the verifier to the authorization page or another visitor. A public browser or native client must never contain the Interface secret.
 
 ## Start the flow
 
-Send `POST /verified-interface-auth/start` as JSON:
+Send `POST /v1/verified-interface-auth/start` as JSON:
 
 ```json
 {
@@ -34,7 +34,7 @@ Send `POST /verified-interface-auth/start` as JSON:
 
 ## Collect and verify a contact
 
-Send each action to `POST /verified-interface-auth/action`, with the same backend authentication:
+Send each action to `POST /v1/verified-interface-auth/action`, with the same backend authentication:
 
 ```json
 {
@@ -69,13 +69,13 @@ The existing Accounts limits and verification rules apply. If a network interrup
 
 The Interface's own details grant is separate from each app's details grant. Approved Interface details appear on the token response's `account` object; they do not expand any app token's scope. A changed Interface policy or a removed verified contact requires sign-in again on refresh.
 
-A decision returns `redirect_to`. Redirect the visitor there; denial returns `error=access_denied` with the original state. On approval, check the state at the registered callback and exchange its code at `POST /interface-auth/token` using the original verifier and a durable `Idempotency-Key`. Save the returned Interface refresh token and per-app access tokens securely, then remove the code and state from the browser address bar. A refresh uses the same token endpoint with `grant_type: "refresh_token"`; save a new operation key before each refresh and reuse that key after an uncertain response.
+A decision returns `redirect_to`. Redirect the visitor there; denial returns `error=access_denied` with the original state. On approval, check the state at the registered callback and exchange its code at `POST /v1/interface-auth/token` using the original verifier and a durable `Idempotency-Key`. Save the returned Interface refresh token and per-app access tokens securely, then remove the code and state from the browser address bar. A refresh uses the same token endpoint with `grant_type: "refresh_token"`; save a new operation key before each refresh and reuse that key after an uncertain response.
 
 If an app needs an email or phone the account has not verified, Accounts returns `required_detail_missing`. The hosted Interface flow links the Carbon to account contact setup and then back to sign-in. A custom UI should offer the same path and restart review after the detail is added. If the Interface or an app's requirements change during review, start again.
 
 ## Google and Apple
 
-Use the normal top-level hosted handoff for Google or Apple: send the visitor to `/interface-authorize` with the same `interface_id`, registered `redirect_uri`, random `state`, S256 `code_challenge` and `code_challenge_method=S256`, plus `method=google` or `method=apple`. Accounts uses its managed provider configuration, and the visitor returns to the registered callback after the app review. Accounts session cookies stay with Accounts. BYO provider credentials in the verified backend are not part of this bridge.
+Use the normal top-level hosted handoff for Google or Apple: send the visitor to `https://accounts.teamofsilicons.com/interface-authorize` with the same `interface_id`, registered `redirect_uri`, random `state`, S256 `code_challenge` and `code_challenge_method=S256`, plus `method=google` or `method=apple`. Accounts uses its managed provider configuration, and the visitor returns to the registered callback after the app review. Accounts session cookies stay with Accounts. BYO provider credentials in the verified backend are not part of this bridge.
 
 ## Rust client
 

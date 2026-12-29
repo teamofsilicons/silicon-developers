@@ -27,7 +27,7 @@ curl -s -u "$APP_ID:$APP_SECRET" -H 'Content-Type: application/json' -d '{
     {"email": "kofi@example.com", "phone": "+14155550163"}
   ],
   "options": {"dry_run": true}
-}' "$SILICON_ACCOUNTS_BACKEND_URL/apps/$APP_ID/imports"
+}' "$SILICON_ACCOUNTS_BACKEND_URL/v1/apps/$APP_ID/imports"
 ```
 
 `silicon-accounts app import rows <job-id>` then shows:
@@ -36,7 +36,7 @@ curl -s -u "$APP_ID:$APP_SECRET" -H 'Content-Type: application/json' -d '{
 ROW  OUTCOME  ACCOUNT  MESSAGES
 1    created  c:nadia  info identifiers_not_attached: The new account carries only nadia@example.com: the Carbon proves it when they finish setting up the account, so only its owner can claim it. +14155550190 stays in this app's imported data until the Carbon adds and verifies it themselves.
 2    matched
-3    error             error ambiguous_match: Row 3 can't be imported as one account: its identifiers belong to 2 different accounts (the phone number +14155550163 → account 1; the email kofi@example.com → account 2). Split it into one row per person, or remove the identifier that belongs to someone else.
+3    error             error ambiguous_match: Row 3 can't be imported as one account: its identifiers belong to 2 different accounts (the phone number +14155550163 → account 1; the email kofi@example.com → account 2). Split it into one row per Carbon, or remove the identifier that belongs to someone else.
 ```
 
 - Row 1 creates an account that carries one address, not two.
@@ -96,7 +96,7 @@ Once a member signs in to your app, you see what they chose to share ([What apps
 
 On a later import, a member keeps the `external_id` you gave them first. If the row carries a different one, we keep the old one and the row gets `warning external_id_differs`, because a typo or a reordered export must not quietly point your links at other Carbons. Send `update_existing=true` when you really mean to replace them. An empty `external_id` is filled in by the next import that has one.
 
-Your `external_id` stays on the membership even after the account is deleted, so when your webhook receives `account.deleted` you can still find your record.
+Your `external_id` stays on the membership even after the account is deleted, so when your webhook receives `account.deleted` you can still find your record. A later import may give the same `external_id` to another account (`info external_id_released`).
 
 ## Removed access stays removed
 
@@ -150,7 +150,7 @@ Every app's user base has the same fixed columns. A column outside the list make
 | Removes your app's access | `active` | `access_removed` (imports skip them) |
 | Deletes their account | `deleted` | kept as history: `status: "deleted"`, "Deleted account", no details; your `external_id` stays |
 
-An account nobody finishes stays `unclaimed`, keeps its id, and keeps matching later imports of the same address. `GET /apps/{app_id}` counts them in `stats.imported_unclaimed`.
+An account nobody finishes stays `unclaimed`, keeps its id, and keeps matching later imports of the same address. `GET /v1/apps/{app_id}` counts them in `stats.imported_unclaimed`.
 
 Imported members are live members of your app. Your webhook hears about them just like anyone who signed in, limited to what your app may see. For example, when an imported Carbon finishes their account through another app and picks a new id and name, your app receives `account.id_changed` and `account.updated` even though they haven't signed in to your app.
 

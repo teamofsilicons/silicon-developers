@@ -197,7 +197,7 @@ or over HTTP:
 curl -s -u "$APP_ID:$APP_SECRET" \
   -H 'Content-Type: text/csv' \
   --data-binary @users.csv \
-  "$SILICON_ACCOUNTS_BACKEND_URL/apps/$APP_ID/imports?default_country=US&dry_run=true"
+  "$SILICON_ACCOUNTS_BACKEND_URL/v1/apps/$APP_ID/imports?default_country=US&dry_run=true"
 ```
 
 A dry run is a normal job with `"dry_run": true`. It reads every row, matches, picks ids and
@@ -218,7 +218,7 @@ curl -s -u "$APP_ID:$APP_SECRET" \
   -H 'Content-Type: text/csv' \
   -H 'Idempotency-Key: crm-import-1' \
   --data-binary @users.csv \
-  "$SILICON_ACCOUNTS_BACKEND_URL/apps/$APP_ID/imports?default_country=US"
+  "$SILICON_ACCOUNTS_BACKEND_URL/v1/apps/$APP_ID/imports?default_country=US"
 ```
 
 The request only reads and checks the file; we process the rows in the background. It answers
@@ -248,7 +248,7 @@ The request only reads and checks the file; we process the rows in the backgroun
 Poll the job until `status` is `completed` or `failed`:
 
 ```sh
-curl -s -u "$APP_ID:$APP_SECRET" "$SILICON_ACCOUNTS_BACKEND_URL/apps/$APP_ID/imports/01a11440-64b1-73a5-ae75-ebe9dbfa28d6"
+curl -s -u "$APP_ID:$APP_SECRET" "$SILICON_ACCOUNTS_BACKEND_URL/v1/apps/$APP_ID/imports/01a11440-64b1-73a5-ae75-ebe9dbfa28d6"
 ```
 
 ```json
@@ -281,7 +281,7 @@ curl -s -u "$APP_ID:$APP_SECRET" "$SILICON_ACCOUNTS_BACKEND_URL/apps/$APP_ID/imp
 | `options`, `dry_run`, `format` | What the job runs with. |
 
 `silicon-accounts app import status <job-id> --wait` follows a job from the CLI, and
-`silicon-accounts app import list` (or `GET /apps/{app_id}/imports`, newest first) lists your
+`silicon-accounts app import list` (or `GET /v1/apps/{app_id}/imports`, newest first) lists your
 jobs.
 
 **Send an `Idempotency-Key` with every import.** If the connection drops before you see the
@@ -296,7 +296,7 @@ to retry an upload safely.
 
 ```sh
 curl -s -u "$APP_ID:$APP_SECRET" \
-  "$SILICON_ACCOUNTS_BACKEND_URL/apps/$APP_ID/imports/01a11440-64b1-73a5-ae75-ebe9dbfa28d6/rows?code=id_conflict"
+  "$SILICON_ACCOUNTS_BACKEND_URL/v1/apps/$APP_ID/imports/01a11440-64b1-73a5-ae75-ebe9dbfa28d6/rows?code=id_conflict"
 ```
 
 ```json
@@ -354,8 +354,8 @@ Rows come back in file order. Filter them with any of:
 | `messages` | `{level, code, message, field?}` in the order they arose. |
 | `input` | The row as you sent it (only import columns), plus `_ignored_columns`, `_ignored_count` and `_extra_cells` when the row had them. |
 
-From the CLI, run `silicon-accounts app import rows <job-id> --outcome error`. The CLI and the
-Rust client filter by `outcome`; use the HTTP API for `level` and `code`.
+From the CLI, run `silicon-accounts app import rows <job-id> --outcome error`. `--level` and
+`--code` filter by message, and the Rust client takes the same three filters.
 
 ### Fix the errors and import again
 
@@ -387,14 +387,12 @@ them to your normal sign-in (the hosted pages, the iframe or the snippet; see
 1. They sign in with **the address the account carries**: a 6-digit code sent to it, or Google
    or Apple when that is their Google or Apple account's email (if your app offers them).
    Proving the address is what lets them claim the account.
-2. Instead of a new sign-up they see **Finish setting up your account**: "Legacy CRM added you
-   to Silicon Accounts. Check the details it gave us, then continue." Every field is filled in
+2. Instead of a new sign-up they see **Finish setting up your account**: "Your account was
+   securely migrated to Silicon Accounts. Confirm your details to continue." Every field is filled in
    from your row: display name, `c:id`, timezone, date of birth and photo (your values win over
    the name Google or Apple suggests). They can change any of them, then press
    **Finish setup**. If they first sign in to another app with that address, they finish the
-   same account there, and the page still names your app ("Legacy CRM added you to Silicon
-   Accounts. Check the details it gave us, then continue to Briefcase."; the flow's
-   `signup.imported_by`).
+   same account there. The page doesn't name your app; the flow's `signup.imported_by` does.
 3. They continue, and the account is theirs: status `active`, the proven address verified, and
    the **same uuid** your import reported. Your app receives that uuid in the token response,
    and their membership turns from `imported` to `active`.
@@ -445,7 +443,7 @@ silicon-accounts app users --status imported        # members from your import t
 silicon-accounts app show                           # includes: users  10 (1 active in 30 days, 7 imported and unclaimed)
 ```
 
-`GET /apps/{app_id}` has the same numbers in `stats`: `users` (live members),
+`GET /v1/apps/{app_id}` has the same numbers in `stats`: `users` (live members),
 `active_last_30d` and `imported_unclaimed` (imported accounts nobody has finished yet).
 
 ## Options
@@ -493,6 +491,7 @@ while the row went on, and info explains a decision.
 | `invalid_username` | warning | created | The `username` is not a valid handle (3 to 30 of `a-z 0-9 - _`), or is a Silicon id (`si:…`). Another id is assigned. | Fix it if the id matters. |
 | `reserved_username` | warning | created | The `username` is a reserved word (`admin`, `support`, `root`, …). Another id is assigned. | Pick another username. |
 | `identifiers_not_attached` | info | created | The new account carries only the row's first address; the others stay in your imported data. | Nothing; the Carbon can add them later. |
+| `external_id_released` | info | created, matched, updated | The `external_id` belonged to a member whose account is deleted. This row's account has it now. | Nothing. |
 | `external_id_differs` | warning | matched | The account is already your member with another `external_id`; yours was kept. | Import with `update_existing=true` to replace it. |
 | `invalid_email` | warning | any | An email is not valid ("it has no '@'", "'x' is not allowed in the domain", …). It was left out. At most 5 such messages per row, then one "…and N more". | Fix the address. |
 | `invalid_phone` | warning | any | A phone number is not valid, or has no country code and no `default_country` (the message says which country it was read with). It was left out. | Write it as `+<country code>…`, or set `default_country`. |
@@ -546,8 +545,9 @@ These answers come back before a job exists, so nothing was imported. Errors hav
 | status | code | why | fix |
 |---|---|---|---|
 | 400 | `invalid_content_type` | The body is not `text/csv` (or another CSV type) or `application/json`. | Set the `Content-Type`. |
-| 400 | `invalid_query` | A query parameter is not an option, has a bad value (`dry_run=maybe`, `default_country=USA`), or is given twice. | Use `default_country`, `ignore_unknown_columns`, `dry_run`, `update_existing`. |
+| 400 | `invalid_query` | A query parameter is not an option, has a bad value (`dry_run=maybe`, `default_country=USA`), or is given twice with different values. | Use `default_country`, `ignore_unknown_columns`, `dry_run`, `update_existing`. |
 | 400 | `invalid_json` | The JSON body doesn't parse. | Send valid UTF-8 JSON. |
+| 408 | `import_upload_too_slow` | The body averaged less than 32 KB/s after its first 10 seconds. Nothing was imported. | Send it again from a faster connection, or split the file. |
 | 413 | `payload_too_large` | More than 50 MB. | Split the file. |
 | 422 | `unknown_columns` | Columns outside the list (`details.unknown_columns`, `details.allowed_columns`). | Remove them, or `ignore_unknown_columns=true`. |
 | 422 | `duplicate_columns` | The same column twice (case-insensitive; `name` = `display_name`), in the CSV header or in one JSON row. | Keep one; put more addresses in `emails` / `phones`. |
@@ -597,21 +597,21 @@ const rows = [
 ];
 
 // Start the job (a retry with the same key gets the same job back).
-const { job } = await call("POST", `/apps/${appId}/imports`,
+const { job } = await call("POST", `/v1/apps/${appId}/imports`,
   { rows, options: { default_country: "US", dry_run: true } }, "users-batch-1-dry");
 
 // Poll until it finishes.
 let current = job;
 while (current.status === "queued" || current.status === "running") {
   await new Promise((r) => setTimeout(r, 1000));
-  ({ job: current } = await call("GET", `/apps/${appId}/imports/${job.id}`));
+  ({ job: current } = await call("GET", `/v1/apps/${appId}/imports/${job.id}`));
 }
 console.log(current.status, current.counts);
 
 // Every row, in file order.
 let cursor: string | null = null;
 do {
-  const page = await call("GET", `/apps/${appId}/imports/${job.id}/rows?limit=200${cursor ? `&cursor=${cursor}` : ""}`);
+  const page = await call("GET", `/v1/apps/${appId}/imports/${job.id}/rows?limit=200${cursor ? `&cursor=${cursor}` : ""}`);
   for (const row of page.items) {
     console.log(row.row_number, row.outcome, row.id ?? "", row.messages.map((m: any) => `${m.level} ${m.code}`).join(", "));
   }

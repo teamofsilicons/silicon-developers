@@ -22,7 +22,7 @@ For a walkthrough, start with [Add sign-in to your app](../../start/add-sign-in.
 Here your server exchanges the code that came back to your redirect URI:
 
 ```sh
-curl -s -X POST "$SILICON_ACCOUNTS_BACKEND_URL/oauth/token" -u "$APP_ID:$APP_SECRET" \
+curl -s -X POST "$SILICON_ACCOUNTS_BACKEND_URL/v1/oauth/token" -u "$APP_ID:$APP_SECRET" \
   -d grant_type=authorization_code \
   -d code="$CODE" \
   --data-urlencode redirect_uri="http://127.0.0.1:8593/briefcase/callback" \
@@ -62,7 +62,7 @@ is for showing, and it can change.
 
 Our hosted sign-in page, on the account site. Send the browser here and it comes back to your
 `redirect_uri`. This is a page, not a JSON endpoint: the page checks your request with
-`POST /flows` ([Hosted sign-in](sign-in.md)).
+`POST /v1/flows` ([Hosted sign-in](sign-in.md)).
 
 | Parameter | Required | Meaning |
 |---|---|---|
@@ -126,12 +126,12 @@ curl -s "$SILICON_ACCOUNTS_URL/.well-known/openid-configuration"
 {
   "issuer": "https://accounts.teamofsilicons.com",
   "authorization_endpoint": "https://accounts.teamofsilicons.com/authorize",
-  "token_endpoint": "https://backend.accounts.teamofsilicons.com/oauth/token",
-  "userinfo_endpoint": "https://backend.accounts.teamofsilicons.com/userinfo",
+  "token_endpoint": "https://backend.accounts.teamofsilicons.com/v1/oauth/token",
+  "userinfo_endpoint": "https://backend.accounts.teamofsilicons.com/v1/userinfo",
   "jwks_uri": "https://backend.accounts.teamofsilicons.com/.well-known/jwks.json",
-  "revocation_endpoint": "https://backend.accounts.teamofsilicons.com/oauth/revoke",
-  "introspection_endpoint": "https://backend.accounts.teamofsilicons.com/oauth/introspect",
-  "device_authorization_endpoint": "https://backend.accounts.teamofsilicons.com/device/authorize",
+  "revocation_endpoint": "https://backend.accounts.teamofsilicons.com/v1/oauth/revoke",
+  "introspection_endpoint": "https://backend.accounts.teamofsilicons.com/v1/oauth/introspect",
+  "device_authorization_endpoint": "https://backend.accounts.teamofsilicons.com/v1/device/authorize",
   "service_documentation": "https://developers.teamofsilicons.com/docs/accounts",
   "response_types_supported": ["code"],
   "response_modes_supported": ["query"],
@@ -180,6 +180,11 @@ Microsoft Entra, because those services don't accept EdDSA. `id_token_signing_al
 lists both for the same reason. We make the RSA key ourselves the first time the service starts
 and keep it encrypted, so every server signs with the same one.
 
+When we change the Ed25519 key, the list holds the old and the new one for a while. The one that
+signs now comes first. Skip keys of a kind you don't know: later we may add others here.
+
+An access token's header also has a `seal`, which only we can check. Ignore it, as JWT libraries do.
+
 ```json
 {
   "keys": [
@@ -211,7 +216,7 @@ skip keys marked any other way. `spiffe_sequence` grows when the key changes, an
 `spiffe_refresh_hint` is how many seconds a reader should wait before fetching it again. If the
 key can't be read, the answer is an error, never an empty bundle.
 
-## `POST /oauth/token`
+## `POST /v1/oauth/token`
 
 One endpoint for every grant. Send the body as `application/x-www-form-urlencoded` (or a JSON
 object of strings). Responses are `Cache-Control: no-store`, and errors come as RFC 6749 bodies.
@@ -229,10 +234,10 @@ Two first-party clients send no secret:
 - `client_id=developer` is the developer platform (developers.teamofsilicons.com, whose server
   holds the tokens). It may only use `authorization_code` with PKCE `S256` (a missing challenge
   or `plain` is `invalid_grant`, and the code is burnt), `refresh_token` for its own tokens, and
-  `/oauth/revoke`. Other grants are `unauthorized_client`, and introspection is
+  `/v1/oauth/revoke`. Other grants are `unauthorized_client`, and introspection is
   `invalid_client`. Its tokens have `aud: "developer"` and act for their Carbon only on
-  `GET /me`, `GET /session`, `GET /me/owned-apps` and the author routes under
-  `/apps/{app_id}/…`. Anywhere else they get 401 `token_wrong_audience`.
+  `GET /v1/me`, `GET /v1/session`, `GET /v1/me/owned-apps`, `GET /v1/me/app-verifications` and the author routes under
+  `/v1/apps/{app_id}/…`. Anywhere else they get 401 `token_wrong_audience`.
 
 ### `grant_type=authorization_code`
 
@@ -265,7 +270,7 @@ from sign-in at most, and a sign-in that started from a CI job's outside token e
 job's sign-in); sign in again.`
 
 ```sh
-curl -s -X POST "$SILICON_ACCOUNTS_BACKEND_URL/oauth/token" -u "$APP_ID:$APP_SECRET" \
+curl -s -X POST "$SILICON_ACCOUNTS_BACKEND_URL/v1/oauth/token" -u "$APP_ID:$APP_SECRET" \
   -H "Idempotency-Key: $SAVED_REFRESH_OPERATION_KEY" \
   -d grant_type=refresh_token -d refresh_token="$REFRESH_TOKEN"
 ```
@@ -322,7 +327,7 @@ and `refresh_app_public_client_with_key` (apps with public sign-in enabled).
 ### `grant_type=urn:silicon:params:oauth:grant-type:slt`
 
 This is how a Silicon signs into your app. It asks us for a short-lived token for your app
-(`POST /me/short-lived-tokens`, or `silicon-accounts login --app <app_id>`), hands it to you,
+(`POST /v1/me/short-lived-tokens`, or `silicon-accounts login --app <app_id>`), hands it to you,
 and you exchange it here. The alias `grant_type=slt` works too.
 
 | Parameter | |
@@ -334,7 +339,7 @@ token from its own command-line or desktop tool with `client_id` alone and no se
 ([public clients](#public-clients)). Every other app needs the secret (`unauthorized_client`).
 
 ```sh
-curl -s -X POST "$SILICON_ACCOUNTS_BACKEND_URL/oauth/token" -u "$APP_ID:$APP_SECRET" \
+curl -s -X POST "$SILICON_ACCOUNTS_BACKEND_URL/v1/oauth/token" -u "$APP_ID:$APP_SECRET" \
   -d grant_type=urn:silicon:params:oauth:grant-type:slt -d slt="$SLT"
 ```
 
@@ -381,7 +386,7 @@ that turn on `device_flow`). The alias `grant_type=device_code` works too.
 
 | Parameter | |
 |---|---|
-| `device_code` | the `sad_…` code from `POST /device/authorize` |
+| `device_code` | the `sad_…` code from `POST /v1/device/authorize` |
 | `client_id` | `silicon-accounts`, or your `app_id` (your secret is optional: HTTP Basic works too) |
 
 Poll every `interval` seconds (5). What you get back:
@@ -400,7 +405,7 @@ app. A code whose Carbon removed your app's access after approving is `invalid_g
 that hasn't turned on `device_flow` gets `unauthorized_client`.
 
 ```sh
-curl -s -X POST "$SILICON_ACCOUNTS_BACKEND_URL/oauth/token" \
+curl -s -X POST "$SILICON_ACCOUNTS_BACKEND_URL/v1/oauth/token" \
   -d grant_type=urn:ietf:params:oauth:grant-type:device_code \
   -d device_code="$DEVICE_CODE" -d client_id=silicon-accounts
 ```
@@ -416,14 +421,14 @@ curl -s -X POST "$SILICON_ACCOUNTS_BACKEND_URL/oauth/token" \
 
 A Silicon signing in with a key (RFC 7523). `assertion` is a JWT signed with one of its
 [registered keys](silicons.md#silicon-keys), and `client_id` is `silicon-accounts`. The answer is
-the same first-party token response as `POST /silicons/login`. Any other client gets
+the same first-party token response as `POST /v1/silicons/login`. Any other client gets
 `unauthorized_client`, and a bad assertion is `invalid_grant` with the reason. It shares
-`POST /silicons/login`'s limit: 60 Silicon sign-in attempts per minute from one address across
+`POST /v1/silicons/login`'s limit: 60 Silicon sign-in attempts per minute from one address across
 both. Every attempt counts, before the client or the assertion is checked, so moving between the
 two endpoints buys no extra attempts. Over the limit:
 
 ```sh
-curl -s -X POST "$SILICON_ACCOUNTS_BACKEND_URL/oauth/token" \
+curl -s -X POST "$SILICON_ACCOUNTS_BACKEND_URL/v1/oauth/token" \
   -d grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer \
   -d assertion="$ASSERTION" -d client_id=silicon-accounts
 ```
@@ -450,7 +455,7 @@ RFC 8693 token exchange, the way cloud providers take a CI job's token too.
 | `client_id` | `silicon-accounts`, or leave it out |
 
 ```sh
-curl -s -X POST "$SILICON_ACCOUNTS_BACKEND_URL/oauth/token" \
+curl -s -X POST "$SILICON_ACCOUNTS_BACKEND_URL/v1/oauth/token" \
   -d grant_type=urn:ietf:params:oauth:grant-type:token-exchange \
   -d subject_token="$CI_TOKEN" \
   -d subject_token_type=urn:ietf:params:oauth:token-type:jwt \
@@ -516,6 +521,7 @@ per minute from one address, then 429 `rate_limited` with `Retry-After`.
 | `access_token` | an EdDSA (Ed25519) JWT, valid `expires_in` seconds (1800 at most) |
 | `token_type` | `Bearer` |
 | `expires_in` | 1800, or less when the sign-in ends sooner (an access token never outlives its sign-in) |
+| `access_token_expires_at` | when the access token expires |
 | `refresh_token` | `sar_…`, rotates on every refresh |
 | `refresh_token_expires_at` | when the sign-in ends at the latest (900 days after it started; sooner for a Silicon's sign-in from CI, and for an app sign-in made from a short-lived token that CI sign-in minted) |
 | `scope` | the granted scopes, space-separated |
@@ -545,8 +551,8 @@ The access token's claims (first-party tokens have `aud: "silicon-accounts"`):
 `sub` is the account uuid, `id` the c:id or si:id at the time the token was issued, `mid` the
 membership id and `fid` the token family (the sign-in). To check a token yourself, verify the
 signature against the JWKS, check `exp` and `nbf`, and check that `aud` equals your app id. A
-local check can't see a revocation, so call [introspection](#post-v1oauthintrospect) when you
-need to know about a sign-out at once.
+local check can't see a revocation; [introspection](#post-v1oauthintrospect) and the
+[sign-out feed](#hear-about-sign-outs) tell you about it.
 
 The `id_token`'s claims (header `{"alg":"EdDSA","kid":"…"}`):
 
@@ -584,14 +590,14 @@ appear with the `phone` and `dob` scopes. A refresh returns a fresh `id_token` t
 | 400 | `invalid_scope` | a refresh asked for a scope that wasn't granted, or an unknown scope |
 | 400 | `authorization_pending`, `slow_down`, `access_denied`, `expired_token` | device-code polling (above) |
 | 413 | `invalid_request` | the body is over 64 KB |
-| 429 | `rate_limited` | `grant_type=urn:ietf:params:oauth:grant-type:token-exchange`: more than 60 of them per minute from one address; `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer`: more than 60 Silicon sign-in attempts per minute from one address, counted together with `POST /silicons/login` (`Retry-After` either way). Code, SLT, refresh and device-code exchanges have no per-address limit here. |
+| 429 | `rate_limited` | `grant_type=urn:ietf:params:oauth:grant-type:token-exchange`: more than 60 of them per minute from one address; `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer`: more than 60 Silicon sign-in attempts per minute from one address, counted together with `POST /v1/silicons/login` (`Retry-After` either way). Code, SLT, refresh and device-code exchanges have no per-address limit here. |
 | 500 | `server_error` | a fault on our side (the description carries the request id) |
 | 503 | `temporarily_unavailable` | the request ran past its 30-second budget |
 
 `error_description` always says exactly which of the reasons applied. [Errors](../errors.md#oauth-errors)
 lists them all.
 
-## `POST /oauth/revoke`
+## `POST /v1/oauth/revoke`
 
 Ends the sign-in behind a refresh token or an access token (RFC 7009): we revoke the whole token
 family. Authenticate the same way as at the token endpoint; the first-party public client can
@@ -599,7 +605,7 @@ revoke first-party tokens only. An access token is accepted even after it expire
 `token_type_hint` is accepted and ignored, because the token's own form says what it is.
 
 ```sh
-curl -s -X POST "$SILICON_ACCOUNTS_BACKEND_URL/oauth/revoke" -u "$APP_ID:$APP_SECRET" -d token="$REFRESH_TOKEN"
+curl -s -X POST "$SILICON_ACCOUNTS_BACKEND_URL/v1/oauth/revoke" -u "$APP_ID:$APP_SECRET" -d token="$REFRESH_TOKEN"
 ```
 
 ```json
@@ -618,14 +624,14 @@ malformed or another app's) gets a 200 too, so nobody can use the endpoint to pr
 
 Revoking an app's sign-in sends that app `membership.signed_out` with reason `app_revoked`.
 
-## `POST /oauth/introspect`
+## `POST /v1/oauth/introspect`
 
 Is this token of yours live right now (RFC 7662)? This needs your app's own credentials; the
 public client gets 401 `invalid_client`. We only ever report the calling app's own tokens as
 active.
 
 ```sh
-curl -s -X POST "$SILICON_ACCOUNTS_BACKEND_URL/oauth/introspect" -u "$APP_ID:$APP_SECRET" -d token="$ACCESS_TOKEN"
+curl -s -X POST "$SILICON_ACCOUNTS_BACKEND_URL/v1/oauth/introspect" -u "$APP_ID:$APP_SECRET" -d token="$ACCESS_TOKEN"
 ```
 
 ```json
@@ -651,14 +657,52 @@ curl -s -X POST "$SILICON_ACCOUNTS_BACKEND_URL/oauth/introspect" -u "$APP_ID:$AP
 An active refresh token reports `token_type: "refresh_token"`, with the session's end as `exp`. A
 token that is expired, revoked, unknown or another app's returns exactly `{"active": false}`.
 
-## `GET` / `POST /userinfo`
+Don't ask on every request your app receives. Ask once per token, remember the answer, and let us
+tell you when it stops being true. In Rust, use
+[`TokenChecker`](../rust-client.md#check-the-token-of-every-request), which does both.
+
+### Hear about sign-outs
+
+Every running copy of your app opens
+[`GET /v1/events/stream?feed=sign_outs`](webhooks.md#event-stream) with a `receiver` name of its own.
+We push an event as soon as a sign-in ends:
+
+```text
+event: signed_out
+data: {"account_uuid":"4143123f-b494-481c-adbf-c14b14cfccc0"}
+id: 81
+```
+
+It means that any token of this account at your app may have ended: a sign-out, removed access, a
+rotated STK, an archived or deleted account, a changed organization rule. Now and then the account
+turns out to be still signed in. Forget what you remember about it, then
+[acknowledge the event](webhooks.md#post-v1eventsack). With these rules an answer is safe to
+remember:
+
+1. While the stream is open and `ready` arrived, an active answer is good until the token's `exp`,
+   or until `signed_out` names its account.
+2. When the stream breaks, an answer that was good until then stays good for 3 minutes after the last
+   thing you received on it, heartbeats included. That way a restart on our side doesn't make you ask
+   about everybody again. An answer you get while there is no stream is good for 3 minutes after you
+   asked. Once the stream is `ready` again you heard everything you missed, so rule 1 applies again,
+   to older answers too.
+3. After a `reset` you may have missed something: for answers from before it, rule 2 goes on.
+4. If `signed_out` arrives while you are waiting for an answer about that account, don't remember
+   that answer. We may have written it before the sign-out.
+5. Before something that can't be undone, such as moving money, always introspect.
+
+A sign-out then reaches your app normally within a second, and at most 3 minutes later when the
+connection is broken. The feed doesn't say when a refresh token was exchanged for the next one, or
+when a token simply expired.
+
+## `GET` / `POST /v1/userinfo`
 
 The account behind an access token, as the token's app may see it, plus the OIDC claim names.
 Send `Authorization: Bearer <access token>`. With POST you can send a form field `access_token`
 instead, never both. Any audience works, first-party tokens included.
 
 ```sh
-curl -s "$SILICON_ACCOUNTS_BACKEND_URL/userinfo" -H "Authorization: Bearer $ACCESS_TOKEN"
+curl -s "$SILICON_ACCOUNTS_BACKEND_URL/v1/userinfo" -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
 ```json
@@ -701,7 +745,7 @@ access), `membership_inactive`, `app_disabled`.
 }
 ```
 
-## `POST /device/authorize`
+## `POST /v1/device/authorize`
 
 Starts a device sign-in (RFC 8628) for the `silicon-accounts` CLI, or for your app's own tool.
 Public. The body (JSON or form) is optional:
@@ -713,7 +757,7 @@ Public. The body (JSON or form) is optional:
 At most 60 per IP per 10 minutes. Errors use the API error shape.
 
 ```sh
-curl -s -X POST "$SILICON_ACCOUNTS_BACKEND_URL/device/authorize" \
+curl -s -X POST "$SILICON_ACCOUNTS_BACKEND_URL/v1/device/authorize" \
   -H 'Content-Type: application/json' -d '{"client_label":"silicon-accounts CLI on build box"}'
 ```
 
@@ -730,7 +774,7 @@ curl -s -X POST "$SILICON_ACCOUNTS_BACKEND_URL/device/authorize" \
 ```
 
 Show the Carbon `user_code` and `verification_uri`. They approve on the account site
-(`/device/{user_code}/approve`, see [Hosted sign-in](sign-in.md#device-approval)) while you
+(`/v1/device/{user_code}/approve`, see [Hosted sign-in](sign-in.md#device-approval)) while you
 poll the token endpoint with the device-code grant. User codes use `A-Z` without `I`, `L` and
 `O`, plus `2-9`, and we match typed codes ignoring spaces, dashes and case.
 
@@ -764,7 +808,7 @@ description lists what your public client may use: `refresh_token`, the device-c
 `device_flow` on, and `authorization_code` with PKCE S256 and the SLT grant with `public_client` on.
 In Rust, `AccountsClient::exchange_slt_public_client(app_id, slt)` exchanges an SLT this way.
 
-`POST /oauth/revoke` accepts it too, for the app's own tokens. Introspection always needs the
+`POST /v1/oauth/revoke` accepts it too, for the app's own tokens. Introspection always needs the
 secret (`invalid_client`). Loopback redirect
 URIs (`http://127.0.0.1/…`, `http://[::1]/…`, `http://localhost/…`) match on any port, as RFC 8252
 asks.

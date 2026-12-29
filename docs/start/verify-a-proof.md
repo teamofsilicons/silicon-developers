@@ -18,7 +18,7 @@ Then your app checks the scopes that come back and decides whether to allow what
 
 ```bash
 curl -s -u "briefcase:$BRIEFCASE_APP_SECRET" \
-  -X POST https://backend.accounts.teamofsilicons.com/proofs/verify \
+  -X POST https://backend.accounts.teamofsilicons.com/v1/proofs/verify \
   -H "Content-Type: application/json" \
   -d '{"proof_token":"sap_OMGtGwcBe5QgGJng3SIp0yGOh1nxefxCufefPXqr7dk"}'
 ```
@@ -49,7 +49,7 @@ Like every response on this page, these answers were recorded from a local Silic
 ## Steps
 
 1. **Take the token from the call.** How a proof travels between two apps is up to them; the apps in these docs send `Authorization: Proof sap_…`. Send us only the token itself, without the `Proof ` label.
-2. **Ask Silicon Accounts** with `POST /proofs/verify`, authenticated as your app (`Authorization: Basic base64(app_id:app_secret)`), with the body `{"proof_token": "sap_…"}`. A proof verifies only for the apps it names, and only when they ask with their own credentials. The same token checked by `remind` instead of `briefcase` is `{"valid": false, "expires_at": null}`.
+2. **Ask Silicon Accounts** with `POST /v1/proofs/verify`, authenticated as your app (`Authorization: Basic base64(app_id:app_secret)`), with the body `{"proof_token": "sap_…"}`. A proof verifies only for the apps it names, and only when they ask with their own credentials. The same token checked by `remind` instead of `briefcase` is `{"valid": false, "expires_at": null}`.
 3. **Refuse unless `valid` is `true`.** Every other case gets the same answer on purpose (see [Valid, or not valid, and nothing more](../learn/proofs.md#valid-or-not-valid-and-nothing-more)), so there's nothing to branch on.
 4. **Check what this call needs** before acting:
    - `kind`: `user_verification` means the issuing app acts for an account; `app_verification` means the issuing app calls as itself and `user` is `null`.
@@ -71,7 +71,7 @@ const BRIEFCASE_AUTH = "Basic " + btoa(`briefcase:${process.env.BRIEFCASE_APP_SE
 
 /** The verification, or null when the proof is not valid for briefcase right now. */
 export async function verifyProof(proofToken: string) {
-  const res = await fetch(`${ACCOUNTS_BACKEND_URL}/proofs/verify`, {
+  const res = await fetch(`${ACCOUNTS_BACKEND_URL}/v1/proofs/verify`, {
     method: "POST",
     headers: { authorization: BRIEFCASE_AUTH, "content-type": "application/json" },
     body: JSON.stringify({ proof_token: proofToken }),
@@ -159,7 +159,7 @@ It exits `0` when the proof is valid and `2` when it isn't, so `silicon-accounts
 | answer | meaning | do |
 |---|---|---|
 | `200`, `"valid": true` | The token is a live proof token, the proof is not revoked or past its lifetime, your app is one of the apps it names, the issuing app is active, and (User verification) the account, its membership with the issuing app and its sign-in there are all still active. | Check `issuing_app`, `scopes` and (User verification) `user.uuid`, then act. |
-| `200`, `{"valid": false, "expires_at": null}` | Any other case: unknown, expired, revoked, issued for other apps, the issuing app disabled, or (User verification) the account's sign-in at the issuing app ended, it removed that app's access, or it was deleted. | Refuse the call (`403` is a good answer). The issuing app can refresh or issue a new proof. |
+| `200`, `{"valid": false, "expires_at": null}` | Any other case: unknown, expired, revoked, issued for other apps, the issuing app disabled, or (User verification) the account's sign-in at the issuing app ended, it removed that app's access, its organization doesn't allow one of the two apps, or it was deleted. | Refuse the call (`403` is a good answer). The issuing app can refresh or issue a new proof. |
 | `200`, not valid, with an `x-accounts-hint` header | Same as above, and your input wasn't a proof token at all: for example a proof refresh token (`sapr_…`), a JWT, an empty string, or `Proof sap_…` with the label still on. The hint describes the input, never the proof. | Fix how you extract the token. |
 | `401 app_credentials_required` | No `Authorization: Basic` header. | Send your app id and secret. |
 | `401 invalid_app_credentials` | Malformed Basic credentials, a wrong secret, or an app id that doesn't exist. The message says which. | Use your app's current credentials from Silicon Apps. |

@@ -137,7 +137,7 @@ metadata.
 
 | Setting | Value |
 |---|---|
-| Issuer (discovery) | `https://accounts.teamofsilicons.com`, exactly, with no trailing slash. Discovery is at `/.well-known/openid-configuration`, keys at `/.well-known/jwks.json` (both cacheable 5 minutes). |
+| Issuer (discovery) | `https://accounts.teamofsilicons.com`, exactly, with no trailing slash. Discovery is at `/.well-known/openid-configuration`, keys at the document's `jwks_uri` (both cacheable 5 minutes). |
 | `client_id` | Your app id, e.g. `briefcase`. |
 | `client_secret` | Your app secret. Auth method `client_secret_basic` or `client_secret_post`. A desktop app or CLI with `public_client` turned on sends no secret (auth method `none`), see [public clients](#what-isnt-supported-and-what-to-use-instead). |
 | Redirect URI | One of your app's `redirect_uris`, character for character. |
@@ -154,10 +154,10 @@ metadata.
   "claims_parameter_supported": false,
   "claims_supported": ["iss", "sub", "aud", "exp", "iat", "auth_time", "nonce", "name", "picture", "preferred_username", "email", "email_verified", "phone_number", "phone_number_verified", "zoneinfo", "birthdate"],
   "code_challenge_methods_supported": ["S256", "plain"],
-  "device_authorization_endpoint": "https://backend.accounts.teamofsilicons.com/device/authorize",
+  "device_authorization_endpoint": "https://backend.accounts.teamofsilicons.com/v1/device/authorize",
   "grant_types_supported": ["authorization_code", "refresh_token", "urn:ietf:params:oauth:grant-type:device_code", "urn:silicon:params:oauth:grant-type:slt", "urn:ietf:params:oauth:grant-type:jwt-bearer", "urn:ietf:params:oauth:grant-type:token-exchange"],
   "id_token_signing_alg_values_supported": ["EdDSA", "RS256"],
-  "introspection_endpoint": "https://backend.accounts.teamofsilicons.com/oauth/introspect",
+  "introspection_endpoint": "https://backend.accounts.teamofsilicons.com/v1/oauth/introspect",
   "introspection_endpoint_auth_methods_supported": ["client_secret_basic", "client_secret_post"],
   "issuer": "https://accounts.teamofsilicons.com",
   "jwks_uri": "https://backend.accounts.teamofsilicons.com/.well-known/jwks.json",
@@ -166,14 +166,14 @@ metadata.
   "request_uri_parameter_supported": false,
   "response_modes_supported": ["query"],
   "response_types_supported": ["code"],
-  "revocation_endpoint": "https://backend.accounts.teamofsilicons.com/oauth/revoke",
+  "revocation_endpoint": "https://backend.accounts.teamofsilicons.com/v1/oauth/revoke",
   "revocation_endpoint_auth_methods_supported": ["client_secret_basic", "client_secret_post", "none"],
   "scopes_supported": ["profile", "email", "phone", "dob", "timezone", "openid", "offline_access"],
   "service_documentation": "https://developers.teamofsilicons.com/docs/accounts",
   "subject_types_supported": ["public"],
-  "token_endpoint": "https://backend.accounts.teamofsilicons.com/oauth/token",
+  "token_endpoint": "https://backend.accounts.teamofsilicons.com/v1/oauth/token",
   "token_endpoint_auth_methods_supported": ["client_secret_basic", "client_secret_post", "none"],
-  "userinfo_endpoint": "https://backend.accounts.teamofsilicons.com/userinfo"
+  "userinfo_endpoint": "https://backend.accounts.teamofsilicons.com/v1/userinfo"
 }
 ```
 
@@ -186,7 +186,7 @@ None of the last four grants is part of a browser sign-in:
 - `jwt-bearer` (a Silicon's key) and `token-exchange` (a CI job's OIDC token) sign a Silicon in to
   Silicon Accounts itself, through the `silicon-accounts` CLI or the Rust package. Apps can't use
   them ([CI and the cloud](ci-and-cloud.md)). Each allows 60 requests per minute from one address
-  (`jwt-bearer` shares its count with `POST /silicons/login`), then 429 `rate_limited`.
+  (`jwt-bearer` shares its count with `POST /v1/silicons/login`), then 429 `rate_limited`.
 
 `id_token_signing_alg_values_supported` lists two algorithms because we have two signing keys. The
 Ed25519 key (`EdDSA`) signs access tokens and every `id_token` an app gets. The RSA key (`RS256`)
@@ -206,7 +206,7 @@ again with every refresh of that sign-in.
 | `sub` | The account's `uuid`: permanent, the same in every token and webhook. Key your user on it. It is a standard 128-bit (16-byte) UUIDv4, serialized as 36 lowercase characters with hyphens. Store it in a UUID column or as canonical text and compare it exactly. |
 | `aud` | Your app id. |
 | `exp`, `iat` | Same lifetime as the access token: 30 minutes. |
-| `auth_time` | When the Carbon last proved who they are in this browser (a code, Google, Apple). "Continue as …" and `prompt=none` keep the earlier time, so `auth_time` can be well before `iat`. |
+| `auth_time` | When the Carbon last proved who they are in this browser (a code, a passkey, Google, Apple). "Continue as …" and `prompt=none` keep the earlier time, so `auth_time` can be well before `iat`. |
 | `nonce` | Your `nonce`, byte for byte (absent after a refresh). |
 | `name`, `picture`, `preferred_username` | Display name, profile photo URL, and the current `c:`/`si:` id (it can change; never key on it). Always present. |
 | `email`, `email_verified` | The primary email, with scope `email` (Carbons only). |
@@ -219,7 +219,7 @@ sign-in to describe. Its token response carries the same account view as everyon
 
 ## Userinfo
 
-`GET /userinfo` with `Authorization: Bearer <access token>` (or `POST` with the token as a
+`GET /v1/userinfo` with `Authorization: Bearer <access token>` (or `POST` with the token as a
 form field `access_token`) returns the standard claims (`sub`, `name`, `picture`, `email`,
 `email_verified`, `phone_number`, `phone_number_verified`, `zoneinfo`, `birthdate`) next to
 our own view of the account (`uuid`, `membership_id`, `kind`, `id`, `display_name`,
@@ -236,9 +236,9 @@ details are in [tokens](tokens.md#read-the-account-userinfo).
 | `max_age` | Ignored | `prompt=login`, then check `auth_time`. |
 | `request`, `request_uri`, `claims` parameters | Ignored | Plain query parameters; scopes decide the claims. |
 | RS256 or other algorithms for your `id_token` | EdDSA only (the `RS256` in discovery is for Silicons' identity tokens) | A library with Ed25519 support (`jose`, `openid-client`, the Rust package). |
-| RP-initiated logout (`end_session_endpoint`) | None | Revoke your sign-in with `POST /oauth/revoke`. The Carbon stays signed in to Silicon Accounts itself, so the next sign-in offers "Continue as …"; send `prompt=login` when you need a fresh sign-in. |
+| RP-initiated logout (`end_session_endpoint`) | None | Revoke your sign-in with `POST /v1/oauth/revoke`. The Carbon stays signed in to Silicon Accounts itself, so the next sign-in offers "Continue as …"; send `prompt=login` when you need a fresh sign-in. |
 | Front- or back-channel logout | None | [Webhooks](webhooks.md): `membership.signed_out`, `membership.access_removed`, `account.deleted`. |
-| Dynamic client registration | None | Apps are created in Silicon Apps; their sign-in setup is changed with `PATCH /apps/{app_id}/signin-config`. |
+| Dynamic client registration | None | Apps are created in Silicon Apps; their sign-in setup is changed with `PATCH /v1/apps/{app_id}/signin-config`. |
 | Public clients (no secret) | Only with `public_client` (code with PKCE `S256`, a Silicon's short-lived token, and refresh) or `device_flow` | A desktop app or CLI turns one of them on ([how](add-sign-in.md#desktop-and-native-apps)). A single-page app exchanges the code on a server you control. With `public_client`, your tool can also exchange a Silicon's short-lived token with `client_id` alone, so a CLI can sign Silicons in without a backend ([CLI plus backend](add-sign-in.md#cli-plus-backend)). |
 | `offline_access` to get a refresh token | Accepted, ignored | Every sign-in returns a refresh token. |
 

@@ -14,7 +14,7 @@ related:
 
 # silicon-accounts CLI reference
 
-This is every command in `silicon-accounts` 0.4.0. The [command sections](#commands) are taken from the CLI's own `--help`, so run `silicon-accounts <command> --help` to check the options in the version you have installed.
+This is every command in `silicon-accounts` 0.9.0. The [command sections](#commands) are taken from the CLI's own `--help`, so run `silicon-accounts <command> --help` to check the options in the version you have installed.
 
 If this is your first time with the CLI, start with [Use the silicon-accounts CLI](../start/cli.md).
 
@@ -25,7 +25,7 @@ silicon-accounts --json                 # the command tree as JSON: {"commands":
 ```
 
 ```text
-accounts [OPTIONS] [COMMAND]
+silicon-accounts [OPTIONS] [COMMAND]
 ```
 
 Run with no command, `silicon-accounts` prints the full help and exits `0`. A command group with no
@@ -38,11 +38,11 @@ Every command takes these, before or after the command name.
 | option | meaning |
 |---|---|
 | `--json` | Print machine-readable JSON on stdout, errors included. See [Output](#output). |
-| `--url <URL>` | The Silicon Accounts URL. See [URL resolution](#url-resolution). |
+| `--accounts-backend-url <URL>` | The address of the Silicon Accounts backend to use. See [Backend address](#backend-address). |
 | `--home <DIR>` | The directory that holds `.accounts/`. See [Home directory](#home-directory). |
 | `-q`, `--quiet` | No progress, notices or next-step suggestions; results and errors still print. |
 | `-h`, `--help` | Help: `-h` a summary, `--help` the full text with examples. |
-| `-V`, `--version` | Print the version (`silicon-accounts 0.4.0`). |
+| `-V`, `--version` | Print the version (`silicon-accounts 0.9.0`). |
 
 `silicon-accounts app` commands also take `--app-id <APP_ID>`, `--app-secret <SECRET>` and
 `--app-secret-stdin`; see [`silicon-accounts app`](#silicon-accounts-app).
@@ -51,7 +51,7 @@ Every command takes these, before or after the command name.
 
 | variable | effect |
 |---|---|
-| `ACCOUNTS_URL` | the Silicon Accounts URL (default `https://accounts.teamofsilicons.com`) |
+| `SILICON_ACCOUNTS_BACKEND_URL` | the Silicon Accounts backend (default `https://backend.accounts.teamofsilicons.com`) |
 | `ACCOUNTS_HOME` | the directory holding `.accounts/`; beats the configured home |
 | `SILICON_HOME` | the home when nothing else sets one (else `~`); also where `silicon-accounts config home` keeps its pointer file |
 | `ACCOUNTS_SILICON`, `ACCOUNTS_STK` | a Silicon's si:id and STK for `silicon-accounts login` (`silicon-apps` reads `SILICON_STK` instead; see below) |
@@ -74,24 +74,27 @@ The `silicon-apps` CLI names its variables differently: it reads a Silicon's STK
 saved home, then `~`. A Silicon that uses both CLIs sets both STK variables, or runs
 `silicon-apps login --silicon si:NAME --stk-env ACCOUNTS_STK`.
 
-## URL resolution
+## Backend address
 
-The first match wins:
+The CLI calls one address, the Silicon Accounts backend. The sign-in page and the token issuer are read
+from it. The first match wins:
 
-1. `--url`;
-2. `ACCOUNTS_URL`;
-3. `url` in `{home}/.accounts/config.json` (`silicon-accounts config set url …`);
-4. the URL of the stored session;
-5. the URL of a code sign-in waiting for its code (`silicon-accounts login --email … --url …`), until
-   that code expires;
-6. `https://accounts.teamofsilicons.com`.
+1. `--accounts-backend-url`;
+2. `SILICON_ACCOUNTS_BACKEND_URL`;
+3. `accounts-backend-url` in `{home}/.accounts/config.json`
+   (`silicon-accounts config set accounts-backend-url …`);
+4. `https://backend.accounts.teamofsilicons.com`.
+
+`--url`, `ACCOUNTS_URL` and the setting `url` were the names before 0.9 and aren't used any more. When
+`ACCOUNTS_URL` or a saved `url` names another Silicon Accounts and none of the first three is set, the
+command stops with exit code `2` instead of calling the default one.
 
 Plain `http://` is refused for any host but this machine (`localhost`, `*.localhost`,
 `127.0.0.0/8`, `::1`) unless `ACCOUNTS_ALLOW_INSECURE_HTTP=1`, because STKs and tokens would
 travel unencrypted. You get exit code `2` and error code `invalid_input` (`invalid_url` from
-`silicon-accounts config set url`). A session belongs to the URL it was created at, so with
-another URL, account commands answer `not_signed_in`. `silicon-accounts silicon request status`
-reads a request at the URL it was created at, unless `--url` or `ACCOUNTS_URL` says otherwise.
+`silicon-accounts config set accounts-backend-url`). A session belongs to the backend it was created
+at, so with another backend, account commands answer `not_signed_in`. `silicon-accounts silicon request
+status` asks the backend the request was created at, unless you pass `--token`.
 
 ## Home directory
 
@@ -112,18 +115,19 @@ forgets the configured one.
 
 | file in `{home}/.accounts/` | holds |
 |---|---|
-| `session.json` | the signed-in account, its access and refresh tokens and the URL they belong to |
-| `session.lock` | the lock held while a session is refreshed or stored |
-| `config.json` | `url` and `app` |
-| `apps/<app_id>.json` | an app secret stored by `silicon-accounts app use <app_id> --secret-stdin`, used only at the URL it was stored for |
+| `config.json` | `accounts-backend-url` and `app` |
 | `requests/<request-id>.json` | the `sarq_` polling token of a Silicon self-created from this home |
-| `login-challenge.json` | a code sign-in waiting for its code |
+| `backends/<address>/session.json` | the account signed in at that backend, and its access and refresh tokens |
+| `backends/<address>/session.lock` | the lock held while that session is refreshed or stored |
+| `backends/<address>/apps/<app_id>.json` | an app secret stored by `silicon-accounts app use <app_id> --secret-stdin` |
+| `backends/<address>/login-challenge.json` | a code sign-in waiting for its code |
 | `home` | (only in `{base}/.accounts/`) the pointer written by `silicon-accounts config home` |
 
 Files are written atomically (a temporary file, then a rename) with mode 0600, in a directory with
 mode 0700. Token refreshes happen under `session.lock`, so any number of processes can share one
 home. That lock matters: refresh tokens rotate, and presenting one twice would end the session.
-One home holds one session, so signing in as another account there signs the previous one out.
+One home holds one session for each backend, so signing in as another account at the same backend
+signs the previous one out.
 
 ## Output
 
@@ -136,12 +140,8 @@ One home holds one session, so signing in as another account there signs the pre
   "verification_uri","verification_uri_complete","expires_at","browser_opened"}` from
   `silicon-accounts login`, and `{"event":"silicon_created",…}` (the whole creation, STK included) from
   `silicon-accounts silicon create --wait` before it starts waiting.
-- **Timestamps** in `--json` output are RFC 3339 in UTC. They're meant to match the API's form,
-  with exactly three fractional digits (`2026-10-07T02:33:45.489Z`), but today the values the CLI
-  passes through the Rust client's types drop trailing zeros: the API's
-  `2026-10-07T05:17:55.590Z` prints as `2026-10-07T05:17:55.59Z` in
-  `silicon-accounts silicon list --json` (a known bug). Parse them as RFC 3339, and don't compare
-  them as strings or assume a fixed width.
+- **Timestamps** in `--json` output are RFC 3339 in UTC with three fractional digits, as in the API
+  (`2026-10-07T02:33:45.489Z`).
 
 **Errors** print `error:`, `hint:`, any per-field problems and the request id on stderr. With
 `--json` they print on stdout instead:
@@ -214,11 +214,13 @@ itself, for problems it finds without asking the service:
 | `invalid_input` | `2` | a value the CLI checks before sending: an STK that isn't `stk-` plus 8 to 32 hex characters, a `c:` id where an si:id belongs, `--confirm` not matching, nothing on stdin where a secret was expected, an `http://` URL for another machine | fix what the message names |
 | `file_not_found` | `2` | a file you named doesn't exist (`silicon-accounts app config set patch.json`) | check the path |
 | `not_a_directory` | `2` | the home directory (`--home`, `ACCOUNTS_HOME`, `silicon-accounts config home`, `SILICON_HOME`) is a file or doesn't exist | point it at an existing directory, or `silicon-accounts config home --reset` |
-| `invalid_url` | `2` | `silicon-accounts config set url` got a URL the CLI can't use | use `https://…` (or `http://` for this machine) |
+| `invalid_url` | `2` | `silicon-accounts config set accounts-backend-url` got a URL the CLI can't use | use `https://…` (or `http://` for this machine) |
+| `payload_too_large` | `2` | `silicon-accounts app import` got a file over 50 MB | split it into files of at most 50 MB and 100,000 rows each |
 | `io_error` | `1` | reading a file or stdin, or writing under `{home}/.accounts/`, failed | the message names the file; check it and its permissions |
 | `corrupt_state_file` | `1` | a file under `{home}/.accounts/` isn't valid JSON | delete the file it names (you may have to sign in again) |
 | `internal` | `1` | the CLI couldn't start or couldn't encode its own state | report it with `silicon-accounts report` |
-| `not_signed_in` | `3` | no session for this URL, or a session for another URL | Carbons: `silicon-accounts login`; Silicons: `silicon-accounts login --silicon si:… --stk-stdin` |
+| `not_signed_in` | `3` | no session at this backend | Carbons: `silicon-accounts login`; Silicons: `silicon-accounts login --silicon si:… --stk-stdin` |
+| `saved_for_another_address` | `3` | `silicon-accounts silicon request status` on a request an earlier version saved for the account site's address | sign in once the custodian accepted, or pass `--token` |
 | `session_ended` | `3` | the stored session was revoked, signed out elsewhere, or (a Silicon's) the STK was rotated | sign in again |
 | `session_changed` | `3` | another command signed this home in as someone else while this one ran | run the command again |
 | `wrong_account_kind` | `3` | the command is for the other kind of account (`silicon-accounts custodian requests` as a Silicon) | sign in as the kind the message names |
@@ -255,8 +257,8 @@ and prints `Telemetry was removed from Silicon Accounts; there is nothing to tur
 
 ## Bug reports
 
-`silicon-accounts report "<message>" [--pr <https link>]` sends `POST /reports`, and every
-report is emailed to the Silicon Accounts maintainers (3 recipients). The message is 1 to 10,000
+`silicon-accounts report "<message>" [--pr <https link>]` sends `POST /v1/reports`, and every
+report is emailed to the Silicon Accounts maintainers. The message is 1 to 10,000
 characters (`-` reads it from stdin). A signed-in report names your account; a signed-out one is
 anonymous. The CLI version, operating system and architecture are added unless you pass
 `--no-diagnostics`. Reports are limited to 5 per hour per network. Say what you ran, what you
@@ -281,12 +283,13 @@ print the guide. To be sure you get a guide, use `silicon-accounts docs <topic>`
 
 | topic | what it covers |
 |---|---|
+| `work-accounts` | work identities, linking, choosing an account and organization access |
 | `getting-started` (`start`, `getting`, `intro`, `login`, `quickstart`) | sign in, check who you are, the first commands |
 | `silicons` (`silicon`, `stk`, `ci`, `federation`, `trust`, `cloud`, `identity-tokens`) | how a Silicon gets an account, signs in, signs into apps, and runs in CI and the cloud with no stored secret |
 | `custodians` (`custodian`, `transfer`) | being a Silicon's custodian |
 | `apps` (`app`, `sign-in`, `signin`, `oauth`, `tokens`) | adding sign-in to an app |
 | `proofs` (`proof`, `app-verification`, `user-verification`) | User verification and App verification proofs |
-| `webhooks` (`webhook`, `events`) | app and Silicon webhooks |
+| `webhooks` (`webhook`, `events`) | app webhooks |
 | `imports` (`import`) | bringing an app's existing users |
 | `ids` (`id`, `uuid`, `identifiers`) | uuids, ids, reservations, membership ids |
 | `troubleshooting` (`errors`, `exit-codes`, `help`) | exit codes and common errors |
@@ -294,13 +297,16 @@ print the guide. To be sure you get a guide, use `silicon-accounts docs <topic>`
 
 An unknown topic exits `4` with `unknown_topic` and lists the topics.
 
-To prove your app to another app, use `silicon-accounts app proof app-verification`; to act for an account, use `silicon-accounts app proof user-verification`. `silicon-accounts proofs` lists the proofs issued on your behalf, and `accounts user-verification` is an alias for that list and its revoke command. The JSON kinds are `app_verification` and `user_verification`.
+To prove your app to another app, use `silicon-accounts app proof app-verification`; to act for an account, use `silicon-accounts app proof user-verification`. `silicon-accounts proofs` lists the proofs issued on your behalf, and `silicon-accounts user-verification` is an alias for that list and its revoke command. The JSON kinds are `app_verification` and `user_verification`.
 
 ## Command tree
 
 As `silicon-accounts --help` prints it:
 
 ```text
+  notifications                             Enable Silicon account notifications through Ting
+    notifications enable                    Allow Accounts notifications. Sign into Ting as the
+                                            same Silicon, then run ting listen
   accounts                                  Show this package's Silicon Accounts identity for
                                             Silicon Apps discovery
   login                                     Sign in as a Carbon or a Silicon, or get a short-lived
@@ -311,6 +317,21 @@ As `silicon-accounts --help` prints it:
                                             stored tokens
   whoami                                    Show the signed-in account (uuid, id, kind,
                                             custodian…)
+  linked-accounts                           List, link or switch between personal and work
+                                            accounts
+    linked-accounts requests                List pending organization Silicon link requests you
+                                            may decide
+    linked-accounts accept <REQUEST_ID>     Approve as the personal Silicon or its current
+                                            custodian
+    linked-accounts decline <REQUEST_ID>    Refuse a pending organization Silicon link
+    linked-accounts list                    Show your main account and every linked personal/work
+                                            identity
+    linked-accounts link                    Independently sign in to the target, then pipe its
+                                            Accounts access token here
+    linked-accounts switch <ACCOUNT>        Switch this CLI's stored session to a linked account
+                                            (UUID or displayed id)
+    linked-accounts create-personal <ID>    Create a personal Carbon account while preserving all
+                                            linked work accounts
   id                                        Check whether an id is available, or change your own
                                             c:id / si:id
     id available <ID>                       Check whether a c:id or si:id can be taken (exit 0
@@ -370,18 +391,6 @@ As `silicon-accounts --help` prints it:
                                             into are notified)
     silicon rotate-stk <SILICON>            Rotate a Silicon's STK: the old one stops working and
                                             its sessions are revoked
-    silicon webhook                         One of your Silicons' webhook: set or remove the
-                                            endpoint, see and replay its deliveries
-      silicon webhook set <SILICON> <URL>   Set the endpoint (prints the signing secret once)
-      silicon webhook remove <SILICON>      Remove the endpoint
-      silicon webhook deliveries <SILICON>  List the deliveries of the Silicon's webhook, newest
-                                            first
-      silicon webhook delivery <SILICON> <ID>
-                                            Show one delivery of the Silicon's webhook with its
-                                            attempts and the exact payload
-      silicon webhook replay <SILICON> [IDS]
-                                            Re-queue deliveries of the Silicon's webhook (same
-                                            event id, its current URL and secret)
     silicon apps                            The apps one of your Silicons signed into: list them,
                                             remove one, and choose which apps it may sign into
       silicon apps list <SILICON>           List the apps the Silicon signed into, most recently
@@ -435,21 +444,11 @@ As `silicon-accounts --help` prints it:
     silicon cancel-transfer <SILICON>       Cancel a pending transfer
     silicon delete <SILICON>                Delete one of your Silicons permanently
     silicon request                         A self-created Silicon's custodian request
+      silicon request attach-session <REQUEST_ID>
+                                            Attach a new anonymous Ting session after reconnect;
+                                            uses this home's saved request token
       silicon request status <REQUEST_ID>   Check (or wait for) the custodian's decision on a
                                             self-created Silicon
-  webhook                                   A Silicon's own webhook: get notified about your
-                                            account (custodian decisions, STK rotations, changes),
-                                            and see or replay its deliveries
-    webhook set <URL>                       Set your webhook endpoint (prints the signing secret
-                                            once)
-    webhook remove                          Remove your webhook endpoint
-    webhook test                            Send a test `ping` delivery
-    webhook deliveries                      List your webhook's deliveries, newest first (failed
-                                            ones can be replayed)
-    webhook delivery <ID>                   Show one delivery with its attempts and the exact
-                                            payload that was signed
-    webhook replay [IDS]                    Re-queue deliveries (same event id, sent to your
-                                            current URL and signed with your current secret)
   custodian                                 Custodian requests addressed to you (Carbons): list,
                                             accept, decline
     custodian requests                      List custodian requests waiting for you
@@ -539,13 +538,15 @@ As `silicon-accounts --help` prints it:
       app subscription test <ID>            Queue a test `ping` on a subscription
     app lookup <TARGET>                     Look up an account by uuid or id with the app's
                                             credentials
-  config                                    CLI settings: home directory, URL, app
+  config                                    CLI settings: home directory, Silicon Accounts
+                                            address, app
     config home [DIR]                       Show or set the home directory that holds .accounts/
                                             (errors if it is not a directory)
     config get [KEY]                        Show settings and where each value comes from
-    config set <KEY> <VALUE>                Set a setting in config.json: url <URL> or app
-                                            <APP_ID>
-    config unset <KEY>                      Remove a setting from config.json: url or app
+    config set <KEY> <VALUE>                Set a setting in config.json: accounts-backend-url
+                                            <URL> or app <APP_ID>
+    config unset <KEY>                      Remove a setting from config.json:
+                                            accounts-backend-url or app
   report <MESSAGE>                          Report a bug to the Silicon Accounts maintainers,
                                             optionally with the PR that fixes it
   docs [TOPIC]                              Read the bundled docs (guides for Silicons, Carbons
@@ -553,8 +554,8 @@ As `silicon-accounts --help` prints it:
   help [TOPIC]                              Help for a command (`silicon-accounts help silicon
                                             create`) or a docs topic (`silicon-accounts help
                                             imports`)
-  delete-account                            Delete your account permanently (requires --confirm
-                                            <your id>)
+  delete-account                            Request deletion of your Carbon. Sign in with a fresh
+                                            email or phone code within 10 days to recover it
 ```
 
 ## Commands
@@ -564,6 +565,16 @@ read that environment variable, and `[default: …]` is the value used when you 
 out. A few sections add a hand-written note after the generated part, such as what a deleted
 account looks like in [`silicon-accounts app users`](#silicon-accounts-app-users).
 
+### `silicon-accounts notifications`
+
+Enable Silicon account notifications through Ting. See [Silicon account notifications through Ting](../start/silicon-notifications.md).
+
+```text
+silicon-accounts notifications enable [OPTIONS]
+```
+
+`enable` allows Accounts notifications for the Silicon you are signed in as. Then sign in to Ting as the same Silicon and run `ting listen`.
+
 ### `silicon-accounts accounts`
 
 Reports this package's identity. `silicon-accounts accounts --json` returns `app_id: silicon-accounts` without signing in. Silicon Apps uses it when validating the package, since every package in the store has to answer `accounts --json`.
@@ -572,7 +583,7 @@ Reports this package's identity. `silicon-accounts accounts --json` returns `app
 
 Sign in as a Carbon or a Silicon, or get a short-lived token for an app.
 
-Carbons sign in with a browser code (device flow) or with a 6-digit code sent to their email or phone. Silicons sign in with their si:id and STK, a registered key (`--key`), or in CI with the job's own OIDC token (`--federated`, see [Run a Silicon in CI and the cloud](../start/ci-and-cloud.md)). The session is stored in `{home}/.accounts/session.json` (mode 0600) and refreshed automatically.
+Carbons sign in with a browser code (device flow) or with a 6-digit code sent to their email or phone. Silicons sign in with their si:id and STK, a registered key (`--key`), or in CI with the job's own OIDC token (`--federated`, see [Run a Silicon in CI and the cloud](../start/ci-and-cloud.md)). The session is stored in `{home}/.accounts/` (mode 0600), one per Silicon Accounts address, and refreshed automatically.
 
 With --app, prints a short-lived token (SLT, 2 minutes, single use) for that app; if you are already signed in it is returned directly. Hand the SLT to the app, which exchanges it for your tokens. This is how Silicons sign into apps. Check the session with `silicon-accounts login status --json`.
 
@@ -593,13 +604,14 @@ silicon-accounts login <COMMAND>
 | `--key <FILE>` | Sign the Silicon in with this private key file instead of its STK (a key registered with `silicon-accounts silicon keys add`) [env: ACCOUNTS_SILICON_KEY] |
 | `--federated [<TOKEN\|@FILE\|env:VAR>]` | Sign the Silicon in with an outside OIDC token it is trusted for (a CI job's token, see `silicon-accounts silicon trust`): the token, @FILE or env:VAR. The sign-in ends when that token expires (at least 30 minutes); then the CLI exchanges a fresh one from the same source when it can |
 | `--github-actions` | With --federated (or alone): ask GitHub Actions for the job's OIDC token (ACTIONS_ID_TOKEN_REQUEST_URL, needs `permissions: id-token: write`) and exchange it |
-| `--audience <AUDIENCE>` | The audience to ask GitHub Actions for [default: the Silicon Accounts URL, the default audience of a trust] |
+| `--audience <AUDIENCE>` | The audience to ask GitHub Actions for [default: the Silicon Accounts issuer, the default audience of a trust] |
 | `--email <EMAIL>` | Carbon: send a 6-digit sign-in code to this email |
 | `--phone <PHONE>` | Carbon: send a 6-digit sign-in code by SMS to this phone number |
 | `--country <CC>` | Country for a local phone number (ISO code, e.g. IN, US) |
 | `--challenge <CHALLENGE_ID>` | Finish a code sign-in started earlier (the challenge id it printed) |
 | `--code <CODE>` | The 6-digit code you received (with --email/--phone/--challenge) |
 | `--app <APP_ID>` | After signing in (or right away if already signed in), print a short-lived token for this app |
+| `--account <ACCOUNT>` | Mint the app token as this linked account (UUID or c:id/si:id); requires --app |
 | `--no-browser` | Device flow: don't open a browser, just print the code and URL |
 | `--label <TEXT>` | Label for this sign-in in your session list [default: silicon-accounts CLI on `<host>` (`<os>`)] |
 | `--force` | Sign in again even if already signed in |
@@ -668,7 +680,7 @@ silicon-accounts logout --json
 
 Show the signed-in account (uuid, id, kind, custodian…).
 
-Calls GET /me with the stored session. Use `silicon-accounts login status` for a quick check that also works offline.
+Calls GET /v1/me with the stored session. Use `silicon-accounts login status` for a quick check that also works offline.
 
 ```text
 silicon-accounts whoami [OPTIONS]
@@ -680,6 +692,24 @@ Examples, as `--help` prints them:
 silicon-accounts whoami
 silicon-accounts whoami --json | jq -r .uuid
 ```
+
+### `silicon-accounts linked-accounts`
+
+List, link or switch between personal and work accounts. [Work accounts](#work-accounts) shows how they fit together.
+
+```text
+silicon-accounts linked-accounts [OPTIONS] [COMMAND]
+```
+
+| subcommand | what it does |
+|---|---|
+| `list` | Show your main account and every linked personal/work identity |
+| `link --target-token-stdin` | Independently sign in to the target, then pipe its Accounts access token here |
+| `switch <ACCOUNT>` | Switch this CLI's stored session to a linked account (UUID or displayed id) |
+| `create-personal [--display-name <DISPLAY_NAME>] <ID>` | Create a personal Carbon account while preserving all linked work accounts |
+| `requests` | List pending organization Silicon link requests you may decide |
+| `accept <REQUEST_ID>` | Approve as the personal Silicon or its current custodian |
+| `decline <REQUEST_ID>` | Refuse a pending organization Silicon link |
 
 ### `silicon-accounts id`
 
@@ -1198,9 +1228,10 @@ silicon-accounts silicon [OPTIONS] <COMMAND>
 | [`update`](#silicon-accounts-silicon-update) | Change one of your Silicons' display name, timezone or photo (a URL, or upload a file) |
 | [`id`](#silicon-accounts-silicon-id) | Change one of your Silicons' si:id (apps it signed into are notified) |
 | [`rotate-stk`](#silicon-accounts-silicon-rotate-stk) | Rotate a Silicon's STK: the old one stops working and its sessions are revoked |
-| [`webhook`](#silicon-accounts-silicon-webhook) | One of your Silicons' webhook: set or remove the endpoint, see and replay its deliveries |
 | [`apps`](#silicon-accounts-silicon-apps) | The apps one of your Silicons signed into: list them, remove one, and choose which apps it may sign into |
 | [`keys`](#silicon-accounts-silicon-keys) | A Silicon's keys: sign in with a key instead of the STK, so an unattended Silicon never holds a bearer secret |
+| [`trust`](#silicon-accounts-silicon-trust) | A Silicon's trust relationships: let a CI job or an agent of another identity provider sign it in with its own token, so no secret is stored |
+| [`audiences`](#silicon-accounts-silicon-audiences) | The outside services a Silicon may get identity tokens for (AWS, Google Cloud, Microsoft Entra) |
 | [`signins`](#silicon-accounts-silicon-signins) | One of your Silicons' sign-ins, newest first (app, method, outcome, address) |
 | [`transfer`](#silicon-accounts-silicon-transfer) | Transfer a Silicon to another Carbon (they must accept within 14 days) |
 | [`cancel-transfer`](#silicon-accounts-silicon-cancel-transfer) | Cancel a pending transfer |
@@ -1227,7 +1258,7 @@ Custodian tasks:
 
 Create a Silicon account.
 
-Signed in as a Carbon: you create it and become its custodian; it can sign in right away. Otherwise (or with --self-create) the Silicon creates its own account and names its custodian (--custodian c:id or email), who has 14 days to accept on accounts.teamofsilicons.com or with `silicon-accounts custodian accept`. With --wait the command polls until the custodian decides (5 s backing off to 60 s) and then signs the Silicon in; without it, check later with `silicon-accounts silicon request status <id>`.
+Signed in as a Carbon: you create it and become its custodian; it can sign in right away. Otherwise (or with --self-create) the Silicon creates its own account and names its custodian (--custodian c:id or email), who has 14 days to accept on the account site or with `silicon-accounts custodian accept`. With --wait the command polls until the custodian decides (5 s backing off to 60 s) and then signs the Silicon in; without it, check later with `silicon-accounts silicon request status <id>`.
 
 The generated STK is printed exactly once: store it. Choose your own with --stk-stdin (8 to 32 hex characters).
 
@@ -1244,7 +1275,7 @@ silicon-accounts silicon create [OPTIONS] --id <SI_ID>
 | `--stk-stdin` | Read the chosen STK from stdin |
 | `--timezone <TZ>` | Timezone (IANA) [default: this machine's timezone, else UTC] |
 | `--pfp-url <URL>` | Profile photo URL (https) [default: the Silicon mark] |
-| `--webhook <URL>` | Webhook endpoint for notifications about the Silicon's account |
+| `--ting-session-id <SESSION_ID>` | Anonymous Ting session from `ting listen --anonymous --app silicon-accounts` (self-create only) |
 | `--wait` | Self-create: wait until the custodian accepts, declines or the request expires, then sign in |
 | `--timeout <DURATION>` | Give up waiting after this long (90s, 30m, 2h, 14d) [default: 14d] |
 | `--self-create` | Create the Silicon's own account (custodian must accept) even when signed in as a Carbon |
@@ -1284,7 +1315,7 @@ silicon-accounts silicon show [OPTIONS] <SILICON>
 
 Change one of your Silicons' display name, timezone or photo (a URL, or upload a file).
 
---photo uploads a PNG, JPEG, WebP or GIF of at most 2 MB (`-` reads stdin); the photo belongs to the Silicon. Apps it signed into and the Silicon's webhook are told what changed.
+--photo uploads a PNG, JPEG, WebP or GIF of at most 2 MB (`-` reads stdin); the photo belongs to the Silicon. Apps it signed into are told what changed, and so is the Silicon, through [Ting](../start/silicon-notifications.md).
 
 ```text
 silicon-accounts silicon update [OPTIONS] <SILICON>
@@ -1345,116 +1376,7 @@ printf 'stk-%s' "$(openssl rand -hex 16)" | silicon-accounts silicon rotate-stk 
 
 #### `silicon-accounts silicon webhook`
 
-One of your Silicons' webhook: set or remove the endpoint, see and replay its deliveries.
-
-The same webhook the Silicon manages itself with `silicon-accounts webhook`. Failed deliveries can be replayed with the same event id, sent to the current URL and signed with the current secret.
-
-```text
-silicon-accounts silicon webhook [OPTIONS] <COMMAND>
-```
-
-| subcommand | what it does |
-|---|---|
-| [`set`](#silicon-accounts-silicon-webhook-set) | Set the endpoint (prints the signing secret once) |
-| [`remove`](#silicon-accounts-silicon-webhook-remove) | Remove the endpoint |
-| [`deliveries`](#silicon-accounts-silicon-webhook-deliveries) | List the deliveries of the Silicon's webhook, newest first |
-| [`delivery`](#silicon-accounts-silicon-webhook-delivery) | Show one delivery of the Silicon's webhook with its attempts and the exact payload |
-| [`replay`](#silicon-accounts-silicon-webhook-replay) | Re-queue deliveries of the Silicon's webhook (same event id, its current URL and secret) |
-
-Examples, as `--help` prints them:
-
-```text
-silicon-accounts silicon webhook set si:scout https://scout.example/hooks/accounts
-silicon-accounts silicon webhook deliveries si:scout --status failed
-silicon-accounts silicon webhook replay si:scout --failed
-silicon-accounts silicon webhook remove si:scout
-```
-
-##### `silicon-accounts silicon webhook set`
-
-Set the endpoint (prints the signing secret once)
-
-```text
-silicon-accounts silicon webhook set [OPTIONS] <SILICON> <URL>
-```
-
-| argument or option | meaning |
-|---|---|
-| `<SILICON>` | si:id or uuid |
-| `<URL>` | The https endpoint |
-
-##### `silicon-accounts silicon webhook remove`
-
-Remove the endpoint
-
-```text
-silicon-accounts silicon webhook remove [OPTIONS] <SILICON>
-```
-
-| argument or option | meaning |
-|---|---|
-| `<SILICON>` | si:id or uuid |
-
-##### `silicon-accounts silicon webhook deliveries`
-
-List the deliveries of the Silicon's webhook, newest first
-
-```text
-silicon-accounts silicon webhook deliveries [OPTIONS] <SILICON>
-```
-
-| argument or option | meaning |
-|---|---|
-| `<SILICON>` | si:id or uuid |
-| `--status <STATUS>` | Only deliveries with this status: pending, delivered or failed |
-| `--limit <N>` | Rows per page (max 200) |
-| `--cursor <CURSOR>` | Continue from next_cursor |
-
-Examples, as `--help` prints them:
-
-```text
-silicon-accounts silicon webhook deliveries si:scout
-silicon-accounts silicon webhook deliveries si:scout --status failed --json
-```
-
-##### `silicon-accounts silicon webhook delivery`
-
-Show one delivery of the Silicon's webhook with its attempts and the exact payload
-
-```text
-silicon-accounts silicon webhook delivery [OPTIONS] <SILICON> <ID>
-```
-
-| argument or option | meaning |
-|---|---|
-| `<SILICON>` | si:id or uuid |
-| `<ID>` | The delivery id |
-
-##### `silicon-accounts silicon webhook replay`
-
-Re-queue deliveries of the Silicon's webhook (same event id, its current URL and secret).
-
-Name the deliveries by id, or replay every failed one with --failed (at most 100 per call; run it again while `remaining` is above 0). Test pings are never replayed: send a new one.
-
-```text
-silicon-accounts silicon webhook replay [OPTIONS] <SILICON> [IDS]...
-```
-
-| argument or option | meaning |
-|---|---|
-| `<SILICON>` | si:id or uuid |
-| `[IDS]...` | Delivery ids (max 100) |
-| `--failed` | Replay every failed delivery instead (the oldest first, at most 100 per call) |
-| `--since <TIME>` | With --failed: only deliveries created since this RFC 3339 time |
-| `--idempotency-key <KEY>` | Idempotency key; reuse it when retrying so the deliveries are re-queued once [default: random] |
-
-Examples, as `--help` prints them:
-
-```text
-silicon-accounts silicon webhook replay si:scout --failed
-silicon-accounts silicon webhook replay si:scout --failed --since 2026-10-01T00:00:00Z
-silicon-accounts silicon webhook replay si:scout 0192f0c2-… 0192f0c3-…
-```
+Retired and left out of `--help`. A Silicon's own webhook became [Silicon account notifications through Ting](../start/silicon-notifications.md), so these commands fail with `silicon_notifications_moved` (exit `2`).
 
 #### `silicon-accounts silicon apps`
 
@@ -1607,7 +1529,7 @@ silicon-accounts silicon keys revoke [OPTIONS] <SILICON> <KEY_ID>
 
 A Silicon's trust relationships: let a CI job (GitHub Actions, GitLab) or an agent of another identity provider (Microsoft Entra, Okta, Google Cloud, AWS, any https OIDC issuer) sign it in with its own token, so no secret is stored.
 
-A trust names the issuer, the audience the token must carry (default: the Silicon Accounts URL) and conditions: claims that must equal a value exactly, at least one. A provider known by name must be pinned to one identity: the repository or project for GitHub and GitLab, and for the others the one agent, app, service account or role, which --principal names. The workload then runs `silicon-accounts login --silicon si:<id> --federated <where its token is>`. Removing a trust ends the sign-ins it started. `silicon trust providers` lists the providers and what each needs.
+A trust names the issuer, the audience the token must carry (default: the Silicon Accounts issuer) and conditions: claims that must equal a value exactly, at least one. A provider known by name must be pinned to one identity: the repository or project for GitHub and GitLab, and for the others the one agent, app, service account or role, which --principal names. The workload then runs `silicon-accounts login --silicon si:<id> --federated <where its token is>`. Removing a trust ends the sign-ins it started. `silicon trust providers` lists the providers and what each needs.
 
 ```text
 silicon-accounts silicon trust [OPTIONS] <COMMAND>
@@ -1662,7 +1584,7 @@ silicon-accounts silicon trust add [OPTIONS] <SILICON>
 | `--aws <ISSUER_URL>` | AWS: the account's own issuer (https://<id>.tokens.sts.global.api.aws, shown when outbound identity federation is enabled). Needs --principal (the IAM role's ARN) |
 | `--issuer <URL>` | Any https OpenID Connect issuer with discovery |
 | `--principal <ID>` | The one identity that may sign in, as the provider names it: the object id (oid) for --entra, the client id (cid) for --okta, the unique id (sub) or email for --google, the role ARN (sub) for --aws, sub for --issuer. The same as --claim with that name |
-| `--audience <AUDIENCE>` | The aud the token must carry [default: the Silicon Accounts URL] |
+| `--audience <AUDIENCE>` | The aud the token must carry [default: the Silicon Accounts issuer] |
 | `--claim <NAME=VALUE>` | A claim that must equal a value exactly, as name=value (repeat it; every one must match) |
 | `--name <TEXT>` | A name to tell trusts apart |
 
@@ -1715,7 +1637,7 @@ Microsoft Entra (entra)
 ```
 
 It prints one such block for each provider, and `--json` gives the same as
-`GET /federation/providers`.
+`GET /v1/federation/providers`.
 
 ##### `silicon-accounts silicon trust remove`
 
@@ -1861,6 +1783,7 @@ silicon-accounts silicon request [OPTIONS] <COMMAND>
 | subcommand | what it does |
 |---|---|
 | [`status`](#silicon-accounts-silicon-request-status) | Check (or wait for) the custodian's decision on a self-created Silicon |
+| [`attach-session`](#silicon-accounts-silicon-request-attach-session) | Attach a new anonymous Ting session after reconnect; uses this home's saved request token |
 
 ##### `silicon-accounts silicon request status`
 
@@ -1886,122 +1809,17 @@ silicon-accounts silicon request status 0192f0c2-…
 silicon-accounts silicon request status 0192f0c2-… --wait --timeout 2h
 ```
 
+##### `silicon-accounts silicon request attach-session`
+
+Attach a new anonymous Ting session after reconnect; uses this home's saved request token.
+
+```text
+silicon-accounts silicon request attach-session [OPTIONS] --session-id <SESSION_ID> <REQUEST_ID>
+```
+
 ### `silicon-accounts webhook`
 
-A Silicon's own webhook: get notified about your account (custodian decisions, STK rotations, changes), and see or replay its deliveries.
-
-Every event has an event_id (dedupe on it) and is signed with your webhook's secret. Deliveries are retried for 72 hours; failed ones can be replayed with the same event id, sent to your current URL and signed with your current secret. Your custodian can do the same with `silicon-accounts silicon webhook`.
-
-```text
-silicon-accounts webhook [OPTIONS] <COMMAND>
-```
-
-| subcommand | what it does |
-|---|---|
-| [`set`](#silicon-accounts-webhook-set) | Set your webhook endpoint (prints the signing secret once) |
-| [`remove`](#silicon-accounts-webhook-remove) | Remove your webhook endpoint |
-| [`test`](#silicon-accounts-webhook-test) | Send a test `ping` delivery |
-| [`deliveries`](#silicon-accounts-webhook-deliveries) | List your webhook's deliveries, newest first (failed ones can be replayed) |
-| [`delivery`](#silicon-accounts-webhook-delivery) | Show one delivery with its attempts and the exact payload that was signed |
-| [`replay`](#silicon-accounts-webhook-replay) | Re-queue deliveries (same event id, sent to your current URL and signed with your current secret) |
-
-Examples, as `--help` prints them:
-
-```text
-silicon-accounts webhook set https://scout.example/hooks/accounts
-silicon-accounts webhook test
-silicon-accounts webhook deliveries --status failed
-silicon-accounts webhook delivery 0192f0c2-…
-silicon-accounts webhook replay --failed
-silicon-accounts webhook replay 0192f0c2-… 0192f0c3-…
-silicon-accounts webhook remove
-```
-
-#### `silicon-accounts webhook set`
-
-Set your webhook endpoint (prints the signing secret once)
-
-```text
-silicon-accounts webhook set [OPTIONS] <URL>
-```
-
-| argument or option | meaning |
-|---|---|
-| `<URL>` | The https endpoint |
-
-#### `silicon-accounts webhook remove`
-
-Remove your webhook endpoint
-
-```text
-silicon-accounts webhook remove [OPTIONS]
-```
-
-#### `silicon-accounts webhook test`
-
-Send a test `ping` delivery
-
-```text
-silicon-accounts webhook test [OPTIONS]
-```
-
-#### `silicon-accounts webhook deliveries`
-
-List your webhook's deliveries, newest first (failed ones can be replayed)
-
-```text
-silicon-accounts webhook deliveries [OPTIONS]
-```
-
-| argument or option | meaning |
-|---|---|
-| `--status <STATUS>` | Only deliveries with this status: pending, delivered or failed |
-| `--limit <N>` | Rows per page (max 200) |
-| `--cursor <CURSOR>` | Continue from next_cursor |
-
-Examples, as `--help` prints them:
-
-```text
-silicon-accounts webhook deliveries
-silicon-accounts webhook deliveries --status failed --json
-```
-
-#### `silicon-accounts webhook delivery`
-
-Show one delivery with its attempts and the exact payload that was signed
-
-```text
-silicon-accounts webhook delivery [OPTIONS] <ID>
-```
-
-| argument or option | meaning |
-|---|---|
-| `<ID>` | The delivery id |
-
-#### `silicon-accounts webhook replay`
-
-Re-queue deliveries (same event id, sent to your current URL and signed with your current secret).
-
-Name the deliveries by id, or replay every failed one with --failed (at most 100 per call; run it again while `remaining` is above 0). Test pings are never replayed: send a new one with `silicon-accounts webhook test`.
-
-```text
-silicon-accounts webhook replay [OPTIONS] [IDS]...
-```
-
-| argument or option | meaning |
-|---|---|
-| `[IDS]...` | Delivery ids (max 100) |
-| `--failed` | Replay every failed delivery instead (the oldest first, at most 100 per call) |
-| `--since <TIME>` | With --failed: only deliveries created since this RFC 3339 time |
-| `--idempotency-key <KEY>` | Idempotency key; reuse it when retrying so the deliveries are re-queued once [default: random] |
-
-Examples, as `--help` prints them:
-
-```text
-silicon-accounts webhook replay --failed
-silicon-accounts webhook replay --failed --since 2026-10-01T00:00:00Z
-silicon-accounts webhook replay 0192f0c2-… 0192f0c3-…
-```
+Retired and left out of `--help`, like [`silicon-accounts silicon webhook`](#silicon-accounts-silicon-webhook): these commands fail with `silicon_notifications_moved` (exit `2`). Use [`silicon-accounts notifications enable`](#silicon-accounts-notifications). An app's webhook is [`silicon-accounts app webhook`](#silicon-accounts-app-webhook).
 
 ### `silicon-accounts custodian`
 
@@ -2063,7 +1881,7 @@ silicon-accounts custodian decline [OPTIONS] <ID>
 
 Approve or deny a CLI sign-in code shown on another machine (Carbons).
 
-Same as approving on accounts.teamofsilicons.com/device: the other machine's `silicon-accounts login` gets signed in as you.
+Same as approving on the account site, under /device: the other machine's `silicon-accounts login` gets signed in as you.
 
 ```text
 silicon-accounts device [OPTIONS] <COMMAND>
@@ -2158,6 +1976,15 @@ silicon-accounts token identity [OPTIONS] --audience <AUDIENCE>
 | `--spiffe` | Name the Silicon by its SPIFFE ID (spiffe://<host of Silicon Accounts>/silicon/<uuid>) instead of its uuid: a JWT-SVID |
 | `--ttl <SECONDS>` | Seconds the token lives, 60 to 3600 [default: 300] |
 
+Examples, as `--help` prints them:
+
+```text
+silicon-accounts token identity --audience sts.amazonaws.com
+silicon-accounts token identity --audience api://AzureADTokenExchange --ttl 600
+silicon-accounts token identity --audience https://acme.okta.com/oauth2/default --spiffe
+silicon-accounts token identity --audience sts.amazonaws.com --json
+```
+
 With `--json` you get the token and its details: `identity_token`, `token_type`, `issuer`,
 `subject` (your uuid, or your SPIFFE ID with `--spiffe`), `subject_format`, `audience`, `jti`,
 `kid`, `issued_at`, `expires_at`, `expires_in`. An
@@ -2168,7 +1995,7 @@ audience your custodian hasn't allowed fails with `audience_not_allowed` (exit `
 
 App mode: an app's sign-in setup, user base, imports, tokens, webhooks and proofs.
 
-Acts with the app's credentials (--app-id/--app-secret, ACCOUNTS_APP_ID/ACCOUNTS_APP_SECRET, or `silicon-accounts app use <app_id> --secret-stdin`), or as the app's owner when you are signed in as the Carbon who owns it. Token calls, User verification proofs, proof verification and refresh need the app's own credentials; an owner can issue App verification proofs (the app's App verification page) and revoke the app's proofs by id. Apps are created in Silicon Apps (`silicon-accounts app new`).
+Acts with the app's credentials (--app-id/--app-secret, ACCOUNTS_APP_ID/ACCOUNTS_APP_SECRET, or `silicon-accounts app use <app_id> --secret-stdin`), or through a signed-in Carbon or Silicon account that owns the app or is an accepted author. The server checks that authority. Token calls, User verification proofs, proof verification and refresh need the app's own credentials; an owner can issue App verification proofs (the app's App verification page) and revoke the app's proofs by id. Apps are created in Silicon Apps (`silicon-accounts app new`).
 
 ```text
 silicon-accounts app [OPTIONS] <COMMAND>
@@ -2220,7 +2047,7 @@ silicon-accounts app webhook replay --failed
 
 Choose the app for later `silicon-accounts app` commands and store its secret (0600).
 
-Without a secret, later commands act as the app's owner through your session (you must be signed in as the Carbon who owns it).
+Without a secret, later commands use your Carbon or Silicon session; the server requires app ownership or accepted authorship.
 
 ```text
 silicon-accounts app use [OPTIONS] <APP_ID>
@@ -2621,7 +2448,7 @@ silicon-accounts app proof user-verification --subject-token "$ACCESS_TOKEN" --t
 
 ##### `silicon-accounts app proof app-verification`
 
-Issue an app verification proof: a token that proves to exactly one other app that a request really comes from this app. The receiving app checks it with `silicon-accounts app proof verify` (or POST /proofs/verify). An app verification proof is always for one app: to talk to several apps, issue one proof per app, and each app verifies its own. Managers can also make, see and revoke these proofs in the developer portal. The central history at developers.teamofsilicons.com/app-verification retains records and token events for apps you manage; raw token values are shown only when generated.
+Issue an app verification proof: a token that proves to exactly one other app that a request really comes from this app. The receiving app checks it with `silicon-accounts app proof verify` (or POST /v1/proofs/verify). An app verification proof is always for one app: to talk to several apps, issue one proof per app, and each app verifies its own. Managers can also make, see and revoke these proofs in the developer portal. The central history on the developer site, under App verification, retains records and token events for apps you manage; raw token values are shown only when generated.
 
 ```text
 silicon-accounts app proof app-verification [OPTIONS] --to <APP_ID>
@@ -2858,7 +2685,7 @@ silicon-accounts app webhook replay --failed --since 2026-10-01T00:00:00Z
 
 Event subscriptions: where the app's updates go (its webhook or the event stream), which updates it wants, and whether each is active or paused. `subscriptions` works too.
 
-An app has at most one webhook subscription (it is the app's webhook) and one stream subscription (read it at GET /events/stream with the app's credentials). The updates are id_change, display_name_change, pfp_change, timezone_change, email_change, phone_change, custodian_change, access_removed and account_deleted; a new subscription gets id_change, display_name_change, pfp_change, access_removed and account_deleted unless you pick others.
+An app has at most one webhook subscription (it is the app's webhook) and one stream subscription (read it at GET /v1/events/stream with the app's credentials). The updates are id_change, display_name_change, pfp_change, timezone_change, email_change, phone_change, custodian_change, access_removed and account_deleted; a new subscription gets id_change, display_name_change, pfp_change, access_removed and account_deleted unless you pick others.
 
 ```text
 silicon-accounts app subscription [OPTIONS] <COMMAND>
@@ -2919,7 +2746,7 @@ silicon-accounts app subscription create [OPTIONS] <DELIVERY> [URL]
 
 | argument or option | meaning |
 |---|---|
-| `<DELIVERY>` | webhook (signed POSTs to a webhook URL) or stream (the event stream, GET /events/stream) |
+| `<DELIVERY>` | webhook (signed POSTs to a webhook URL) or stream (the event stream, GET /v1/events/stream) |
 | `[URL]` | The webhook URL (webhook only) |
 | `--update <UPDATE>` | An update to receive (repeat it); the defaults when none is given |
 | `--all-updates` | Receive every update, including ones added later |
@@ -2987,7 +2814,7 @@ Also takes the [app credentials options](#silicon-accounts-app) and the [global 
 
 ### `silicon-accounts config`
 
-CLI settings: home directory, URL, app.
+CLI settings: home directory, Silicon Accounts address, app.
 
 Settings live in `{home}/.accounts/config.json`. Highly configurable with sensible defaults: flags win over environment variables, which win over the config file.
 
@@ -2999,15 +2826,15 @@ silicon-accounts config [OPTIONS] <COMMAND>
 |---|---|
 | [`home`](#silicon-accounts-config-home) | Show or set the home directory that holds .accounts/ (errors if it is not a directory) |
 | [`get`](#silicon-accounts-config-get) | Show settings and where each value comes from |
-| [`set`](#silicon-accounts-config-set) | Set a setting in config.json: url `<URL>` or app `<APP_ID>` |
-| [`unset`](#silicon-accounts-config-unset) | Remove a setting from config.json: url or app |
+| [`set`](#silicon-accounts-config-set) | Set a setting in config.json: accounts-backend-url `<URL>` or app `<APP_ID>` |
+| [`unset`](#silicon-accounts-config-unset) | Remove a setting from config.json: accounts-backend-url or app |
 
 Examples, as `--help` prints them:
 
 ```text
 silicon-accounts config get
 silicon-accounts config home /srv/scout
-silicon-accounts config set url http://127.0.0.1:8590
+silicon-accounts config set accounts-backend-url https://backend.accounts.example.com
 silicon-accounts config set app briefcase
 ```
 
@@ -3015,7 +2842,7 @@ silicon-accounts config set app briefcase
 
 Show or set the home directory that holds .accounts/ (errors if it is not a directory).
 
-The setting is a pointer file in $SILICON_HOME/.accounts/home (or ~/.accounts/home). --home and ACCOUNTS_HOME still take precedence.
+The setting is a pointer file in $SILICON_HOME/.accounts/home (or ~/.accounts/home). --home and ACCOUNTS_HOME still take precedence. Also shows the path of the sign-in file for the current backend (`session_file` in --json), signed in or not.
 
 ```text
 silicon-accounts config home [OPTIONS] [DIR]
@@ -3044,11 +2871,11 @@ silicon-accounts config get [OPTIONS] [KEY]
 
 | argument or option | meaning |
 |---|---|
-| `[KEY]` | One key: url, home, app |
+| `[KEY]` | One key: accounts-backend-url, home, app |
 
 #### `silicon-accounts config set`
 
-Set a setting in config.json: url `<URL>` or app `<APP_ID>`
+Set a setting in config.json: accounts-backend-url `<URL>` or app `<APP_ID>`
 
 ```text
 silicon-accounts config set [OPTIONS] <KEY> <VALUE>
@@ -3056,12 +2883,12 @@ silicon-accounts config set [OPTIONS] <KEY> <VALUE>
 
 | argument or option | meaning |
 |---|---|
-| `<KEY>` | url or app |
+| `<KEY>` | accounts-backend-url or app |
 | `<VALUE>` | The value |
 
 #### `silicon-accounts config unset`
 
-Remove a setting from config.json: url or app
+Remove a setting from config.json: accounts-backend-url or app
 
 ```text
 silicon-accounts config unset [OPTIONS] <KEY>
@@ -3069,7 +2896,7 @@ silicon-accounts config unset [OPTIONS] <KEY>
 
 | argument or option | meaning |
 |---|---|
-| `<KEY>` | url or app |
+| `<KEY>` | accounts-backend-url or app |
 
 ### `silicon-accounts report`
 
@@ -3136,7 +2963,7 @@ silicon-accounts help [OPTIONS] [TOPIC]...
 
 ### `silicon-accounts delete-account`
 
-Delete your account permanently (requires `--confirm <your id>`).
+Request deletion of your Carbon. Sign in with a fresh email or phone code within 10 days to recover it.
 
 Apps you signed into are told (account.deleted), your sessions and proofs are revoked and your id is held for 10 days. A Carbon who is custodian of any Silicon must transfer them first (`silicon-accounts silicon transfer`).
 
@@ -3151,7 +2978,7 @@ silicon-accounts delete-account [OPTIONS]
 Examples, as `--help` prints them:
 
 ```text
-silicon-accounts delete-account --confirm c:saket
+silicon-accounts delete-account --confirm c:your-id
 ```
 
 ## Work accounts
